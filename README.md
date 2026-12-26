@@ -63,6 +63,7 @@ Good to know:
 - **Headers:** `public/_headers` carries a strict Content-Security-Policy, privacy headers and caching, in the format Cloudflare and Netlify read. On another host, set the headers of the built `dist/_headers`, which has the fingerprint of the one inline script.
 - **Email addresses** sit between `<!--email_off-->` comments. Cloudflare otherwise swaps every address for a code that its own script turns back, and the offline copy and the one-file edition don't have that script.
 - **HSTS** is left out on purpose. Browsers remember it, so it ties the domain to https for as long as it says. Turn it on once the site has settled.
+- **`Cross-Origin-Opener-Policy`** is left out on purpose too. With it, Safari on the iPhone (simulator) waited about a second and a half before leaving any page of this site, also when the main address sends a French or Arabic phone to its own page. Without it, that page shows 0.1 seconds after the address is opened. What the header would add: a website that opened this one in a new tab could no longer send that tab somewhere else later.
 
 ---
 
@@ -181,7 +182,6 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
   - `Referrer-Policy: no-referrer`;
   - `nosniff`;
   - a restrictive Permissions-Policy;
-  - COOP;
   - caching: built files (`/_astro/`) for a year, since their names change with their content; covers and models for a day; `sw.js` is always checked.
 - **External links** (fact sources) open with `noreferrer noopener`.
 - **Names kept off the site.** The build fails if the output ever contains "Jellyfin" or "Home Assistant" (`scripts/postbuild.mjs`, also checked by a unit test).
@@ -439,7 +439,6 @@ Measured in Chrome from a server that compresses everything: about 470 KB for th
 - **Speed on phones** is unmeasured: a slowed-down Mac says little about a phone's graphics chip. Check the two night-house chapters (real 3D with shadows) on a mid-range phone first. The adaptive resolution lowers the render size when frames are slow.
 - **Accessibility:** structure, focus styles, reduced motion, text mode and labelled controls are in place; glass headlines keep their real words in the page. A pass with a real screen reader is still to do.
 - **iPhone, night chapters:** the strip behind the clock stays light. Safari picks its colour once, when the page opens.
-- **iPhone, moving between languages:** in the simulator, Safari usually waits about a second and a half before it leaves a page of this site. That includes the main address taking a French or Arabic iPhone to its own page. The cause is the `Cross-Origin-Opener-Policy` header in `public/_headers`: without it the move takes 0.2 seconds, and its milder values don't help. Chrome doesn't wait. The header stops a website that opened this one in a new tab from sending that tab somewhere else later. To be decided, after a look on a real iPhone: keep it, or take it out.
 - **The share image** is in English for all three languages.
 - **`npm audit`** lists five advisories in the SVG optimiser that Astro brings along for building. None of it reaches visitors. Don't run `npm audit fix --force`: it would replace Astro 7 with Astro 5. Update Astro once a release clears them.
 - **Before launch:** native review, real phones and one source to open by hand (see [Before going live](#before-going-live)).
