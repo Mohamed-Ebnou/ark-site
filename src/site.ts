@@ -1,7 +1,7 @@
 // Things the owner fills in. Empty contact fields hide their buttons.
 export const contact = {
-  email: '', // e.g. 'hello@your-domain'
-  whatsapp: '', // digits with country code, e.g. '22200000000'
+  email: 'hafid753@gmail.com',
+  whatsapp: '+222 41 85 26 92', // shown as written here, starting with the country code
 };
 
 // The footer's quiet easter egg: the centre of the Richat rings, Adrar.

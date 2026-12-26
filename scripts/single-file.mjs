@@ -35,7 +35,7 @@ for (const [lang, file] of [['en', 'dist/index.html'], ['fr', 'dist/fr/index.htm
     return face.replace(/url\((\/_astro\/[^)]+\.woff2)\)/g, (_, p) => `url(${dataUri(p)})`).replace(/,url\([^)]+\.woff\)\s*format\("woff"\)/g, '');
   });
   html = html
-    .replace(/<script type="module" src="[^"]*"><\/script>/, '')
+    .replace(/<script(?: type="module"[^>]*)?>[^]*?<\/script>/g, '') // the page's own scripts; its data (type="application/json") stays
     .replace(/<link rel="(icon|apple-touch-icon|canonical|alternate)"[^>]*>/g, '')
     // A downloaded copy of the edition makes no sense where the page is a preview.
     .replace(/<a class="link" href="\/edition\/[^"]*"[^>]*>[^<]*<\/a>/g, '')

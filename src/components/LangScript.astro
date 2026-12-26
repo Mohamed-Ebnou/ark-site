@@ -1,0 +1,7 @@
+---
+// Opens the main address in the visitor's own language: see src/scripts/lang.js. Written into the page and not kept as
+// a file, because nothing may be drawn before it has run, and a file that stalls would leave the page blank.
+// The Content-Security-Policy allows it by its fingerprint, which scripts/postbuild.mjs adds.
+import code from '../scripts/lang.js?raw';
+---
+<script is:inline set:html={code.replace(/^\/\/.*\n/gm, '').trim()}></script>

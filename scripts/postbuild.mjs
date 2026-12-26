@@ -26,6 +26,18 @@ for (const f of files) {
   build.update(url).update(await readFile(f));
 }
 
+// Scripts are files, which the Content-Security-Policy in _headers allows by their address ('self'). The few lines
+// written into the page itself (src/components/LangScript.astro) are allowed by their fingerprint.
+const inline = new Set();
+for (const f of files.filter((f) => f.endsWith('.html'))) {
+  for (const [, code] of (await readFile(f, 'utf8')).matchAll(/<script>([^]*?)<\/script>/g)) {
+    inline.add(`'sha256-${createHash('sha256').update(code).digest('base64')}'`);
+  }
+}
+const headersPath = join(dist, '_headers');
+const headers = await readFile(headersPath, 'utf8');
+await writeFile(headersPath, headers.replace("script-src 'self'", ["script-src 'self'", ...inline].join(' ')));
+
 const swPath = join(dist, 'sw.js');
 const sw = await readFile(swPath, 'utf8');
 await writeFile(swPath, `self.__BUILD__ = '${build.digest('hex').slice(0, 12)}';\nself.__PRECACHE__ = ${JSON.stringify(urls)};\n${sw}`);

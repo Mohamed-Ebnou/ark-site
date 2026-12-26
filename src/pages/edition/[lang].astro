@@ -83,10 +83,13 @@ const chapters = [
         {(contact.email || whatsapp) && (
           <>
             <h3>{t.start.contact}</h3>
+            {/* See the same comments in Page.astro. */}
+            <!--email_off-->
             <ul>
               {contact.email && <li>{t.start.email}: <a href={`mailto:${contact.email}`}><bdi>{contact.email}</bdi></a></li>}
-              {whatsapp && <li>{t.start.whatsapp}: <a href={`https://wa.me/${whatsapp}`} rel="noreferrer"><bdi dir="ltr">+{whatsapp}</bdi></a></li>}
+              {whatsapp && <li>{t.start.whatsapp}: <a href={`https://wa.me/${whatsapp}`} rel="noreferrer"><bdi dir="ltr">{contact.whatsapp}</bdi></a></li>}
             </ul>
+            <!--/email_off-->
           </>
         )}
       </section>

@@ -36,9 +36,9 @@ The output in `dist/` is plain static files and can go on any static host: see [
 
 ## Before going live
 
-- [ ] **Domain:** set `site` in `astro.config.mjs` (now `https://ark.example`). That is the only place: canonical links, language alternates, the share image, `sitemap.xml` and `robots.txt` all follow it. Until then `npm run build` ends with *NOT READY TO PUBLISH*.
-- [ ] **Contact details:** set `email` and/or `whatsapp` in `src/site.ts`. They appear on the page and in the one-file editions. Until then the contact section says "Contact details are coming soon", and the build reminds you.
-- [ ] **Permissions in writing:** for the eight real covers in `public/media`, and from Alec Jacobson for *ascii3d* (see [Assets and licences](#assets-and-licences)). Without one for a cover, take its title out of `ART` in `src/scripts/gl/cinema.ts` and delete its file: the title gets a generated cover, like the others.
+- [x] **Domain:** `arkmauritania.com`, set as `site` in `astro.config.mjs`. That is the only place: canonical links, language alternates, the share image, `sitemap.xml` and `robots.txt` all follow it.
+- [x] **Contact details:** set in `src/site.ts`. They appear on the page and in the one-file editions.
+- [x] **Permissions:** the owner confirmed on 26 December 2026 having them for the eight real covers in `public/media` and from Alec Jacobson for *ascii3d* (see [Assets and licences](#assets-and-licences)). Keep them on file. To drop a cover, take its title out of `ART` in `src/scripts/gl/cinema.ts` and delete its file: the title gets a generated cover, like the others.
 - [ ] **One source by hand:** UN-ESCWA's page (the 2022 agenda) refuses automated visits. Open it once in a browser. The other seven were read in December 2026.
 - [ ] **Native-speaker review** of the French and Arabic copy in `src/i18n.ts`.
 - [ ] **Real devices:** an iPhone, a mid-range Android phone and a laptop. What was already checked, and on what, is under [Tests and checks](#tests-and-checks).
@@ -47,12 +47,22 @@ The output in `dist/` is plain static files and can go on any static host: see [
 
 ### Hosting
 
-- **Build command:** `npm run build`, not `astro build`: its second half writes the offline copy's file list. **Output folder:** `dist`. **Node:** from `.nvmrc`.
-- **Headers:** `public/_headers` carries a strict Content-Security-Policy, privacy headers and caching, in the format Netlify and Cloudflare read. On another host, set the same headers there.
-- **Wrong addresses:** the host should answer them with `404.html`. Netlify and Cloudflare Pages do that by themselves.
-- **Cloudflare Workers:** Cloudflare's own Astro guide now points there instead of Pages. It reads the same `_headers`, and needs a Wrangler file with `assets.directory` set to `./dist` and `assets.not_found_handling` to `404-page`.
-- **HSTS** is left out on purpose. Browsers remember it, so it ties the domain to https for as long as it says. Turn it on at the host once the site has settled.
-- **After the first deploy,** open `/`, `/fr/`, `/ar/`, a made-up address (it should say 404) and `/sitemap.xml` (it should show the real domain).
+The host is **Cloudflare Workers**, serving files only, with its settings in `wrangler.jsonc`. In this order:
+
+1. **Domain.** In Cloudflare, onboard `arkmauritania.com`. It gives two nameservers: at Spaceship, the registrar, put them in place of `launch1.spaceship.net` and `launch2.spaceship.net`. Leave DNSSEC off at Spaceship. Cloudflare shows the domain as *Active* within a day; DNSSEC can then be turned on from there.
+2. **Site.** In *Workers & Pages*, import this repository.
+   - Name: `ark-site`. It must equal `name` in `wrangler.jsonc`.
+   - Build command: `npm run build`, not `astro build`. Its second half writes the offline copy's file list and completes the security policy.
+   - Deploy command: `npx wrangler deploy`, the default. Node comes from `.nvmrc`.
+   - From then on every push to `main` goes live. Other branches get a preview address.
+3. **Address.** In the Worker's *Settings*, under *Domains & Routes*, add `arkmauritania.com` and `www.arkmauritania.com` as custom domains.
+4. **No tracker.** Turn off *Web Analytics* for the domain. Cloudflare adds its own script to pages by default; the Content-Security-Policy blocks it, but this site promises none.
+5. **Look.** Open `/`, `/fr/`, `/ar/`, a made-up address (it should say 404) and `/sitemap.xml`.
+
+Good to know:
+- **Headers:** `public/_headers` carries a strict Content-Security-Policy, privacy headers and caching, in the format Cloudflare and Netlify read. On another host, set the headers of the built `dist/_headers`, which has the fingerprint of the one inline script.
+- **Email addresses** sit between `<!--email_off-->` comments. Cloudflare otherwise swaps every address for a code that its own script turns back, and the offline copy and the one-file edition don't have that script.
+- **HSTS** is left out on purpose. Browsers remember it, so it ties the domain to https for as long as it says. Turn it on once the site has settled.
 
 ---
 
@@ -167,7 +177,7 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
   - **Updates:** every build puts a new fingerprint in `sw.js`, so a saved copy notices a newer site, downloads it behind the page and shows it on the next visit. An update that fails leaves the old copy whole.
 - **One-file edition.** `/edition/en/`, `/edition/fr/` and `/edition/ar/` are complete, self-contained HTML files: inline CSS, system fonts, no scripts, no requests. They download as `ark-en.html` and so on.
 - **Headers** (`public/_headers`):
-  - Content-Security-Policy restricted to the site's own origin, with no inline scripts (Astro is set to emit scripts as files);
+  - Content-Security-Policy restricted to the site's own origin. Scripts are files, except the few lines that pick the language, which `scripts/postbuild.mjs` allows by their fingerprint;
   - `Referrer-Policy: no-referrer`;
   - `nosniff`;
   - a restrictive Permissions-Policy;
@@ -182,6 +192,7 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
 
 - **Copy:** all words live in `src/i18n.ts`, in English, French and Arabic. Change copy there; the pages pick it up. A unit test fails if any language is missing a key or has an empty string.
 - **Routes:** `/` (English), `/fr/`, `/ar/`. Arabic pages get `dir="rtl"` and the layout uses logical CSS properties, so everything mirrors, including the 3D composition, the rail and the phone. A wrong address gets one 404 page in all three languages.
+- **The main address** (`/`) opens in the visitor's own language: the one they last chose on the site, or else the first language of their phone or computer that the site speaks, or else English. `/fr/` and `/ar/` never move anyone, so a shared link opens as it was shared. The choice is kept in the browser, like the Dark button's, not in a cookie. The code is `src/scripts/lang.js`.
 - **Phone mock:** it has its own language switch to show the app in all three languages and both directions without leaving the page.
 - **Mixed text:** numbers and mixed-direction values that must stay left to right (like "364 KB") are marked so.
 
@@ -236,7 +247,8 @@ The four services are named on the receipt, each linked to its source.
 ## Project structure
 
 ```
-astro.config.mjs        site URL (placeholder), CSS inlined, scripts kept as files
+astro.config.mjs        site URL, CSS inlined, scripts kept as files
+wrangler.jsonc          Cloudflare Workers settings
 .nvmrc                  the Node version it was last built and tested with
 THIRD_PARTY_NOTICES.md  licence notices for what was adapted from others
 public/
@@ -245,7 +257,7 @@ public/
   _headers              CSP, privacy headers and caching (Netlify / Cloudflare format)
   sw.js                 offline copy, installed only on request
   favicon.svg, apple-touch-icon.png, og.png
-scripts/postbuild.mjs   writes the offline file list; fails on banned names; reminds of a missing domain or contact
+scripts/postbuild.mjs   writes the offline file list; allows the inline script; fails on banned names; reminds of a missing domain or contact
 scripts/single-file.mjs one self-contained page per language, for previews
 src/
   i18n.ts               every word, in en / fr / ar
@@ -255,6 +267,7 @@ src/
     Page.astro          the whole page for one language
     Words.astro         headlines split into words for the focus pull
     Mark.astro          SVG logo
+    LangScript.astro    writes lang.js into the page
   pages/
     index.astro, fr/, ar/      the three languages
     edition/[lang].astro       the one-file editions
@@ -266,6 +279,7 @@ src/
   scripts/
     main.ts             mode switch, focus pull, rail, cloud demo, phone, offline copy
     game.ts             the small game at the end
+    lang.js             opens the main address in the visitor's language
     home.ts             the demo house state shared by 3D and interface
     ledger.ts, ledger-core.ts   the hero's live count of requests to other companies
     gl/
@@ -277,6 +291,7 @@ src/
 tests/
   unit/logic.test.mjs   mark, ledger, glyph maths
   unit/copy.test.mjs    translations complete, no empty strings, no banned names, no headline periods, built output clean
+  unit/lang.test.mjs    the language the main address opens in
   unit/offline.test.mjs the offline copy: all or nothing, safe updates, answers without the internet
   e2e/run.mjs           browser checks against the build
 ```
@@ -287,7 +302,7 @@ About 5,000 lines of source in total.
 
 ## Tests and checks
 
-- **Unit tests** (`npm test`): 12 tests, **all passing** at the last run.
+- **Unit tests** (`npm test`): 15 tests, **all passing** at the last run.
   - The mark's halves are exact 180° turns, with an open window and cut corners.
   - The text-mode mark is written in its word.
   - The ledger counts other companies and only Ark's bytes, ignoring `data:` URLs.
@@ -295,6 +310,7 @@ About 5,000 lines of source in total.
   - All three languages have every key, with no empty strings, no banned names and no headline periods.
   - The built site is clean.
   - The offline copy, run outside a browser: a first save is all or nothing, an update that fails leaves the old copy whole, a finished one drops files nobody needs, and saved pages answer without the internet.
+  - The main address opens in the language of the device; a language chosen on the site wins; shared links stay as shared.
 - **Build check:** `npm run build` fails on banned names.
 - **Browser tests** (`node tests/e2e/run.mjs`): written to check
   - each language for console errors, zero third-party requests and correct `lang`/`dir`;
@@ -312,6 +328,7 @@ About 5,000 lines of source in total.
   - **Keyboard:** every control can be reached, forwards and backwards, and none hides under the header.
   - **Offline copy** with three real builds: saving, updating, a broken update, removing.
   - **Trouble on purpose:** the 3D failing to download, the graphics taken away and given back, *Text mode* pressed while loading, the cloud cut in the middle of a trip, browsers too old for the 3D.
+  - **Language:** devices set to French, Arabic, English, Spanish and German, the language links, blocked storage and no internet, in Chrome; an iPhone simulator set to French and to Arabic.
   - **Speed:** first text after 0.4 seconds on slow 4G with the processor slowed; about 55 frames a second while scrolling fast with the processor slowed six times.
 - **Lighthouse** (Google's audit, desktop preset, run on the built site): accessibility **100**, best practices **100**, SEO **100**, in English and Arabic. Fixed on the way: headline labels now use visually hidden text instead of `aria-label` on a paragraph, the phone mock's grey labels were lifted above 4.5:1 contrast, and the receipt is a list (a `<dl>` couldn't hold its notes). Performance is not scored here: the test browser has no graphics chip.
 - **Visual review:** every chapter was screenshotted in headless Chromium at desktop (1440 × 900), phone (390 × 844) and in Arabic, and reviewed after each change. Those runs showed no console errors and **no third-party requests**.
@@ -411,6 +428,7 @@ Measured in Chrome from a server that compresses everything: about 470 KB for th
    - **Arabic:** taller lines, headlines that break where they should, joined letters in small labels, prices that keep their order.
    - **Behaviour:** *Text mode* pressed while loading, cutting the cloud during a trip, lost graphics, old browsers, the whole page by keyboard.
    - **Offline copy** rewritten: a save is all or nothing, and an update can't break it.
+   - **Language:** the main address opens in the visitor's own.
    - **For hosting:** the domain set in one place, a sitemap, a 404 page, caching, `.nvmrc`, 200 KB fewer fonts, a security update of Vite.
 
 ---
@@ -421,9 +439,10 @@ Measured in Chrome from a server that compresses everything: about 470 KB for th
 - **Speed on phones** is unmeasured: a slowed-down Mac says little about a phone's graphics chip. Check the two night-house chapters (real 3D with shadows) on a mid-range phone first. The adaptive resolution lowers the render size when frames are slow.
 - **Accessibility:** structure, focus styles, reduced motion, text mode and labelled controls are in place; glass headlines keep their real words in the page. A pass with a real screen reader is still to do.
 - **iPhone, night chapters:** the strip behind the clock stays light. Safari picks its colour once, when the page opens.
+- **iPhone, moving between languages:** in the simulator, Safari usually waits about a second and a half before it leaves a page of this site. That includes the main address taking a French or Arabic iPhone to its own page. The cause is the `Cross-Origin-Opener-Policy` header in `public/_headers`: without it the move takes 0.2 seconds, and its milder values don't help. Chrome doesn't wait. The header stops a website that opened this one in a new tab from sending that tab somewhere else later. To be decided, after a look on a real iPhone: keep it, or take it out.
 - **The share image** is in English for all three languages.
 - **`npm audit`** lists five advisories in the SVG optimiser that Astro brings along for building. None of it reaches visitors. Don't run `npm audit fix --force`: it would replace Astro 7 with Astro 5. Update Astro once a release clears them.
-- **Before launch:** domain, contact details, permissions and native review (see [Before going live](#before-going-live)).
+- **Before launch:** native review, real phones and one source to open by hand (see [Before going live](#before-going-live)).
 - **Optional:** add the Studio Hosqo free packs; add a WebGPU layer with the `shaders` library; a Mauritanian artist collaboration for the house patterns; real photography or footage if wanted later.
 
 ---

@@ -3,6 +3,7 @@ import '../styles/fonts.css';
 import '../styles/site.css';
 import Mark from './Mark.astro';
 import Words from './Words.astro';
+import LangScript from './LangScript.astro';
 import { copy, langs, langNames, langLabels, pathFor, type Lang } from '../i18n';
 import { contact, coordinates } from '../site';
 import { asciiMark } from '../mark';
@@ -32,6 +33,7 @@ const chapters = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <LangScript />
     <title>{t.meta.title}</title>
     <meta name="description" content={t.meta.description} />
     <meta name="color-scheme" content="light dark" />
@@ -318,18 +320,25 @@ const chapters = [
               <li class="reveal"><span class="kn mono">{String(i + 1).padStart(2, '0')}</span><h3><a href={['#control', '#cinema', '#setup'][i]}>{o.name}<span class="go" aria-hidden="true"></span></a></h3><p>{o.text}</p></li>
             ))}
           </ul>
+          {/* Cloudflare rewrites every email address it finds, for a script of its own to undo: the offline copy and the
+              one-file edition don't have that script. The two comments below are its way to leave a part alone. */}
+          <!--email_off-->
           <div class="contact reveal" id="contact" data-glass>
             <Mark size={40} />
             <h3>{t.start.contact}</h3>
             {contact.email || whatsapp ? (
-              <div class="actions">
-                {contact.email && <a class="btn primary" href={`mailto:${contact.email}`} data-glass="blue">{t.start.email}</a>}
-                {whatsapp && <a class="btn" href={`https://wa.me/${whatsapp}`} rel="noreferrer noopener" data-glass>{t.start.whatsapp}</a>}
-              </div>
+              <>
+                <div class="actions">
+                  {contact.email && <a class="btn primary" href={`mailto:${contact.email}`} data-glass="blue">{t.start.email}</a>}
+                  {whatsapp && <a class="btn" href={`https://wa.me/${whatsapp}`} rel="noreferrer noopener" data-glass>{t.start.whatsapp}</a>}
+                </div>
+                <p class="meta reach">{contact.email && <bdi>{contact.email}</bdi>}{whatsapp && <bdi dir="ltr">{contact.whatsapp}</bdi>}</p>
+              </>
             ) : (
               <p class="meta">{t.start.soon}</p>
             )}
           </div>
+          <!--/email_off-->
         </div>
       </section>
       <section class="chapter plain play" id="play" hidden data-words={JSON.stringify(t.game.words)}>

@@ -336,6 +336,8 @@ span.row-main { cursor: default; }
 .contact { margin-top: 96px; display: grid; gap: 14px; justify-items: start; padding: clamp(28px, 4vw, 48px); border-radius: 32px; scroll-margin-top: 96px; }
 .contact h3 { font-size: clamp(36px, 5vw, 64px); font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
 .contact .meta { font-size: 15px; color: var(--text-2); }
+.reach { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.reach [dir] { white-space: nowrap; } /* a phone number is never split */
 
 /* Footer */
 .foot { background: var(--surface); border-block-start: 1px solid var(--line); padding-block: 48px 64px; color: var(--text-2); font-size: 14px; }

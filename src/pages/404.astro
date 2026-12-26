@@ -3,6 +3,7 @@
 // Without this file, some hosts (Cloudflare Pages) answer every wrong address with the English home page.
 import '../styles/fonts.css';
 import Mark from '../components/Mark.astro';
+import LangScript from '../components/LangScript.astro';
 import { copy, langs, pathFor } from '../i18n';
 ---
 <!doctype html>
@@ -10,6 +11,7 @@ import { copy, langs, pathFor } from '../i18n';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <LangScript />
     <meta name="robots" content="noindex" />
     <meta name="referrer" content="no-referrer" />
     <title>404 · Ark</title>
@@ -30,7 +32,7 @@ import { copy, langs, pathFor } from '../i18n';
       <Mark size={56} />
       <h1>404</h1>
       <ul>
-        {langs.map((l) => <li lang={l} dir={l === 'ar' ? 'rtl' : 'ltr'}><span>{copy[l].notFound.title}</span><a href={pathFor(l)}>{copy[l].notFound.home}</a></li>)}
+        {langs.map((l) => <li lang={l} dir={l === 'ar' ? 'rtl' : 'ltr'}><span>{copy[l].notFound.title}</span><a href={pathFor(l)} hreflang={l}>{copy[l].notFound.home}</a></li>)}
       </ul>
     </main>
   </body>
