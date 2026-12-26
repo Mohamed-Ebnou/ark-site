@@ -11,6 +11,9 @@ export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Frame-rate independent approach toward a target. */
 export const approach = (cur: number, target: number, dt: number, speed = 6) => cur + (target - cur) * (1 - Math.exp(-speed * dt));
 
+/** Lets the page draw a frame between two pieces of heavy work, so that scrolling never stands still for both. */
+export const breath = () => new Promise<void>((go) => requestAnimationFrame(() => setTimeout(go)));
+
 /** One triangle that covers the screen, for full-screen passes. */
 export function fullscreen(material: THREE.Material) {
   const geo = new THREE.BufferGeometry();
@@ -61,12 +64,21 @@ export const NOISE = /* glsl */ `
   float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; } return v; }
 `;
 
-/** A model from /models (or, in the one-file build, from the inline copy), parsed by GLTFLoader. */
-export async function loadModel(name: string) {
-  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+/** A model's file, from /models or, in the one-file build, from the inline copy. */
+async function modelFile(name: string) {
   const inline = (globalThis as { __arkModels?: Record<string, string> }).__arkModels?.[name];
-  const buf = inline ? Uint8Array.from(atob(inline), (c) => c.charCodeAt(0)).buffer : await (await fetch(`/models/${name}.glb`)).arrayBuffer();
-  return new GLTFLoader().parseAsync(buf, '');
+  if (inline) return Uint8Array.from(atob(inline), (c) => c.charCodeAt(0)).buffer;
+  const file = await (await fetch(`/models/${name}.glb`)).arrayBuffer();
+  // The build compresses models (scripts/postbuild.mjs); `npm run dev` serves them as they are. 0x1f is how gzip starts.
+  // Every browser that knows @media (scripting), which the 3D asks for (main.ts), can unpack them.
+  if (new Uint8Array(file, 0, 1)[0] !== 0x1f) return file;
+  return new Response(new Blob([file]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+}
+
+/** A model, parsed. */
+export async function loadModel(name: string) {
+  const [{ GLTFLoader }, file] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), modelFile(name)]);
+  return new GLTFLoader().parseAsync(file, '');
 }
 
 /** Scale a model so its largest side is `size`, centred on the origin (or standing on it, with `stand`). */

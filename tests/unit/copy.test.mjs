@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { copy } from '../../src/i18n.ts';
 
 const shape = (v, path = '') =>
@@ -38,5 +39,11 @@ test('the built site never mentions the banned names (when dist exists)', { skip
   const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
   for (const f of walk('dist').filter((f) => /\.(html|js|css)$/.test(f))) {
     assert.doesNotMatch(readFileSync(f, 'utf8'), BANNED, f);
+  }
+});
+
+test('the built site carries the 3D models compressed, and they unpack to the originals (when dist exists)', { skip: !existsSync('dist') }, () => {
+  for (const f of readdirSync('public/models')) {
+    assert.deepEqual(gunzipSync(readFileSync(join('dist/models', f))), readFileSync(join('public/models', f)), f);
   }
 });

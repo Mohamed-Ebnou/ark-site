@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { approach, NOISE } from './util';
+import { approach, breath, NOISE } from './util';
 import type { Chapter, SceneCtx } from './types';
 import { state, bus, update, ROOMS, type Room } from '../home';
 import { buildHouse } from './house';
 
 /** The courtyard house at night: under clouds (03) or seen from above with its roof off (04). */
-export function create(ctx: SceneCtx): Chapter {
+export async function create(ctx: SceneCtx): Promise<Chapter> {
   const touch = matchMedia('(hover: none)').matches;
   ctx.renderer.shadowMap.enabled = true;
   ctx.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -52,6 +52,7 @@ export function create(ctx: SceneCtx): Chapter {
   ground.receiveShadow = true;
   scene.add(ground);
 
+  await breath();
   const house = buildHouse();
   scene.add(house.group);
   const lights = {} as Record<Room, THREE.PointLight>;

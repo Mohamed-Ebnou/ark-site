@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildGlyphs, cellMaterial, baseMaterial, transitionMaterial, fullscreen } from './glyphs';
-import { approach, clamp01, smooth } from './util';
+import { approach, breath, clamp01, smooth } from './util';
 import type { Chapter, SceneCtx } from './types';
 
-type Factory = (ctx: SceneCtx) => Chapter;
+type Factory = (ctx: SceneCtx) => Chapter | Promise<Chapter>;
 const SCENES: Record<string, () => Promise<{ create: Factory }>> = {
   hero: () => import('./hero'),
   rented: () => import('./rented'),
@@ -31,6 +31,8 @@ export async function startStage() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // Scenes without a background leave alpha 0: real 3D then blends onto the page's paper by coverage.
   renderer.setClearColor(0x000000, 0);
+  // Asking whether each shader is sound makes the page wait for the graphics chip: only while developing.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -69,7 +71,16 @@ export async function startStage() {
     if (!made.has(name) && !loading.has(name) && SCENES[name]) {
       loading.add(name);
       SCENES[name]()
-        .then((m) => made.set(name, m.create(ctx)))
+        .then(async (m) => {
+          const ch = await m.create(ctx);
+          await breath();
+          // The shaders are prepared in the background. Left to the scene's first frame, they would hold up the page.
+          renderer.setRenderTarget(loRT); // what they are made for: a scene is never drawn straight to the screen
+          const ready = renderer.compileAsync(ch.scene, ch.camera);
+          renderer.setRenderTarget(null);
+          await ready;
+          made.set(name, ch);
+        })
         .catch((err) => console.warn(`scene ${name} failed`, err));
     }
     return made.get(name);
@@ -156,9 +167,9 @@ export async function startStage() {
   const feedCtx = feedCanvas?.getContext('2d');
   let feedVisible = false;
   if (feedCanvas) new IntersectionObserver(([e]) => (feedVisible = e.isIntersecting)).observe(feedCanvas);
-  let lastFeed = 0;
-  const drawFeed = (ch: Chapter) => {
-    if (!ch.feed || !feedCtx || !feedCanvas) return;
+  let lastFeed = 0, reading = false;
+  const drawFeed = async (ch: Chapter) => {
+    if (!ch.feed || !feedCtx || !feedCanvas || reading) return;
     renderer.setRenderTarget(feedSceneRT);
     renderer.render(ch.scene, ch.feed);
     cellMat.uniforms.tScene.value = feedSceneRT.texture;
@@ -166,9 +177,13 @@ export async function startStage() {
     cellMat.uniforms.uGain.value = 3.2; // night camera: lift the exposure like a real one would
     renderer.setRenderTarget(feedCellRT);
     renderer.render(cellQuad, quadCam);
-    renderer.readRenderTargetPixels(feedCellRT, 0, 0, feedCols, feedRows, feedPixels);
     cellMat.uniforms.uCells.value.copy(baseMat.uniforms.uCells.value);
     cellMat.uniforms.uGain.value = ch.gain ?? 1;
+    // Collected once it is ready. Waiting for it here would stop the whole page until the graphics chip has caught up.
+    reading = true;
+    const done = await renderer.readRenderTargetPixelsAsync(feedCellRT, 0, 0, feedCols, feedRows, feedPixels).catch(() => null);
+    reading = false;
+    if (!done) return;
     const cw = feedCanvas.width / feedCols, chh = feedCanvas.height / feedRows;
     feedCtx.globalCompositeOperation = 'source-over';
     feedCtx.globalAlpha = 1;
@@ -211,7 +226,7 @@ export async function startStage() {
   };
 
   let raf = 0, last = performance.now(), time = 0;
-  let frames = 0, spent = 0, lastTune = performance.now();
+  let frames = 0, slow = 0, spent = 0, lastTune = performance.now();
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -306,11 +321,14 @@ export async function startStage() {
     // Adaptive resolution: aim for a steady frame rate on every device.
     frames++;
     spent += dt;
-    if (now - lastTune > 2000 && frames > 30) {
+    if (dt > 1 / 28) slow++;
+    const struggling = slow > 8 && slow > frames * 0.8; // nearly every frame is far too slow: don't wait, and take a big step
+    if (struggling || (now - lastTune > 2000 && frames > 30)) {
       const avg = spent / frames;
-      if (avg > 1 / 40 && scale > 0.55) { scale = Math.max(0.55, scale - 0.15); resize(); }
+      if (avg > 1 / 40 && scale > 0.55) { scale = Math.max(0.55, scale - (struggling ? 0.3 : 0.15)); resize(); }
       else if (avg < 1 / 57 && scale < 1) { scale = Math.min(1, scale + 0.1); resize(); }
       frames = 0;
+      slow = 0;
       spent = 0;
       lastTune = now;
     }

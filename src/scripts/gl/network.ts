@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { smooth } from './util';
+import { loadModel, smooth } from './util';
 import type { Chapter, SceneCtx } from './types';
 
 /** 03 Connected: the home's devices around the machine, with light running along each link. */
@@ -49,15 +48,8 @@ export function create(ctx: SceneCtx): Chapter {
   // and a lamp (LightsPunctualLamp by DGG, CC BY 4.0), both from the Khronos glTF sample assets,
   // reduced to their shape (textures dropped: the scene is drawn in letters).
   const MODELS: [number, string][] = [[0, 'lamp'], [3, 'speaker'], [4, 'tv'], [7, 'fence']]; // tv: Kenney Furniture Kit; fence: Quaternius (both CC0)
-  const bytes = async (name: string) => {
-    const inline = (globalThis as { __arkModels?: Record<string, string> }).__arkModels?.[name];
-    if (inline) return Uint8Array.from(atob(inline), (c) => c.charCodeAt(0)).buffer; // the one-file build
-    return (await fetch(`/models/${name}.glb`)).arrayBuffer();
-  };
-  const loader = new GLTFLoader();
   const swapIn = (i: number, name: string) =>
-    bytes(name)
-      .then((buf) => loader.parseAsync(buf, ''))
+    loadModel(name)
       .then((gltf) => {
         const model = gltf.scene;
         model.traverse((o) => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = matte; });

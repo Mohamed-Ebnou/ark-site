@@ -12,7 +12,8 @@ const paths = { en: '/', fr: '/fr/', ar: '/ar/' };
 mkdirSync(out, { recursive: true });
 
 // 1. All scripts, dynamic imports included, as one classic script.
-const bundle = await rolldown({ input: 'src/scripts/main.ts', platform: 'browser', logLevel: 'warn' });
+const define = { 'import.meta.env.DEV': 'false' }; // Astro fills this in by itself; this bundler has to be told
+const bundle = await rolldown({ input: 'src/scripts/main.ts', platform: 'browser', logLevel: 'warn', transform: { define } });
 const { output } = await bundle.generate({ format: 'iife', codeSplitting: false, minify: true });
 const js = output[0].code.replace(/<\/script/gi, '<\\/script');
 

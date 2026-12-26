@@ -7,6 +7,8 @@ import { seeded } from './util';
 // A Sahel courtyard house, modelled in code: thick plaster walls, a roof
 // terrace with stepped parapets, an outside stair, a palm in a tiled court.
 // Static parts are merged per material so the whole house is a few draw calls.
+// Making those shapes takes longest of all, and three scenes show the house: they are made once and shared.
+const shapes = new Map<string, THREE.BufferGeometry>();
 
 const pattern = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, repeat: [number, number]) => {
   const canvas = document.createElement('canvas');
@@ -86,15 +88,22 @@ export function buildHouse(): House {
 
   type Layer = Map<THREE.Material, THREE.BufferGeometry[]>;
   const base: Layer = new Map(), roofLayer: Layer = new Map();
+  const first = !shapes.size;
   const put = (layer: Layer, mat: THREE.Material, geo: THREE.BufferGeometry, x: number, y: number, z: number, ry = 0, rx = 0, rz = 0) => {
+    if (!first) return;
     // YXZ: tilt first, then turn about the vertical, which is how fronds and panels are placed.
     geo.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, "YXZ")), new THREE.Vector3(1, 1, 1)));
     if (!layer.has(mat)) layer.set(mat, []);
     layer.get(mat)!.push(geo);
   };
+  const boxes = new Map<string, THREE.BufferGeometry>();
   /** A slab with softly rounded edges: the bevel catches the moonlight like real plaster. */
-  const slab = (layer: Layer, mat: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number, r = 0.03) =>
-    put(layer, mat, new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2, h / 2, d / 2) * 0.999), x, y, z);
+  const slab = (layer: Layer, mat: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number, r = 0.03, ry = 0) => {
+    if (!first) return;
+    const size = `${w} ${h} ${d} ${r}`; // many are alike: each size is worked out once, then copied
+    if (!boxes.has(size)) boxes.set(size, new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2, h / 2, d / 2) * 0.999));
+    put(layer, mat, new THREE.BufferGeometry().copy(boxes.get(size)!), x, y, z, ry);
+  };
   const block = (layer: Layer, mat: THREE.Material, w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) =>
     put(layer, mat, new THREE.BoxGeometry(w, h, d), x, y, z, ry);
 
@@ -176,11 +185,11 @@ export function buildHouse(): House {
   const parapetH = 0.7;
   const edge = (x0: number, z0: number, x1: number, z1: number) => {
     const len = Math.hypot(x1 - x0, z1 - z0), ang = Math.atan2(z1 - z0, x1 - x0);
-    put(roofLayer, M.plaster, new RoundedBoxGeometry(len + 0.3, parapetH, 0.3, 2, 0.03), (x0 + x1) / 2, roofY + 0.24 + parapetH / 2, (z0 + z1) / 2, -ang);
+    slab(roofLayer, M.plaster, len + 0.3, parapetH, 0.3, (x0 + x1) / 2, roofY + 0.24 + parapetH / 2, (z0 + z1) / 2, 0.03, -ang);
     const n = Math.floor(len / 0.62);
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      put(roofLayer, M.plaster, new RoundedBoxGeometry(0.26, 0.26, 0.3, 2, 0.02), x0 + (x1 - x0) * t, roofY + 0.24 + parapetH + 0.13, z0 + (z1 - z0) * t, -ang);
+      slab(roofLayer, M.plaster, 0.26, 0.26, 0.3, x0 + (x1 - x0) * t, roofY + 0.24 + parapetH + 0.13, z0 + (z1 - z0) * t, 0.02, -ang);
     }
   };
   edge(X0, BACK, X1, BACK);
@@ -305,15 +314,19 @@ export function buildHouse(): House {
   // Merge each layer's geometry per material: few draw calls, real shadows.
   const group = new THREE.Group();
   const roof = new THREE.Group();
-  const emit = (layer: Layer, into: THREE.Group) => {
-    for (const [mat, geos] of layer) {
-      const mesh = new THREE.Mesh(mergeGeometries(geos.map((g) => (g.index ? g.toNonIndexed() : g))), mat);
+  const emit = (part: string, layer: Layer, into: THREE.Group) => {
+    for (const [name, mat] of Object.entries(M)) {
+      const geos = layer.get(mat);
+      if (geos) shapes.set(`${part} ${name}`, mergeGeometries(geos.map((g) => (g.index ? g.toNonIndexed() : g))));
+      const shape = shapes.get(`${part} ${name}`);
+      if (!shape) continue;
+      const mesh = new THREE.Mesh(shape, mat);
       mesh.castShadow = mesh.receiveShadow = true;
       into.add(mesh);
     }
   };
-  emit(base, group);
-  emit(roofLayer, roof);
+  emit('base', base, group);
+  emit('roof', roofLayer, roof);
   roof.add(ac);
   for (const r of Object.keys(glass) as Room[]) {
     if (!glass[r].length) continue;

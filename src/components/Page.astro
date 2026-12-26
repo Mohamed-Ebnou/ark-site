@@ -34,6 +34,8 @@ const chapters = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <LangScript />
+    {/* Asked for before the fonts, run once the page is there: at the end of the page it waited behind them all. */}
+    <script src="../scripts/main.ts"></script>
     <title>{t.meta.title}</title>
     <meta name="description" content={t.meta.description} />
     <meta name="color-scheme" content="light dark" />
@@ -381,6 +383,5 @@ const chapters = [
         <p class="meta mono coords"><bdi dir="ltr">{coordinates}</bdi></p>
       </div>
     </footer>
-    <script src="../scripts/main.ts"></script>
   </body>
 </html>

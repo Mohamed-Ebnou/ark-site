@@ -37,6 +37,7 @@ async function setMode(mode: 'full' | 'text') {
   if (stage || starting) return; // a start already under way serves this press too
   starting = true;
   try {
+    import('./gl/hero').catch(() => {}); // the opening scene, fetched beside the engine instead of after it
     const { startStage } = await import('./gl/stage');
     stage = await startStage();
     // The 3D takes a while on a slow connection: the visitor may have chosen text in the meantime.

@@ -104,9 +104,9 @@ their geometry (textures and other attributes removed, simplified, quantized) fo
 
 ## More 3D models and a glyph (timeline)
 
-- **Cesium Man** (`public/models/walker.glb`), © Cesium, CC BY 4.0, from the [Khronos glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMan). Textures removed.
+- **Cesium Man** (`public/models/walker.glb`), © Cesium, CC BY 4.0, from the [Khronos glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMan). Modified: textures and unused animation tracks removed, numbers stored more compactly (quantized).
 - **building-small-a** (`public/models/house.glb`) from the [Kenney City Builder starter kit](https://github.com/KenneyNL/Starter-Kit-City-Builder), CC0. Reduced to its shape.
-- **generic-hand / right** (`public/models/hand.glb`) from the [W3C WebXR input profiles](https://github.com/immersive-web/webxr-input-profiles), W3C Software and Document License. Reduced to its shape.
+- **generic-hand / right** (`public/models/hand.glb`) from the [W3C WebXR input profiles](https://github.com/immersive-web/webxr-input-profiles), W3C Software and Document License. Modified: reduced to its shape, numbers stored more compactly (quantized).
 - **@ glyph** (`src/scripts/gl/at-glyph.json`) from Droid Sans Bold, Apache License 2.0, via the three.js typeface fonts.
 - **televisionModern, laptop, speaker** (`public/models/tv.glb`, `laptop.glb`, `speaker2.glb`) from the Kenney Furniture Kit, CC0 (via the [ETdoFresh/kenney.nl](https://github.com/ETdoFresh/kenney.nl) mirror). Reduced to shape.
 - **Fence** (`public/models/fence.glb`) from Quaternius' Cyberpunk pack, CC0 (via [trebeljahr/quaternius-showcase](https://github.com/trebeljahr/quaternius-showcase)). Reduced to shape.

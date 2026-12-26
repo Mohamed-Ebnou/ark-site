@@ -49,15 +49,16 @@ The output in `dist/` is plain static files and can go on any static host: see [
 
 The host is **Cloudflare Workers**, serving files only, with its settings in `wrangler.jsonc`. In this order:
 
-1. **Domain.** In Cloudflare, onboard `arkmauritania.com`. It gives two nameservers: at Spaceship, the registrar, put them in place of `launch1.spaceship.net` and `launch2.spaceship.net`. Leave DNSSEC off at Spaceship. Cloudflare shows the domain as *Active* within a day; DNSSEC can then be turned on from there.
-2. **Site.** In *Workers & Pages*, import this repository.
+1. **Domain.** Done on 26 December 2026: `arkmauritania.com` is in Cloudflare, and Spaceship, the registrar, points to its nameservers. Leave DNSSEC off at Spaceship. Cloudflare shows the domain as *Active* within a day; DNSSEC can then be turned on from there.
+2. **Site.** In *Workers & Pages*, choose *Create application*, then *GitHub*, and pick this repository.
    - Name: `ark-site`. It must equal `name` in `wrangler.jsonc`.
    - Build command: `npm run build`, not `astro build`. Its second half writes the offline copy's file list and completes the security policy.
    - Deploy command: `npx wrangler deploy`, the default. Node comes from `.nvmrc`.
    - From then on every push to `main` goes live. Other branches get a preview address.
-3. **Address.** In the Worker's *Settings*, under *Domains & Routes*, add `arkmauritania.com` and `www.arkmauritania.com` as custom domains.
-4. **No tracker.** Turn off *Web Analytics* for the domain. Cloudflare adds its own script to pages by default; the Content-Security-Policy blocks it, but this site promises none.
-5. **Look.** Open `/`, `/fr/`, `/ar/`, a made-up address (it should say 404) and `/sitemap.xml`.
+3. **Address.** Once the domain is *Active*: in the Worker's *Settings*, under *Domains & Routes*, add `arkmauritania.com` and `www.arkmauritania.com` as custom domains.
+4. **Always secure.** For the domain, under *SSL/TLS* > *Edge Certificates*, turn on *Always Use HTTPS*. The offline copy, and the faster connections browsers use, need https.
+5. **No tracker.** Turn off *Web Analytics* for the domain. Cloudflare adds its own script to pages by default; the Content-Security-Policy blocks it, but this site promises none.
+6. **Look.** Open `/`, `/fr/`, `/ar/`, a made-up address (it should say 404) and `/sitemap.xml`.
 
 Good to know:
 - **Headers:** `public/_headers` carries a strict Content-Security-Policy, privacy headers and caching, in the format Cloudflare and Netlify read. On another host, set the headers of the built `dist/_headers`, which has the fingerprint of the one inline script.
@@ -96,7 +97,7 @@ A **Text mode** switch in the header turns off the 3D and shows the whole story 
 
 - **One canvas, one renderer.** `gl/stage.ts` owns a single full-screen WebGL canvas behind the page.
   - **Chapter selection:** it works out which chapter sits at the middle of the screen and how far through it you are (0 to 1), then renders only that chapter's scene. It fades through black at chapter edges.
-  - **Lazy loading:** scenes load only as you approach them; the next one is prefetched.
+  - **Lazy loading:** scenes load only as you approach them; the next one is prefetched. Its shaders are prepared in the background, so its first frame doesn't hold up the page.
 - **Glyph renderer (`gl/glyphs.ts`).** Two GPU passes:
   1. One pass reads the rendered scene **once per character cell**, measures brightness in six regions of the cell (2 × 3), and picks the letter whose shape matches best. Matching on shape keeps edges crisp. The idea comes from Alec Jacobson's *ascii3d*, re-implemented here for the GPU; no code was copied.
   2. The second pass draws that letter from an atlas, tinted with the scene's own colour.
@@ -114,9 +115,9 @@ A **Text mode** switch in the header turns off the 3D and shows the whole story 
 - **Flash.** Letters take a blue ramp by brightness (navy to electric blue by day; deep blue, Apple blue, cyan and white at night, with a faint glow per cell). A band of light sweeps across them every few seconds; the pointer lights and stirs the letters it passes; letters shuffle as a chapter arrives and leaves, then settle.
 - **Pixel mosaics.** A few small clusters of square tiles in four blues (baby blue `#89cff0`, cyan `#64d2ff`, Apple blue `#2997ff`, deep blue `#0071e3`) sit in the background. They drift slowly, twinkle, and scroll at half the page's speed. They appear only where the scene is dark, so they never cover objects or letters, and mostly on the scene's side of the screen, away from the words. They're kept sparse on purpose: a couple of clusters per screen.
 - **Crumbling.** The "pour away" effect shifts each column of character cells downward at its own speed and scrambles the letters as they fall. It costs almost nothing.
-- **Phone camera feed.** The courtyard is rendered from a second camera into a tiny target and run through the same glyph pass. It refreshes every 150 ms, only while the phone is on screen, and is drawn into the phone's canvas from the same atlas.
+- **Phone camera feed.** The courtyard is rendered from a second camera into a tiny target and run through the same glyph pass. It refreshes every 150 ms, only while the phone is on screen, and is drawn into the phone's canvas from the same atlas. The picture is collected once the graphics chip has it ready; the page never waits for it.
 - **Comfort and speed:**
-  - resolution adapts to the frame rate;
+  - resolution adapts to the frame rate: in small steps, or in one big step when nearly every frame is late;
   - nothing is drawn while no chapter needs a scene, and browsers pause the loop in hidden tabs;
   - device pixel ratio is capped;
   - `prefers-reduced-motion` freezes scene time and turns off the text focus effect.
@@ -133,7 +134,7 @@ The house is modelled in code (`gl/house.ts`) as a Sahel courtyard house:
 - **Courtyard and interiors:** courtyard walls with crenellations, a two-leaf barred steel gate that swings open, a pedestrian door, a date palm, planters, and a shade sail over floor seating with cushions and a striped rug. Inside: low seating along the walls with cushions and a rug, a TV, a bed and wardrobe, kitchen counters and a fridge.
 - **Generated textures:** the tile and rug patterns are drawn in code, nothing downloaded. They use terracotta, cream, indigo and red, in the spirit of hand-painted walls rather than copying any motif.
 - **Light:** moonlight casts shadows. Each room has its own warm light; its windows glow when the room's light is on and spill light onto the courtyard.
-- **Efficiency:** static parts are merged into one mesh per material, so the many small pieces (crenellations, stair steps, palm fronds) draw as a few meshes. Moving or tappable parts stay separate: gate leaves, fan, window glass per room, the roof layer that hides in the top-down view, and one floor per room for tapping.
+- **Efficiency:** static parts are merged into one mesh per material, so the many small pieces (crenellations, stair steps, palm fronds) draw as a few meshes. Moving or tappable parts stay separate: gate leaves, fan, window glass per room, the roof layer that hides in the top-down view, and one floor per room for tapping. The merged shapes are made once and shared by the three scenes that show the house.
 
 **Why not `ARK.glb`** (the model the Ark Home app renders): it is an office interior exported from Sweet Home 3D, with office chairs, toilets, cabinets and stairs. It contains a third-party "MamaGreen" logo, and it would publish a real floor plan on a public site.
 
@@ -173,7 +174,7 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
 ## Privacy, offline, security
 
 - **No third parties.** No CDNs, no Google Fonts, no analytics, no cookies. Fonts, scripts and everything else are served from the site itself. The hero's counter shows this live.
-- **Offline copy, only on request.** "Keep this site on this device" (a footer link) registers `public/sw.js`, which downloads the file list written at build time by `scripts/postbuild.mjs` (51 files, about 1.2 MB, at the last build). From then on the copy answers first. A second press removes it all.
+- **Offline copy, only on request.** "Keep this site on this device" (a footer link) registers `public/sw.js`, which downloads the file list written at build time by `scripts/postbuild.mjs` (52 files, about 0.9 MB to download, at the last build). From then on the copy answers first. A second press removes it all.
   - **All or nothing:** if a file still fails on the second try, nothing is kept and the visitor is told.
   - **Updates:** every build puts a new fingerprint in `sw.js`, so a saved copy notices a newer site, downloads it behind the page and shows it on the next visit. An update that fails leaves the old copy whole.
 - **One-file edition.** `/edition/en/`, `/edition/fr/` and `/edition/ar/` are complete, self-contained HTML files: inline CSS, system fonts, no scripts, no requests. They download as `ark-en.html` and so on.
@@ -253,11 +254,11 @@ wrangler.jsonc          Cloudflare Workers settings
 THIRD_PARTY_NOTICES.md  licence notices for what was adapted from others
 public/
   media/                cover artwork for the cinema
-  models/               3D models for Connected (geometry only)
+  models/               3D models for the timeline and Connected (geometry only)
   _headers              CSP, privacy headers and caching (Netlify / Cloudflare format)
   sw.js                 offline copy, installed only on request
   favicon.svg, apple-touch-icon.png, og.png
-scripts/postbuild.mjs   writes the offline file list; allows the inline script; fails on banned names; reminds of a missing domain or contact
+scripts/postbuild.mjs   compresses the 3D models; writes the offline file list; allows the inline script; fails on banned names; reminds of a missing domain or contact
 scripts/single-file.mjs one self-contained page per language, for previews
 src/
   i18n.ts               every word, in en / fr / ar
@@ -290,7 +291,7 @@ src/
       util.ts, types.ts
 tests/
   unit/logic.test.mjs   mark, ledger, glyph maths
-  unit/copy.test.mjs    translations complete, no empty strings, no banned names, no headline periods, built output clean
+  unit/copy.test.mjs    translations complete, no empty strings, no banned names, no headline periods, built output clean, models compressed
   unit/lang.test.mjs    the language the main address opens in
   unit/offline.test.mjs the offline copy: all or nothing, safe updates, answers without the internet
   e2e/run.mjs           browser checks against the build
@@ -302,13 +303,13 @@ About 5,000 lines of source in total.
 
 ## Tests and checks
 
-- **Unit tests** (`npm test`): 15 tests, **all passing** at the last run.
+- **Unit tests** (`npm test`): 16 tests, **all passing** at the last run.
   - The mark's halves are exact 180° turns, with an open window and cut corners.
   - The text-mode mark is written in its word.
   - The ledger counts other companies and only Ark's bytes, ignoring `data:` URLs.
   - The glyph shape vectors pick the right letter for darkness, edges and brightness.
   - All three languages have every key, with no empty strings, no banned names and no headline periods.
-  - The built site is clean.
+  - The built site is clean, and its 3D models are compressed and unpack to the originals.
   - The offline copy, run outside a browser: a first save is all or nothing, an update that fails leaves the old copy whole, a finished one drops files nobody needs, and saved pages answer without the internet.
   - The main address opens in the language of the device; a language chosen on the site wins; shared links stay as shared.
 - **Build check:** `npm run build` fails on banned names.
@@ -329,7 +330,7 @@ About 5,000 lines of source in total.
   - **Offline copy** with three real builds: saving, updating, a broken update, removing.
   - **Trouble on purpose:** the 3D failing to download, the graphics taken away and given back, *Text mode* pressed while loading, the cloud cut in the middle of a trip, browsers too old for the 3D.
   - **Language:** devices set to French, Arabic, English, Spanish and German, the language links, blocked storage and no internet, in Chrome; an iPhone simulator set to French and to Arabic.
-  - **Speed:** first text after 0.4 seconds on slow 4G with the processor slowed; about 55 frames a second while scrolling fast with the processor slowed six times.
+  - **Speed,** with the processor slowed four times. On slow 4G: first text after 0.3 seconds, buttons ready after 0.4 (Arabic 0.5), the 3D after 1.9 (Arabic 2.5). Scrolling through the whole page: 59 frames a second.
 - **Lighthouse** (Google's audit, desktop preset, run on the built site): accessibility **100**, best practices **100**, SEO **100**, in English and Arabic. Fixed on the way: headline labels now use visually hidden text instead of `aria-label` on a paragraph, the phone mock's grey labels were lifted above 4.5:1 contrast, and the receipt is a list (a `<dl>` couldn't hold its notes). Performance is not scored here: the test browser has no graphics chip.
 - **Visual review:** every chapter was screenshotted in headless Chromium at desktop (1440 × 900), phone (390 × 844) and in Arabic, and reviewed after each change. Those runs showed no console errors and **no third-party requests**.
 
@@ -339,16 +340,16 @@ About 5,000 lines of source in total.
 
 | File | Size |
 |---|---|
-| HTML per language (CSS inlined) | 65–67 KB, ~16 KB gzipped |
-| Main script (interface, demos, ledger) | ~10 KB, ~4 KB gzipped |
-| 3D stage incl. three.js (loaded after first paint) | ~650 KB, ~165 KB gzipped |
-| Scenes, each loaded when reached | hero 4 KB, rented 18 KB, device 8 KB, network 4 KB (and a 45 KB model loader), night + house 15 KB, cinema 6 KB, places 2 KB, dawn 2 KB |
+| HTML per language (CSS inlined) | 66–69 KB, ~16 KB compressed |
+| Main script (interface, demos, ledger) | ~11 KB, ~4 KB compressed |
+| 3D engine incl. three.js (`stage` and `util`, loaded in the background) | ~650 KB, ~155 KB compressed |
+| Scenes, each loaded when reached | hero 4 KB, rented 18 KB, device 8 KB, network 3 KB, night + house 15 KB, cinema 6 KB, places 2 KB, dawn 2 KB; rented and network share a 45 KB model loader |
 | Game at the end | ~4 KB |
 | Fonts | 11 files, 290 KB; a visitor gets 170 KB of them (en, fr) or 235 KB (ar) |
-| Covers and 3D models | 200 KB and 450 KB (230 KB if the host compresses the models) |
+| Covers and 3D models | 200 KB and 180 KB (the build compresses the models: Cloudflare doesn't) |
 | One-file edition | 12–14 KB |
 
-Measured in Chrome from a server that compresses everything: about 470 KB for the first screen and the scenes fetched right behind it, and 840 KB by the end of the page in English (900 KB in Arabic). A host that doesn't compress the 3D models sends about 220 KB more.
+Measured in Chrome from a server that compresses what Cloudflare does: about 420 KB for the first screen and what is fetched right behind it (Arabic 530 KB), and 790 KB by the end of the page (Arabic 860 KB).
 
 ---
 
@@ -430,6 +431,7 @@ Measured in Chrome from a server that compresses everything: about 470 KB for th
    - **Offline copy** rewritten: a save is all or nothing, and an update can't break it.
    - **Language:** the main address opens in the visitor's own.
    - **For hosting:** the domain set in one place, a sitemap, a 404 page, caching, `.nvmrc`, 200 KB fewer fonts, a security update of Vite.
+   - **Speed:** a third less to download for the first screen (the 3D models went from 450 to 180 KB), the script asked for before the fonts, the house's shapes made once instead of three times, shaders prepared in the background, and no `Cross-Origin-Opener-Policy`, for iPhones (see [Hosting](#hosting)).
 
 ---
 
