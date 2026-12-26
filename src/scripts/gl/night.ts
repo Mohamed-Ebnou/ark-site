@@ -158,6 +158,9 @@ export function create(ctx: SceneCtx): Chapter {
   const target = new THREE.Vector3();
   const ray = new THREE.Raycaster();
   const [left, right] = house.gate;
+  // Seen from above, the house stands clear of the words, which reach further in some languages and on some screens.
+  const words = [...document.querySelectorAll('#control .head :is(.w, .body)')];
+  let aside = 3.5, measuredAt = '';
 
   const ch: Chapter = {
     scene,
@@ -198,9 +201,17 @@ export function create(ctx: SceneCtx): Chapter {
       const side = ctx.rtl ? -1 : 1;
       const sway = Math.sin(f.time * 0.07) * 1.4;
       if (cutaway) {
+        const screen = `${f.W}x${f.H}`;
+        if (wide && measuredAt !== screen) {
+          measuredAt = screen;
+          const reach = Math.max(...words.map((el) => { const b = el.getBoundingClientRect(); return ctx.rtl ? f.W - b.left : b.right; }));
+          // From up here 22.6 units fill the height of the screen, and the walls stand 8.25 from the middle of the house.
+          // At most the house moves right behind the phone, so both its wings stay in view.
+          aside = Math.min(7, Math.max(3.5, 8.25 + ((reach + 20 - f.W / 2) * 22.6) / f.H));
+        }
         camera.fov = 34;
-        camera.position.set(sway - (wide ? 3.5 * side : 0), wide ? 30 : 42, wide ? 22 : 27);
-        target.set(wide ? -3.5 * side : 0, 0, 0.4);
+        camera.position.set(sway - (wide ? aside * side : 0), wide ? 30 : 42, wide ? 22 : 27);
+        target.set(wide ? -aside * side : 0, 0, 0.4);
       } else {
         // High enough to see over the courtyard wall to the lit facade.
         camera.fov = 34;

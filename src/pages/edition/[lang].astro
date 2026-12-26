@@ -2,7 +2,7 @@
 // The one-file edition: the whole story as a single self-contained HTML file.
 // No scripts, no fonts, no images, no requests. Opens from a download, offline.
 import { copy, langs, type Lang } from '../../i18n';
-import { coordinates } from '../../site';
+import { contact, coordinates } from '../../site';
 import { asciiMark } from '../../mark';
 
 export function getStaticPaths() {
@@ -11,6 +11,7 @@ export function getStaticPaths() {
 const lang = Astro.params.lang as Lang;
 const t = copy[lang];
 const dir = lang === 'ar' ? 'rtl' : 'ltr';
+const whatsapp = contact.whatsapp.replace(/\D/g, '');
 const art = asciiMark(lang === 'ar' ? 40 : 56, t.glyphs.replace(/\s/g, ''));
 const chapters = [
   { k: t.rented.kicker, h: t.rented.title, p: '' },
@@ -64,7 +65,7 @@ const chapters = [
               <ol>{t.rented.facts.map((f) => <li><span class="year">{f.year}</span>{f.text} <a href={f.source} rel="noreferrer">{t.rented.source}</a></li>)}</ol>
               <h3>{t.rented.services.title}</h3>
               <p class="muted">{t.rented.services.body}</p>
-              <ul>{t.rented.services.items.map((sv) => <li><strong>{sv.name}</strong>: {sv.value}. {sv.note} <a href={sv.source} rel="noreferrer">{t.rented.source}</a></li>)}</ul>
+              <ul>{t.rented.services.items.map((sv) => <li><strong><bdi>{sv.name}</bdi></strong>: <bdi>{sv.value}</bdi>. {sv.note} <a href={sv.source} rel="noreferrer">{t.rented.source}</a></li>)}</ul>
               <p>{t.rented.lead}</p>
               <p><strong>{t.rented.closing}</strong></p>
             </>
@@ -79,12 +80,21 @@ const chapters = [
       <section>
         <h2>{t.start.title}</h2>
         <ul>{t.start.offers.map((o) => <li><strong>{o.name}</strong> {o.text}</li>)}</ul>
+        {(contact.email || whatsapp) && (
+          <>
+            <h3>{t.start.contact}</h3>
+            <ul>
+              {contact.email && <li>{t.start.email}: <a href={`mailto:${contact.email}`}><bdi>{contact.email}</bdi></a></li>}
+              {whatsapp && <li>{t.start.whatsapp}: <a href={`https://wa.me/${whatsapp}`} rel="noreferrer"><bdi dir="ltr">+{whatsapp}</bdi></a></li>}
+            </ul>
+          </>
+        )}
       </section>
 
       <footer>
         <p>{t.footer.tagline}</p>
         <p>{t.footer.privacy}</p>
-        <p dir="ltr">{coordinates}</p>
+        <p><bdi dir="ltr">{coordinates}</bdi></p>
       </footer>
     </main>
   </body>

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildGlyphs, cellMaterial, baseMaterial, transitionMaterial, fullscreen } from './glyphs';
-import { approach, clamp01, lerp, smooth } from './util';
+import { approach, clamp01, smooth } from './util';
 import type { Chapter, SceneCtx } from './types';
 
 type Factory = (ctx: SceneCtx) => Chapter;
@@ -133,8 +133,11 @@ export async function startStage() {
   addEventListener('pointermove', onPointer, { passive: true });
 
   // Day and night. The story sets it by chapter (data-sky="night"); the theme button pins it to night.
+  // It is always one or the other: the change plays by the clock once a chapter crosses mid-screen. Tied to the
+  // scroll instead, a page left resting on a seam would stay half-way, where no ink colour can be read.
   const canMix = CSS.supports('color', 'color-mix(in srgb, red, blue)');
   const skyOf = (i: number) => (spans[i]?.el.dataset.sky === 'night' ? 1 : 0);
+  let sky = -1; // what the story asks for: 0 day, 1 night, -1 not known yet
   let night = root.dataset.theme === 'dark' || !canMix ? 1 : 0, shownNight = -1;
 
   // Clicking a room in the 3D house toggles its light (the scene decides what was hit).
@@ -190,6 +193,8 @@ export async function startStage() {
 
   const showMarkers = (ch: Chapter | undefined, alpha: number, el?: HTMLElement) => {
     let k = 0;
+    // On phones the words scroll up through the picture: a label waits until they have passed it.
+    const words = alpha > 0 && W < 900 ? el?.querySelector('.head .body')?.getBoundingClientRect().bottom ?? -1 : -1;
     markers.forEach((m) => {
       const i = el?.contains(m) ? k++ : -1; // anchor i drives the i-th marker of the chapter's own section
       const a = i >= 0 ? ch?.anchors?.[i] : undefined;
@@ -199,8 +204,9 @@ export async function startStage() {
       // Keep every label whole on screen: a name near the edge slides in rather than being cut off.
       const half = m.classList.contains('device-tag') ? m.offsetWidth / 2 : 14;
       const x = Math.min(W - half - 8, Math.max(half + 8, ((v.x + 1) / 2) * W));
-      m.style.transform = `translate(${x}px, ${((1 - v.y) / 2) * H}px)`;
-      m.style.opacity = String(alpha);
+      const y = ((1 - v.y) / 2) * H;
+      m.style.transform = `translate(${x}px, ${y}px)`;
+      m.style.opacity = y - 20 > words ? String(alpha) : '0';
     });
   };
 
@@ -224,22 +230,23 @@ export async function startStage() {
 
     // Where we are in the chapter, and how close to its seams.
     const edge = 0.3 * H;
-    let p = 0, fade = 0, seamY = -1e4, seamK = 0, story = 0;
+    let p = 0, fade = 0, seamK = 0, landed = false;
     if (span) {
       const i = spans.indexOf(span);
       p = clamp01((center - span.top) / span.h);
       const fadeIn = i === 0 ? 1 : smooth(0, edge, center - span.top);
       const fadeOut = i === spans.length - 1 ? 1 : smooth(0, edge, span.top + span.h - center);
       fade = Math.min(fadeIn, fadeOut);
-      seamY = fadeIn < fadeOut ? span.top - scrollY : span.top + span.h - scrollY;
       seamK = 1 - fade;
-      // Night arrives through the seam: halfway at the boundary, complete once the chapter has settled.
-      const own = skyOf(i);
-      story = fadeIn < fadeOut ? lerp((skyOf(i - 1) + own) / 2, own, fadeIn) : lerp((own + skyOf(i + 1)) / 2, own, fadeOut);
-    }
-    const pinned = root.dataset.theme === 'dark' || !canMix;
-    night = pinned ? approach(night, 1, dt, 5) : Math.abs(night - story) > 0.2 ? approach(night, story, dt, 5) : story;
-    if (Math.abs(night - shownNight) > 0.004) { shownNight = night; root.style.setProperty('--night', night.toFixed(3)); }
+      // Right at the seam the sky stays as it was, so a resting thumb can't make it flicker.
+      const was = sky;
+      if (sky < 0 || seamK < 0.95) sky = skyOf(i);
+      // Landing in the middle of a chapter (a reload, a jump) skips the dusk: its picture is already up.
+      landed = sky !== was && fade > 0.6;
+    } else sky = 0;
+    const wanted = root.dataset.theme === 'dark' || !canMix ? 1 : sky;
+    night = landed || Math.abs(wanted - night) < 0.004 ? wanted : approach(night, wanted, dt, 5);
+    if (night !== shownNight) { shownNight = night; root.style.setProperty('--night', night.toFixed(3)); }
     light.x = approach(light.x, light.tx, dt, 4);
     light.y = approach(light.y, light.ty, dt, 4);
 

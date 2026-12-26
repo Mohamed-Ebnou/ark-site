@@ -1,12 +1,12 @@
 // All words on the site, in one place. Every language must have every key
-// (tests/unit/i18n.test.mjs checks this).
+// (tests/unit/copy.test.mjs checks this).
 
 const sources = {
   cable: 'https://fortune.com/2018/04/09/mauritania-cable-break-internet',
   agenda: 'https://andp.unescwa.org/plans/1516',
   procedures: 'https://managers.tn/2026/02/21/mauritanie-plus-de-800-demarches-administratives-desormais-centralisees-et-numerisees/',
   drive: 'https://one.google.com/about/plans',
-  netflix: 'https://worldpriceindex.org/subscriptions/netflix',
+  netflix: 'https://worldpriceindex.org/subscriptions/netflix/mauritania',
   spotify: 'https://www.spotify.com/mr-en/premium/',
   alexa: 'https://www.amazon.science/latest-news/how-alexa-learned-arabic',
   records: 'https://www.wearetech.africa/en/fils-uk/news/public-management/mauritania-digitizes-criminal-record-access-launches-online-service',
@@ -46,7 +46,7 @@ const en = {
         { name: 'Google Drive', value: 'past 15 GB', note: 'Free up to 15 GB, then a subscription, on servers abroad', source: sources.drive },
         { name: 'Netflix', value: 'US$ 7.99', note: 'Standard plan, billed in dollars. Stop paying and the library is gone', source: sources.netflix },
         { name: 'Spotify', value: 'US$ 3.29', note: 'Premium, in dollars too', source: sources.spotify },
-        { name: 'Alexa', value: 'no Hassaniya', note: 'Learned Arabic in 2021: the Gulf dialect only', source: sources.alexa },
+        { name: 'Alexa', value: 'no Hassaniya', note: 'Learned Arabic in 2021: Standard Arabic and the Gulf dialect', source: sources.alexa },
       ],
     },
     source: 'Source',
@@ -141,9 +141,10 @@ const en = {
     offlineDone: 'Saved. It now opens without the internet.',
     offlineRemove: 'Remove the offline copy',
     offlineProgress: 'Saving {n} of {total}',
-    offlineFail: 'This browser could not save the site.',
+    offlineFail: 'The site could not be saved. Check your connection and try again.',
     edition: 'Download the one-file edition',
   },
+  notFound: { title: 'This page does not exist', home: 'Go to the home page' },
   credits: [
     'Type: IBM Plex Sans, IBM Plex Sans Arabic and IBM Plex Mono, SIL Open Font License',
     '3D: three.js, MIT License',
@@ -161,6 +162,8 @@ const en = {
     on: 'On',
     off: 'Off',
     ac: 'Air conditioning',
+    cooler: 'Lower the temperature',
+    warmer: 'Raise the temperature',
     gate: 'Gate',
     open: 'Open',
     closed: 'Closed',
@@ -199,7 +202,7 @@ const fr: Copy = {
     kicker: '01 Numérique',
     title: 'Un pays qui passe au numérique, avec des outils faits pour ailleurs',
     facts: [
-      { year: '2018', text: 'Le seul câble sous-marin reliant la Mauritanie à Internet a été coupé. Le pays entier est resté hors ligne près de deux jours.', source: sources.cable },
+      { year: '2018', text: 'Le seul câble sous-marin reliant la Mauritanie à internet a été coupé. Le pays entier est resté hors ligne près de deux jours.', source: sources.cable },
       { year: '2022', text: 'La réponse : construire. La Mauritanie adopte un agenda national de transformation numérique, avec des services publics en ligne et le haut débit pour une plus grande partie du pays.', source: sources.agenda },
       { year: '2025', text: "Cela devient concret. Le casier judiciaire se demande en ligne avec Houwiyeti, l'application d'identité nationale.", source: sources.records },
       { year: '2026', text: 'Plus de 800 démarches administratives sont désormais réunies sur une seule plateforme en ligne.', source: sources.procedures },
@@ -215,7 +218,7 @@ const fr: Copy = {
         { name: 'Google Drive', value: 'au-delà de 15 Go', note: "Gratuit jusqu'à 15 Go, puis un abonnement, sur des serveurs à l'étranger", source: sources.drive },
         { name: 'Netflix', value: '7,99 $ US', note: 'Offre standard, facturée en dollars. Sans paiement, plus de bibliothèque', source: sources.netflix },
         { name: 'Spotify', value: '3,29 $ US', note: 'Premium, en dollars aussi', source: sources.spotify },
-        { name: 'Alexa', value: 'pas de hassaniya', note: "A appris l'arabe en 2021 : celui du Golfe seulement", source: sources.alexa },
+        { name: 'Alexa', value: 'pas de hassaniya', note: "A appris l'arabe en 2021 : l'arabe standard et celui du Golfe", source: sources.alexa },
       ],
     },
     source: 'Source',
@@ -238,7 +241,7 @@ const fr: Copy = {
     title: 'Chaque appareil répond à la maison',
     body: "Lumières, caméras, serrures et écrans parlent à la machine installée chez vous, sur votre propre réseau. Rien n'a besoin de sortir de la maison pour fonctionner.",
     devices: ['Lumière', 'Caméra', 'Serrure', 'Enceinte', 'Écran', 'Téléphone', 'Climatisation', 'Portail'],
-    points: ["Aucun compte sur un serveur à l'étranger", 'Fonctionne quand Internet est coupé', "Plus rapide, car la réponse est dans la pièce d'à côté"],
+    points: ["Aucun compte sur un serveur à l'étranger", 'Fonctionne quand internet est coupé', "Plus rapide, car la réponse est dans la pièce d'à côté"],
   },
   offline: {
     kicker: '04 Hors ligne',
@@ -278,7 +281,7 @@ const fr: Copy = {
     choose: 'Choisissez un lieu',
     cta: 'Construire la mienne',
     places: [
-      { id: 'home', name: 'Maison', items: ['Lumières, climatisation et portail dans une seule app', 'Des caméras qui enregistrent sur un disque à la maison', 'Vos films, votre musique et vos livres, hors ligne', 'Continue de fonctionner quand Internet tombe'] },
+      { id: 'home', name: 'Maison', items: ['Lumières, climatisation et portail dans une seule app', 'Des caméras qui enregistrent sur un disque à la maison', 'Vos films, votre musique et vos livres, hors ligne', 'Continue de fonctionner quand internet tombe'] },
       { id: 'building', name: 'Immeuble', items: ["Accès à l'entrée pour les résidents et leurs invités", 'Caméras pour les halls, le parking et le toit', "Relevés d'électricité et d'eau par appartement", 'Demandes de maintenance depuis le téléphone des résidents'] },
       { id: 'office', name: 'Bureau', items: ["Des portes qui s'ouvrent avec un badge ou un téléphone", 'Salles de réunion, lumières et climatisation programmées', "Des fichiers stockés sur un serveur au bureau, pas à l'étranger", 'Caméras et alarmes sous votre contrôle'] },
       { id: 'store', name: 'Commerce', items: ['Rideaux, lumières et enseignes programmés', 'Des caméras dont les enregistrements restent en boutique', 'La fréquentation, heure par heure', 'Alarmes et alertes directement sur le téléphone du gérant'] },
@@ -292,7 +295,7 @@ const fr: Copy = {
   start: {
     title: 'Commencez par chez vous',
     offers: [
-      { name: 'Ark Home', text: "L'app qui pilote toute la maison." },
+      { name: 'Ark Home', text: "L'app qui pilote toute la maison" },
       { name: 'Cinéma', text: 'Sharkfin, Sharkwave et Sharkink : vos films, votre musique et vos livres, hors ligne' },
       { name: 'Installation', text: 'Nous installons et configurons le système chez vous, puis nous vous montrons comment tout fonctionne' },
     ],
@@ -310,9 +313,10 @@ const fr: Copy = {
     offlineDone: "Enregistré. Il s'ouvre désormais sans internet.",
     offlineRemove: 'Supprimer la copie hors ligne',
     offlineProgress: 'Enregistrement {n} sur {total}',
-    offlineFail: "Ce navigateur n'a pas pu enregistrer le site.",
+    offlineFail: "Le site n'a pas pu être enregistré. Vérifiez votre connexion et réessayez.",
     edition: "Télécharger l'édition en un fichier",
   },
+  notFound: { title: "Cette page n'existe pas", home: "Aller à la page d'accueil" },
   credits: [
     'Typographie : IBM Plex Sans, IBM Plex Sans Arabic et IBM Plex Mono, SIL Open Font License',
     '3D : three.js, licence MIT',
@@ -330,6 +334,8 @@ const fr: Copy = {
     on: 'Allumé',
     off: 'Éteint',
     ac: 'Climatisation',
+    cooler: 'Baisser la température',
+    warmer: 'Monter la température',
     gate: 'Portail',
     open: 'Ouvert',
     closed: 'Fermé',
@@ -358,7 +364,7 @@ const ar: Copy = {
     ledger: 'طلبات هذه الصفحة إلى شركات أخرى',
     title: 'لا شيء مُستأجَر. كلّ شيء لك',
     sub: 'تعيد Ark تقنيات بيتك إلى يديك: أجهزة تملكها، وتحكّم يبقى داخل البيت، وسينما منزلية تعمل دون إنترنت.',
-    primary: 'شاهد كيف يعمل',
+    primary: 'شاهد كيف تعمل',
     secondary: 'تواصل معنا',
   },
   rented: {
@@ -378,15 +384,15 @@ const ar: Copy = {
       total: 'ما تملكه في النهاية',
       sources: 'المصادر',
       items: [
-        { name: 'Google Drive', value: 'بعد 15 GB', note: 'مجانًا حتى 15 غيغابايت، ثم اشتراك، على خوادم في الخارج', source: sources.drive },
+        { name: 'Google Drive', value: 'بعد \u206615 GB\u2069', note: 'مجانًا حتى 15 غيغابايت، ثم اشتراك، على خوادم في الخارج', source: sources.drive },
         { name: 'Netflix', value: '7.99 $', note: 'الباقة القياسية، تُدفع بالدولار. وإذا توقّف الدفع اختفت المكتبة', source: sources.netflix },
         { name: 'Spotify', value: '3.29 $', note: 'Premium، بالدولار أيضًا', source: sources.spotify },
-        { name: 'Alexa', value: 'بلا حسّانية', note: 'تعلّمت العربية عام 2021: لهجة الخليج فقط', source: sources.alexa },
+        { name: 'Alexa', value: 'بلا حسّانية', note: 'تعلّمت العربية عام 2021: الفصحى ولهجة الخليج', source: sources.alexa },
       ],
     },
     source: 'المصدر',
     lead: 'التقدّم يجب أن يصل إلى مفتاح الضوء أيضًا',
-    closing: 'Ark صُنع هنا، ويعمل في بيتك',
+    closing: 'Ark صُنعت هنا، وتعمل في بيتك',
   },
   yours: {
     kicker: '02 مِلكك',
@@ -403,7 +409,7 @@ const ar: Copy = {
     kicker: '03 متّصل',
     title: 'كلّ جهاز يستجيب للبيت',
     body: 'الأضواء والكاميرات والأقفال والشاشات تخاطب الجهاز الموجود في بيتك، عبر شبكتك أنت. لا شيء يحتاج إلى مغادرة البيت كي يعمل.',
-    devices: ['ضوء', 'كاميرا', 'قفل', 'مكبّر صوت', 'شاشة', 'هاتف', 'مكيّف', 'بوابة'],
+    devices: ['ضوء', 'كاميرا', 'قفل', 'مكبّر صوت', 'شاشة', 'هاتف', 'مكيّف', 'بوّابة'],
     points: ['لا حساب على خادم في الخارج', 'يعمل عند انقطاع الإنترنت', 'أسرع، لأن الجواب في الغرفة المجاورة'],
   },
   offline: {
@@ -440,12 +446,12 @@ const ar: Copy = {
   setup: {
     kicker: '07 على مقاسك',
     title: 'ابنِ نظامك الخاص، مصمّمًا لك',
-    body: 'Ark ليس صندوقًا واحدًا للجميع. أخبرنا بالمكان وطريقة استخدامه، فنصمّمه ونركّبه ونتابعه، ويعمل هناك، لا على خادم في الخارج.',
+    body: 'Ark ليست صندوقًا واحدًا للجميع. أخبرنا بالمكان وطريقة استخدامه، فنصمّمها ونركّبها ونتابعها، وتعمل هناك، لا على خادم في الخارج.',
     choose: 'اختر مكانًا',
     cta: 'ابنِ نظامي',
     places: [
-      { id: 'home', name: 'البيت', items: ['الأضواء والتكييف والبوابة في تطبيق واحد', 'كاميرات تسجّل على قرص داخل البيت', 'أفلامك وموسيقاك وكتبك، دون إنترنت', 'يواصل العمل عندما ينقطع الإنترنت'] },
-      { id: 'building', name: 'عمارة سكنية', items: ['دخول السكان وضيوفهم من المدخل', 'كاميرات للممرات والمرآب والسطح', 'قراءات الكهرباء والماء لكل شقة', 'طلبات الصيانة من هواتف السكان'] },
+      { id: 'home', name: 'البيت', items: ['الأضواء والتكييف والبوّابة في تطبيق واحد', 'كاميرات تسجّل على قرص داخل البيت', 'أفلامك وموسيقاك وكتبك، دون إنترنت', 'يواصل العمل عندما ينقطع الإنترنت'] },
+      { id: 'building', name: 'عمارة سكنية', items: ['دخول السكان وضيوفهم من المدخل', 'كاميرات للممرات والمرآب والسطح', 'قراءات الكهرباء والماء لكلّ شقة', 'طلبات الصيانة من هواتف السكان'] },
       { id: 'office', name: 'مكتب', items: ['أبواب تُفتح ببطاقة أو بالهاتف', 'قاعات الاجتماعات والأضواء والتكييف وفق جدول', 'ملفات محفوظة على خادم في المكتب، لا في الخارج', 'كاميرات وإنذارات تحت تحكّمك'] },
       { id: 'store', name: 'متجر', items: ['الستائر المعدنية والأضواء واللافتات وفق جدول', 'كاميرات تبقى تسجيلاتها داخل المتجر', 'عدد الزوار ساعة بساعة', 'إنذارات وتنبيهات مباشرة إلى هاتف المالك'] },
     ],
@@ -454,7 +460,7 @@ const ar: Copy = {
     title: 'السيادة التقنية تبدأ من بيتك',
     body: 'امتلك الجهاز. احتفظ بالمفاتيح. ودَع البيت يستجيب لك أنت.',
   },
-  game: { kicker: 'شيء أخير', hint: 'اقفز تحت كل صندوق. الأسهم والمسافة، أو الأزرار.', words: ['أنت', 'تستحق', 'السيادة'], left: 'يسار', right: 'يمين', jump: 'اقفز', again: 'العب مجددًا', label: 'لعبة صغيرة: افتح ثلاثة صناديق' },
+  game: { kicker: 'شيء أخير', hint: 'اقفز تحت كلّ صندوق. الأسهم والمسافة، أو الأزرار.', words: ['أنت', 'تستحق', 'السيادة'], left: 'يسار', right: 'يمين', jump: 'اقفز', again: 'العب مجددًا', label: 'لعبة صغيرة: افتح ثلاثة صناديق' },
   start: {
     title: 'ابدأ من مكانك',
     offers: [
@@ -476,9 +482,10 @@ const ar: Copy = {
     offlineDone: 'تمّ الحفظ. صار الموقع يُفتح دون إنترنت.',
     offlineRemove: 'احذف النسخة المحفوظة',
     offlineProgress: 'جارٍ حفظ {n} من {total}',
-    offlineFail: 'لم يتمكّن هذا المتصفّح من حفظ الموقع.',
+    offlineFail: 'تعذّر حفظ الموقع. تحقّق من اتصالك ثم حاول مجددًا.',
     edition: 'نزّل نسخة الملف الواحد',
   },
+  notFound: { title: 'هذه الصفحة غير موجودة', home: 'اذهب إلى الصفحة الرئيسية' },
   credits: [
     'الخطوط: IBM Plex Sans وIBM Plex Sans Arabic وIBM Plex Mono، برخصة SIL Open Font',
     'الأبعاد الثلاثية: three.js، برخصة MIT',
@@ -496,6 +503,8 @@ const ar: Copy = {
     on: 'يعمل',
     off: 'متوقّف',
     ac: 'التكييف',
+    cooler: 'اخفض الحرارة',
+    warmer: 'ارفع الحرارة',
     gate: 'البوّابة',
     open: 'مفتوحة',
     closed: 'مغلقة',
@@ -513,7 +522,13 @@ const ar: Copy = {
   glyphs: 'السيادةالتقنية',
 };
 
-export const copy = { en, fr, ar };
+/** French sets a space before : ; ? ! » and after «. It must not break, or a line could start with the mark alone. */
+const frenchSpaces = <T>(v: T): T =>
+  (typeof v === 'string' ? v.replace(/ (?=[:;?!»])/g, '\u00a0').replace(/« /g, '«\u00a0')
+  : Array.isArray(v) ? v.map(frenchSpaces)
+  : Object.fromEntries(Object.entries(v as object).map(([k, x]) => [k, frenchSpaces(x)]))) as T;
+
+export const copy = { en, fr: frenchSpaces(fr), ar };
 export type Lang = keyof typeof copy;
 export const langs: Lang[] = ['en', 'fr', 'ar'];
 export const langNames: Record<Lang, string> = { en: 'EN', fr: 'FR', ar: 'ع' };

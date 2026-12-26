@@ -113,6 +113,7 @@ export function create(ctx: SceneCtx): Chapter {
       return new THREE.Vector3(x, Math.sin(i * 0.9) * 0.9 + Math.sin(i * 0.37) * 0.5, -1.5 + Math.cos(i * 0.7) * 2.2);
     }),
   );
+  const words = document.querySelector('#cinema .pinned')!;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(1.25, 1.25, 1.25);
   const pos = new THREE.Vector3(), tan = new THREE.Vector3();
 
@@ -126,24 +127,37 @@ export function create(ctx: SceneCtx): Chapter {
       const side = ctx.rtl ? -1 : 1;
       const shelfX = wide ? 3 * side : 0;
       const offset = f.p * 0.85 + (ctx.reduced ? 0 : f.time * 0.006);
+      let size = 1, y = 0, sway = 1, room = 1;
+      if (!wide) {
+        // Phones: the words rest at the foot of the screen (site.css, .pinned). The covers take the band between the
+        // header and the words, at the size that fits it, and leave upward with the words at the end.
+        const box = words.getBoundingClientRect(), rest = f.H - 16 - box.height, top = 76, band = rest - 12 - top;
+        const unit = (far: number) => (2 * Math.tan((17 * Math.PI) / 180) * far) / f.H; // one pixel, seen from `far` away
+        size = Math.max(0.01, Math.min(1 + f.W / 780, (band * unit(27.5)) / 2.9));
+        y = (f.H / 2 - (top + band / 2 + Math.min(0, box.top - rest))) * unit(24 + 3.4 * size);
+        sway = 0.5;
+        room = smooth(40, 64, band); // no band worth the name on the smallest screens: just the words
+      }
       for (let i = 0; i < N; i++) {
         const u = (((i / N + offset) % 1) + 1) % 1;
         path.getPointAt(u, pos);
         path.getTangentAt(u, tan);
-        e.set(Math.sin(u * 20 + i) * 0.04, -Math.atan2(tan.z, tan.x) * 0.55, Math.atan2(tan.y, tan.x) * 0.5);
+        pos.y *= sway;
+        e.set(Math.sin(u * 20 + i) * 0.04, -Math.atan2(tan.z, tan.x) * 0.55, Math.atan2(tan.y * sway, tan.x) * 0.5);
         m.compose(pos, q.setFromEuler(e), s);
         shelf.setMatrixAt(i, m);
-        fade[i] = Math.min(1, u * 8, (1 - u) * 8);
+        fade[i] = Math.min(1, u * 8, (1 - u) * 8) * room;
         // On wide screens the covers fade before they reach the words, so the headline stays clean.
         if (wide) fade[i] *= smooth(-0.5, 2.8, (pos.x + shelfX) * side);
       }
       shelf.instanceMatrix.needsUpdate = true;
       fadeAttr.needsUpdate = true;
 
-      shelf.position.set(shelfX, wide ? 0 : 2.2, 0);
+      shelf.position.set(shelfX, y, 0);
+      shelf.scale.setScalar(size);
       camera.aspect = f.aspect;
-      camera.position.set(0, 1.2, wide ? 15 : 24);
-      camera.lookAt(0, wide ? 0 : 0.6, 0);
+      camera.position.set(0, wide ? 1.2 : 0, wide ? 15 : 24);
+      camera.lookAt(0, 0, 0);
       camera.updateProjectionMatrix();
     },
   };

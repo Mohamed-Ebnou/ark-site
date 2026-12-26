@@ -54,6 +54,7 @@ export function start(section: HTMLElement) {
   // Sparse blue mosaic in the sky, fixed: the same pixel squares as the rest of the site.
   const tiles = Array.from({ length: 26 }, (_, i) => ({ x: (i * 97) % W, y: (i * 53) % 70, s: 2 + (i % 3) * 2, c: i % 3 }));
 
+  let visible = false;
   const keys = { left: false, right: false, jump: false };
   const set = (k: string, on: boolean) => {
     if (k === 'ArrowLeft' || k === 'left') keys.left = on;
@@ -71,7 +72,16 @@ export function start(section: HTMLElement) {
     const on = (e: Event) => { e.preventDefault(); set(k, true); };
     const off = () => set(k, false);
     b.addEventListener('pointerdown', on);
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, off));
+    ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur'].forEach((ev) => b.addEventListener(ev, off));
+    // The keyboard holds a button down like a finger does; a screen reader only clicks, which counts as a short press.
+    b.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') on(e); });
+    b.addEventListener('click', (e) => { if (!e.detail) { on(e); setTimeout(off, 180); } });
+  });
+  // The arrows also wake the game from the page itself while it is on screen: sideways they scroll nothing here.
+  addEventListener('keydown', (e) => {
+    if (!visible || document.activeElement !== document.body || !/^Arrow(Left|Right)$/.test(e.key)) return;
+    canvas.focus({ preventScroll: true });
+    set(e.key, true);
   });
   again.addEventListener('click', () => { reset(); canvas.focus(); });
 
@@ -177,7 +187,7 @@ export function start(section: HTMLElement) {
     sprite(walking ? WALK[frame] : STAND, px, py + 15, p, face < 0);
   };
 
-  let raf = 0, visible = false, last = 0, acc = 0;
+  let raf = 0, last = 0, acc = 0;
   const loop = (now: number) => {
     raf = requestAnimationFrame(loop);
     acc = Math.min(acc + (now - (last || now)), 100);

@@ -153,6 +153,7 @@ export function create(ctx: SceneCtx): Chapter {
   sand.frustumCulled = false;
   device.add(sand);
 
+  const words = document.querySelector('#yours .head .body')!;
   const anchors = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const ch: Chapter = {
     scene,
@@ -162,9 +163,13 @@ export function create(ctx: SceneCtx): Chapter {
     anchors,
     anchorAlpha: 0,
     update(f) {
-      const assemble = smooth(0.04, 0.38, f.p);
-      const solid = smooth(0.34, 0.44, f.p);
-      const open = smooth(0.5, 0.72, f.p);
+      const wide = f.aspect > 1.05;
+      // Phones: the words scroll up through the very place where the machine stands. The sand gathers while they
+      // leave (0 = their last line is at the foot of the screen, 1 = at the top) and turns solid behind them.
+      const gone = wide ? 0 : 1 - words.getBoundingClientRect().bottom / f.H;
+      const assemble = wide ? smooth(0.04, 0.38, f.p) : smooth(0.2, 0.74, gone);
+      const solid = wide ? smooth(0.34, 0.44, f.p) : smooth(0.7, 0.86, gone);
+      const open = wide ? smooth(0.5, 0.72, f.p) : smooth(0.64, 0.76, f.p) * solid;
       sandMat.uniforms.uT.value = f.time;
       sandMat.uniforms.uA.value = assemble;
       sandMat.uniforms.uSolid.value = solid;
@@ -182,7 +187,6 @@ export function create(ctx: SceneCtx): Chapter {
       radio.position.y = 0.02 + open * 1.45;
       storage.position.y = open * 1.1;
 
-      const wide = f.aspect > 1.05;
       const side = ctx.rtl ? -1 : 1;
       device.position.set(wide ? 2.9 * side : 0, wide ? 0 : 1.6, 0);
       device.rotation.y = -0.55 * side + Math.sin(f.time * 0.2) * 0.12 * solid + open * 0.35 * side;
@@ -196,7 +200,7 @@ export function create(ctx: SceneCtx): Chapter {
       radio.localToWorld(anchors[1].set(0, 0.2, 0));
       storage.localToWorld(anchors[2].set(0, 0.1, 0));
       cover.localToWorld(anchors[3].set(1.2, 0.35, 1.2));
-      ch.anchorAlpha = smooth(0.6, 0.7, f.p);
+      ch.anchorAlpha = smooth(0.43, 0.97, open); // the numbers arrive as the parts come apart
     },
   };
   return ch;

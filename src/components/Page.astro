@@ -1,12 +1,5 @@
 ---
-import '@fontsource/ibm-plex-sans/400.css';
-import '@fontsource/ibm-plex-sans/500.css';
-import '@fontsource/ibm-plex-sans/700.css';
-import '@fontsource/ibm-plex-mono/400.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import '@fontsource/ibm-plex-sans-arabic/400.css';
-import '@fontsource/ibm-plex-sans-arabic/500.css';
-import '@fontsource/ibm-plex-sans-arabic/700.css';
+import '../styles/fonts.css';
 import '../styles/site.css';
 import Mark from './Mark.astro';
 import Words from './Words.astro';
@@ -24,6 +17,7 @@ const appStrings = Object.fromEntries(langs.map((l) => [l, copy[l].app]));
 const rooms = Object.keys(t.app.rooms) as (keyof typeof t.app.rooms)[];
 const whatsapp = contact.whatsapp.replace(/\D/g, '');
 const url = (l: Lang) => new URL(pathFor(l), Astro.site).href;
+const locales: Record<Lang, string> = { en: 'en_US', fr: 'fr_FR', ar: 'ar_AR' };
 // "01 Elsewhere" → number in the accent, label quiet.
 // Timeline labels: years in mono; prices and percentages in the sans, which spaces "$7.99" properly.
 const isFigure = (v: string) => /^\d{4}$/.test(v);
@@ -47,7 +41,11 @@ const chapters = [
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href={url(lang)} />
     {langs.map((l) => <link rel="alternate" hreflang={l} href={url(l)} />)}
+    <link rel="alternate" hreflang="x-default" href={url('en')} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ark" />
+    <meta property="og:url" content={url(lang)} />
+    <meta property="og:locale" content={locales[lang]} />
     <meta property="og:title" content={t.meta.title} />
     <meta property="og:description" content={t.meta.description} />
     <meta property="og:image" content={new URL('/og.png', Astro.site).href} />
@@ -224,7 +222,7 @@ const chapters = [
               </div>
               <div class="row">
                 <button type="button" class="row-main" data-ac aria-pressed="false"><span data-t="ac">{t.app.ac}</span><span class="state mono" data-state>{t.app.off}</span></button>
-                <div class="stepper"><button type="button" data-temp="-1" aria-label="−">−</button><output class="mono" data-temp-value>24°</output><button type="button" data-temp="1" aria-label="+">+</button></div>
+                <div class="stepper"><button type="button" data-temp="-1" aria-label={t.app.cooler} data-t-label="cooler">−</button><output class="mono" data-temp-value>24°</output><button type="button" data-temp="1" aria-label={t.app.warmer} data-t-label="warmer">+</button></div>
               </div>
               <div class="row">
                 <span class="row-main"><span data-t="gate">{t.app.gate}</span><span class="state mono" data-gate-state>{t.app.closed}</span></span>
@@ -242,8 +240,8 @@ const chapters = [
                   <button type="button" class="chip" data-scene-preset="away" data-t="away">{t.app.away}</button>
                 </div>
               </div>
-              <div class="sheet" data-sheet hidden>
-                <p data-t="confirm">{t.app.confirm}</p>
+              <div class="sheet" data-sheet role="dialog" aria-labelledby="gate-question" hidden>
+                <p id="gate-question" data-t="confirm">{t.app.confirm}</p>
                 <div class="sheet-actions">
                   <button type="button" class="btn" data-sheet-cancel data-t="cancel">{t.app.cancel}</button>
                   <button type="button" class="btn primary" data-sheet-ok data-t="openAction">{t.app.openAction}</button>
@@ -371,7 +369,7 @@ const chapters = [
         </p>
         <p class="meta" data-offline-status aria-live="polite"></p>
         <p class="meta text-only">{t.footer.textNote}</p>
-        <p class="meta mono coords" dir="ltr">{coordinates}</p>
+        <p class="meta mono coords"><bdi dir="ltr">{coordinates}</bdi></p>
       </div>
     </footer>
     <script src="../scripts/main.ts"></script>

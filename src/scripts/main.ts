@@ -8,40 +8,52 @@ const fill = (tpl: string, v: Record<string, string | number>) => tpl.replace(/\
 const $ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode = document) => scope.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode = document) => [...scope.querySelectorAll<T>(sel)];
 
-root.classList.add('rv');
 startLedger();
 
 /* ---------- Mode: full (3D) or text ---------- */
 
-const canGL = (() => {
+// The full layout lives inside @media (scripting: enabled). Browsers too old to know that query keep the text
+// layout, so they never start a 3D stage that nobody could see.
+const canFull = matchMedia('(scripting: enabled)').matches && (() => {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 })();
 const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
 const toggle = $<HTMLButtonElement>('[data-mode-toggle]');
 type Stage = { stop(): void };
 let stage: Stage | null = null;
+let starting = false;
+
+const showMode = (mode: 'full' | 'text') => {
+  root.dataset.mode = mode;
+  if (!toggle) return;
+  toggle.setAttribute('aria-pressed', String(mode === 'text'));
+  toggle.textContent = mode === 'text' ? toggle.dataset.on! : toggle.dataset.off!;
+};
+const stopStage = () => { stage?.stop(); stage = null; };
 
 async function setMode(mode: 'full' | 'text') {
-  root.dataset.mode = mode;
-  if (toggle) {
-    toggle.setAttribute('aria-pressed', String(mode === 'text'));
-    toggle.textContent = mode === 'text' ? toggle.dataset.on! : toggle.dataset.off!;
-  }
-  if (mode === 'full' && !stage) {
-    try {
-      const { startStage } = await import('./gl/stage');
-      stage = await startStage();
-    } catch (err) {
-      console.warn('3D stage unavailable, staying in text mode', err);
-      root.dataset.mode = 'text';
-    }
-  } else if (mode === 'text' && stage) {
-    stage.stop();
-    stage = null;
+  showMode(mode);
+  if (mode === 'text') return stopStage();
+  if (stage || starting) return; // a start already under way serves this press too
+  starting = true;
+  try {
+    const { startStage } = await import('./gl/stage');
+    stage = await startStage();
+    // The 3D takes a while on a slow connection: the visitor may have chosen text in the meantime.
+    if (root.dataset.mode === 'text') stopStage();
+  } catch (err) {
+    console.warn('3D stage unavailable, staying in text mode', err);
+    showMode('text');
+  } finally {
+    starting = false;
   }
 }
 toggle?.addEventListener('click', () => setMode(root.dataset.mode === 'text' ? 'full' : 'text'));
-setMode(canGL && !saveData ? 'full' : 'text');
+if (toggle && !canFull) toggle.hidden = true; // nothing to switch to
+setMode(canFull && !saveData ? 'full' : 'text');
+// Phones take the graphics away from a tab left in the background. What was only on the graphics chip (the light the
+// metal reflects, the shadows) is gone when they come back, so the stage starts afresh.
+$('#stage')?.addEventListener('webglcontextrestored', () => { if (stage) { stopStage(); setMode('full'); } });
 
 /* ---------- Theme: the story's own day and night, or night throughout ---------- */
 
@@ -94,16 +106,15 @@ if (receipt && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
   print();
 }
 
-/* ---------- Gentle reveal ---------- */
+/* ---------- Focus pull: text comes into focus once it is on screen ---------- */
 
-// Only used where CSS scroll timelines are missing; there the focus pull plays once.
-if (!CSS.supports('animation-timeline: view()')) {
-  const reveal = new IntersectionObserver(
-    (entries) => entries.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), reveal.unobserve(e.target))),
-    { rootMargin: '0px 0px -12% 0px' },
-  );
-  $$('.w, .reveal').forEach((el) => reveal.observe(el));
-}
+const focus = new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); focus.unobserve(e.target); }
+  // The first call reports everything at once. Only then may the rest wait out of focus (`rv`): what is already on
+  // screen never flickers, and if this script fails before here, all the text simply stays visible.
+  root.classList.add('rv');
+}, { rootMargin: '0px 0px -3% 0px' });
+$$('.w, .reveal').forEach((el) => focus.observe(el));
 
 /* ---------- Chapter rail ---------- */
 
@@ -129,6 +140,7 @@ if (demo) {
   const status = $('[data-status]', demo)!;
   const say = (text: string, tone = '') => { status.textContent = text; status.dataset.tone = tone; };
   const setAll = (on: boolean) => update((s) => ROOMS.forEach((r) => (s.lights[r] = on)));
+  let trip = 0;
 
   lights.addEventListener('click', (e) => {
     const target = !anyLight();
@@ -138,7 +150,7 @@ if (demo) {
       lights.disabled = true;
       say(demo.dataset.waiting + '…');
       bus.dispatchEvent(new CustomEvent('cloud-trip', { detail: ms }));
-      setTimeout(() => {
+      trip = window.setTimeout(() => {
         setAll(target);
         lights.disabled = false;
         say(fill(demo.dataset.cloud!, { ms }));
@@ -150,6 +162,9 @@ if (demo) {
     }
   });
   cut.addEventListener('click', () => {
+    // A request still on its way is lost with the cloud: nothing answers it any more.
+    clearTimeout(trip);
+    lights.disabled = false;
     update((s) => (s.cloud = !s.cloud));
     cut.setAttribute('aria-pressed', String(!state.cloud));
     cut.textContent = state.cloud ? demo.dataset.cut! : demo.dataset.reconnect!;
@@ -191,9 +206,13 @@ if (phone) {
       const value = el.dataset.t!.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], s());
       if (typeof value === 'string') el.textContent = value;
     });
+    $$('[data-t-label]', phone).forEach((el) => el.setAttribute('aria-label', s()[el.dataset.tLabel!]));
     $$('[data-app-lang]', phone).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.appLang === appLang)));
     paint();
   };
+
+  // Answering the question hands the keyboard back to the button that asked it.
+  const closeSheet = () => { sheet.hidden = true; $<HTMLButtonElement>('[data-gate]', phone)!.focus(); };
 
   phone.addEventListener('click', (e) => {
     const el = (e.target as Element).closest<HTMLElement>('button');
@@ -205,8 +224,8 @@ if (phone) {
       // Opening asks first; closing never needs to.
       if (state.gate) update((st) => (st.gate = false));
       else { sheet.hidden = false; $<HTMLButtonElement>('[data-sheet-ok]', sheet)!.focus(); }
-    } else if ('sheetOk' in el.dataset) { sheet.hidden = true; update((st) => (st.gate = true)); }
-    else if ('sheetCancel' in el.dataset) sheet.hidden = true;
+    } else if ('sheetOk' in el.dataset) { closeSheet(); update((st) => (st.gate = true)); }
+    else if ('sheetCancel' in el.dataset) closeSheet();
     else if (el.dataset.appLang) { appLang = el.dataset.appLang as Lang; translate(); }
     else if (el.dataset.scenePreset) {
       const preset = el.dataset.scenePreset;
@@ -217,7 +236,7 @@ if (phone) {
       });
     }
   });
-  sheet.addEventListener('keydown', (e) => e.key === 'Escape' && (sheet.hidden = true));
+  sheet.addEventListener('keydown', (e) => e.key === 'Escape' && closeSheet());
   bus.addEventListener('change', paint);
   paint();
 
@@ -247,10 +266,9 @@ if (offlineBtn && offlineStatus) {
   else {
     // Some hosts (a preview frame, a file opened from disk) refuse service workers: then the button is off.
     navigator.serviceWorker.getRegistration().then((reg) => saved(!!reg?.active)).catch(() => (offlineBtn.disabled = true));
+    let saving = false; // a saved copy also updates by itself now and then: that needs no words
     navigator.serviceWorker.addEventListener('message', (e) => {
-      if (e.data?.type === 'progress') offlineStatus.textContent = fill(d.progress!, { n: e.data.n, total: e.data.total });
-      if (e.data?.type === 'done') saved(true);
-      if (e.data?.type === 'failed') offlineStatus.textContent = d.fail!;
+      if (saving && e.data?.type === 'progress') offlineStatus.textContent = fill(d.progress!, { n: e.data.n, total: e.data.total });
     });
     offlineBtn.addEventListener('click', async () => {
       try {
@@ -261,16 +279,21 @@ if (offlineBtn && offlineStatus) {
           saved(false);
           offlineStatus.textContent = '';
         } else {
-          offlineBtn.disabled = true;
+          offlineBtn.disabled = saving = true;
           const reg = await navigator.serviceWorker.register('/sw.js');
-          const worker = reg.installing ?? reg.waiting ?? reg.active;
-          if (reg.active && !reg.installing) saved(true);
-          worker?.addEventListener('statechange', () => worker.state === 'activated' && saved(true));
+          const worker = (reg.installing ?? reg.waiting ?? reg.active)!;
+          // The worker goes active only once every file is in, and turns redundant if any of them failed.
+          await new Promise<void>((done, fail) => {
+            const check = () => (worker.state === 'activated' ? done() : worker.state === 'redundant' && fail());
+            worker.addEventListener('statechange', check);
+            check();
+          });
+          saved(true);
         }
       } catch {
         offlineStatus.textContent = d.fail!;
       } finally {
-        offlineBtn.disabled = false;
+        offlineBtn.disabled = saving = false;
       }
     });
   }
