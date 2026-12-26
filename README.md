@@ -12,13 +12,13 @@ The website for Ark. Its motto is **tech sovereignty**. It tells one story in ei
 
 It's a static site in **English, French and Arabic** (right to left). It sends **no cookies, no trackers and no requests to other companies**.
 
-Status: first full build, on branch `claude/ark-site-v1`, draft pull request #1. Not deployed yet. See [Before going live](#before-going-live).
+Status: built, then checked and repaired for launch in December 2026. Not deployed yet. See [Before going live](#before-going-live).
 
 ---
 
 ## Quick start
 
-Needs Node 22.23.4 or newer (Astro 7.4's minimum).
+Needs Node 22.23.4 or newer (Astro 7.4's minimum). `.nvmrc` names the version it was last built and tested with.
 
 ```bash
 npm install
@@ -30,20 +30,29 @@ npm test             # unit tests (node:test, no extra packages)
 node tests/e2e/run.mjs   # browser tests against dist/ (needs Playwright + Chromium installed)
 ```
 
-The output in `dist/` is plain static files and can go on any static host.
+The output in `dist/` is plain static files and can go on any static host: see [Hosting](#hosting).
 
 ---
 
 ## Before going live
 
-- [ ] **Contact details:** set `email` and/or `whatsapp` in `src/site.ts`. Until then, the contact section says "Contact details are coming soon".
-- [ ] **Domain:** replace `https://ark.example` in `astro.config.mjs`. It's used for canonical links, language alternates and the share-image URL.
-- [x] **Share image:** `public/og.png` (1200 × 630), rendered from the real hero. Re-render it if the headline changes.
-- [ ] **Timeline sources:** open the four links in *Elsewhere* once in a browser; they were confirmed through search results, not read directly.
+- [ ] **Domain:** set `site` in `astro.config.mjs` (now `https://ark.example`). That is the only place: canonical links, language alternates, the share image, `sitemap.xml` and `robots.txt` all follow it. Until then `npm run build` ends with *NOT READY TO PUBLISH*.
+- [ ] **Contact details:** set `email` and/or `whatsapp` in `src/site.ts`. They appear on the page and in the one-file editions. Until then the contact section says "Contact details are coming soon", and the build reminds you.
+- [ ] **Permissions in writing:** for the eight real covers in `public/media`, and from Alec Jacobson for *ascii3d* (see [Assets and licences](#assets-and-licences)). Without one for a cover, take its title out of `ART` in `src/scripts/gl/cinema.ts` and delete its file: the title gets a generated cover, like the others.
+- [ ] **One source by hand:** UN-ESCWA's page (the 2022 agenda) refuses automated visits. Open it once in a browser. The other seven were read in December 2026.
 - [ ] **Native-speaker review** of the French and Arabic copy in `src/i18n.ts`.
-- [ ] **Real devices:** everything was checked in headless Chromium with software rendering. Test on an iPhone (Safari), an Android phone and a laptop before launch.
-- [ ] **Hosting headers:** `public/_headers` carries a strict Content-Security-Policy and privacy headers in Netlify / Cloudflare Pages format. On another host, set the same headers there.
+- [ ] **Real devices:** an iPhone, a mid-range Android phone and a laptop. What was already checked, and on what, is under [Tests and checks](#tests-and-checks).
+- [x] **Share image:** `public/og.png` (1200 × 630), rendered from the real hero. Re-render it if the headline changes.
 - [ ] **Optional textures:** the free Studio Hosqo packs can be added; see [Assets and licences](#assets-and-licences).
+
+### Hosting
+
+- **Build command:** `npm run build`, not `astro build`: its second half writes the offline copy's file list. **Output folder:** `dist`. **Node:** from `.nvmrc`.
+- **Headers:** `public/_headers` carries a strict Content-Security-Policy, privacy headers and caching, in the format Netlify and Cloudflare read. On another host, set the same headers there.
+- **Wrong addresses:** the host should answer them with `404.html`. Netlify and Cloudflare Pages do that by themselves.
+- **Cloudflare Workers:** Cloudflare's own Astro guide now points there instead of Pages. It reads the same `_headers`, and needs a Wrangler file with `assets.directory` set to `./dist` and `assets.not_found_handling` to `404-page`.
+- **HSTS** is left out on purpose. Browsers remember it, so it ties the domain to https for as long as it says. Turn it on at the host once the site has settled.
+- **After the first deploy,** open `/`, `/fr/`, `/ar/`, a made-up address (it should say 404) and `/sitemap.xml` (it should show the real domain).
 
 ---
 
@@ -63,11 +72,12 @@ Each chapter is a `<section>` in `src/components/Page.astro`. Its text lives in 
 | **07 Your setup** | Morning again. *Build your own setup, tailored to you*. Choose a place (Home, Apartment building, Office, Store): the list shows what Ark does there, and the place itself stands beside it, drawn in letters. Choosing another pours the old one away and the new one takes its place. Plain radio buttons and CSS `:has()`, so the list works without JavaScript. | `gl/places.ts`, Page markup, `site.css` |
 | **Dawn** | *Tech sovereignty starts at home*. The sun rises behind dunes and the house, rays turning slowly, with a call to build your own setup. | `gl/dawn.ts` |
 | **Start** | *Start with your place*: three offers (Ark Home, Cinema, Installation) and contact. | Page markup |
+| **Play** | A small pixel game closes the page: a man in a blue boubou walks the dunes and jumps under three boxes that spell *You deserve sovereignty*. Arrow keys, or buttons on a phone. Loaded only when it comes near. | `scripts/game.ts` |
 
 **The arc.** The page is one day. It opens in daylight (the country, the argument, the machine), night falls as you reach the house (*Cut the cloud* recalls 2018: the cable is cut again, on purpose, and the house keeps working), stays dark for the phone and the cinema, and morning returns for *Build your own setup*. The hero's promise, *nothing rented*, is what chapter 01 sets up (everything at home is rented from abroad) and what chapters 02 to 05 answer one by one.
 
 ### Text mode
-A **Text mode** switch in the header turns off the 3D and shows the whole story as a calm document, light on mobile data. It is also what visitors without JavaScript or WebGL get, and it is chosen automatically when the browser asks to save data. The interactive parts (cloud demo, phone, setup picker) are plain HTML and still work in text mode.
+A **Text mode** switch in the header turns off the 3D and shows the whole story as a calm document, light on mobile data. It is also what visitors get without JavaScript or WebGL, in a browser too old for `@media (scripting)`, or if the 3D fails to load. It is chosen automatically when the browser asks to save data. The interactive parts (cloud demo, phone, setup picker) are plain HTML and still work in text mode.
 
 ---
 
@@ -81,7 +91,7 @@ A **Text mode** switch in the header turns off the 3D and shows the whole story 
   2. The second pass draws that letter from an atlas, tinted with the scene's own colour.
 
   The letters are the page's word: *sovereignty* in English, *souveraineté* in French, and *السيادة التقنية* in Arabic. In Arabic the scenes are literally drawn in Arabic letters.
-- **Day and night** (`gl/stage.ts`, `site.css`). One number, `--night`, runs from 0 (day) to 1 (night). Chapters marked `data-sky="night"` (the two house chapters and the cinema) pull it to 1; it passes through 0.5 exactly at a chapter seam, where the scenes have faded out anyway. The stage writes it to the shaders and to the page, where every colour token is a `color-mix()` of its day and night value. Ink flips from dark to light quickly around dusk, so text never sits grey on grey. The header's theme button pins night everywhere (remembered per browser). The phone mock is always a night object. Browsers without `color-mix` get the night palette throughout.
+- **Day and night** (`gl/stage.ts`, `site.css`). One number, `--night`, runs from 0 (day) to 1 (night). Chapters marked `data-sky="night"` (the two house chapters and the cinema) ask for 1, the others for 0. The change plays by the clock, in about a second, once a chapter crosses the middle of the screen. (Tied to the scroll, as it was at first, a page left resting on a seam stayed half-way, where no ink colour can be read.) Landing in the middle of a chapter, by a reload or a jump, switches at once. The stage writes it to the shaders and to the page, where every colour token is a `color-mix()` of its day and night value. Ink flips from dark to light quickly around dusk, so text never sits grey on grey. The header's theme button pins night everywhere (remembered per browser). The phone mock is always a night object. Browsers without `color-mix` get the night palette throughout.
 - **Passes** (`gl/glyphs.ts`).
   1. *Cells:* one texel per character cell (6 × 11 px, 8 × 13 in Arabic) picks the letter whose shape matches the scene there. Scenes drawn in letters render to a small target, one texel per tap of this pass, not at full retina size.
   2. *Base:* the page's paper and everything on it. By day the paper is a sky easing to white and the scene is blue ink; by night it is deep navy and letters (or the real 3D image, tone-mapped) give light. Mosaics and the text-side dimming live here. When no chapter seam is on screen, this pass goes straight to the screen.
@@ -99,7 +109,7 @@ A **Text mode** switch in the header turns off the 3D and shows the whole story 
   - nothing is drawn while no chapter needs a scene, and browsers pause the loop in hidden tabs;
   - device pixel ratio is capped;
   - `prefers-reduced-motion` freezes scene time and turns off the text focus effect.
-- **Fallbacks:** no WebGL 2, or an error while starting the stage, switches to text mode instead of breaking.
+- **Fallbacks:** no WebGL 2, or an error while starting the stage, switches to text mode instead of breaking. Phones take the graphics away from a tab left in the background; when they come back, the stage starts afresh.
 
 ---
 
@@ -131,10 +141,10 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
   - Huge editorial headlines (up to 124 px, tight tracking in Latin; Arabic keeps normal spacing and taller lines).
   - Weights 400/500, sentence case, and no final period on headlines (a unit test enforces this).
 - **No cards.** Text sits directly on the scene. Legibility comes from thinning the letters and dimming the image on the text side (inside the compositor, under the glass) and a soft halo behind copy, not boxes.
-- **Focus pull.** Headline words, then paragraphs, come into focus as they scroll in and soften as they leave.
-  - Pure CSS scroll timelines: no JavaScript cost.
-  - Browsers without scroll timelines get a one-time version driven by an IntersectionObserver.
-  - Off for reduced motion and in text mode.
+- **Focus pull.** Headline words, then paragraphs, come into focus once they are on screen.
+  - An IntersectionObserver marks each one and CSS plays the change by the clock, so nothing ever rests half-clear.
+  - It is not a CSS scroll timeline, on purpose. The CSS minifier turned the first version into a rule that browsers reject, so it never ran in the built site; repaired, it left text blurred wherever the page stopped.
+  - If the script fails, all text simply stays visible. Off for reduced motion and in text mode.
 - **Layout:** the scene owns one half of the screen and the text the other, mirrored for Arabic. On phones the scene sits above and the text low on the screen.
   - A quiet chapter rail on the edge shows where you are and hides over the hero.
 - **Motion:** one easing curve (`cubic-bezier(0.22, 1, 0.36, 1)`); only colour, opacity, transform and filter animate.
@@ -152,14 +162,17 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
 ## Privacy, offline, security
 
 - **No third parties.** No CDNs, no Google Fonts, no analytics, no cookies. Fonts, scripts and everything else are served from the site itself. The hero's counter shows this live.
-- **Offline copy, only on request.** "Keep this site on this device" (a footer link) registers `public/sw.js`, which downloads the site file list written at build time by `scripts/postbuild.mjs` (44 files at the last build). It then serves from the device first and refreshes in the background. A second press removes it all.
+- **Offline copy, only on request.** "Keep this site on this device" (a footer link) registers `public/sw.js`, which downloads the file list written at build time by `scripts/postbuild.mjs` (51 files, about 1.2 MB, at the last build). From then on the copy answers first. A second press removes it all.
+  - **All or nothing:** if a file still fails on the second try, nothing is kept and the visitor is told.
+  - **Updates:** every build puts a new fingerprint in `sw.js`, so a saved copy notices a newer site, downloads it behind the page and shows it on the next visit. An update that fails leaves the old copy whole.
 - **One-file edition.** `/edition/en/`, `/edition/fr/` and `/edition/ar/` are complete, self-contained HTML files: inline CSS, system fonts, no scripts, no requests. They download as `ark-en.html` and so on.
 - **Headers** (`public/_headers`):
   - Content-Security-Policy restricted to the site's own origin, with no inline scripts (Astro is set to emit scripts as files);
   - `Referrer-Policy: no-referrer`;
   - `nosniff`;
   - a restrictive Permissions-Policy;
-  - COOP.
+  - COOP;
+  - caching: built files (`/_astro/`) for a year, since their names change with their content; covers and models for a day; `sw.js` is always checked.
 - **External links** (fact sources) open with `noreferrer noopener`.
 - **Names kept off the site.** The build fails if the output ever contains "Jellyfin" or "Home Assistant" (`scripts/postbuild.mjs`, also checked by a unit test).
 
@@ -168,7 +181,7 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
 ## Languages
 
 - **Copy:** all words live in `src/i18n.ts`, in English, French and Arabic. Change copy there; the pages pick it up. A unit test fails if any language is missing a key or has an empty string.
-- **Routes:** `/` (English), `/fr/`, `/ar/`. Arabic pages get `dir="rtl"` and the layout uses logical CSS properties, so everything mirrors, including the 3D composition, the rail and the phone.
+- **Routes:** `/` (English), `/fr/`, `/ar/`. Arabic pages get `dir="rtl"` and the layout uses logical CSS properties, so everything mirrors, including the 3D composition, the rail and the phone. A wrong address gets one 404 page in all three languages.
 - **Phone mock:** it has its own language switch to show the app in all three languages and both directions without leaving the page.
 - **Mixed text:** numbers and mixed-direction values that must stay left to right (like "364 KB") are marked so.
 
@@ -182,15 +195,15 @@ The eight sourced facts in *Going digital* (two bridge lines between them carry 
 - **2025:** since March 2025, criminal records can be requested online through Houwiyeti, the national identity app, which already handles civil-status documents. [We Are Tech](https://www.wearetech.africa/en/fils-uk/news/public-management/mauritania-digitizes-criminal-record-access-launches-online-service), relaying the Ministry of Digital Transformation.
 - **2026:** more than 800 administrative procedures gathered on one online platform. [Managers.tn, 21 Feb 2026](https://managers.tn/2026/02/21/mauritanie-plus-de-800-demarches-administratives-desormais-centralisees-et-numerisees/).
 - **15 GB:** Google Drive is free up to 15 GB, then a monthly subscription. [Google One plans](https://one.google.com/about/plans). Whether Google One is sold in Mauritania could not be confirmed, so the copy doesn't claim a local price.
-- **$7.99:** Netflix's standard plan in Mauritania, in US dollars. [World Price Index](https://worldpriceindex.org/subscriptions/netflix), which collects Netflix's own regional pricing pages (observed June 2026). **Check this one from Mauritania:** Netflix shows prices by the visitor's location, so it can't be confirmed from here, and other lookups returned different figures (the ChatGPT version says US$2.99 to US$9.99).
-- **$3.29:** Spotify Premium Individual on Spotify's own Mauritania page, in US dollars. [Spotify](https://www.spotify.com/mr-en/premium/).
-- **2021:** Alexa learned Arabic in the Gulf dialect, launched for Saudi Arabia and the UAE; Hassaniya is not among its languages. [Amazon Science](https://www.amazon.science/latest-news/how-alexa-learned-arabic).
+- **$7.99:** Netflix's standard plan in Mauritania, in US dollars. [World Price Index](https://worldpriceindex.org/subscriptions/netflix/mauritania), which collects Netflix's own regional pricing pages and last checked this one on 24 December 2026. The US$2.99 to US$9.99 in the ChatGPT version is the range of all four plans, not another price. Netflix shows prices by the visitor's location, so look again from Mauritania now and then.
+- **$3.29:** Spotify Premium Individual on Spotify's own Mauritania page, in US dollars, after a free first month for newcomers. [Spotify](https://www.spotify.com/mr-en/premium/).
+- **2021:** Alexa learned Standard Arabic and the Gulf dialect, launched for Saudi Arabia and the UAE; Hassaniya is not among its languages. [Amazon Science](https://www.amazon.science/latest-news/how-alexa-learned-arabic).
 
 GDP and bank-account statistics were drafted and then removed at the owner's request; the chapter is about digitalization (الرقمنة), not economics.
 
-How they were checked: this environment couldn't open those pages directly (its network blocks them), so each fact was confirmed through search results quoting them, several independent ones where available. **Open each link once before launch.** One idea was dropped: "speech recognition doesn't cover Mauritania" turned out to be false, because Google's speech service lists Arabic (Mauritania). Government internet shutdowns were deliberately left out as politically sensitive for a Mauritanian company.
+How they were checked: first through search results quoting the pages, several independent ones where available; then, in December 2026, by reading the pages themselves. Seven of the eight support what the site says (the Alexa line was corrected on the way). The eighth, UN-ESCWA's, refuses automated visits: **open it once by hand before launch.** One idea was dropped: "speech recognition doesn't cover Mauritania" turned out to be false, because Google's speech service lists Arabic (Mauritania). Government internet shutdowns were deliberately left out as politically sensitive for a Mauritanian company.
 
-Brands are not named on the page; the facts are described generically and linked.
+The four services are named on the receipt, each linked to its source.
 
 **Other rules followed:**
 - No claims that couldn't be checked (no "no subscription", no device counts).
@@ -224,14 +237,16 @@ Brands are not named on the page; the facts are described generically and linked
 
 ```
 astro.config.mjs        site URL (placeholder), CSS inlined, scripts kept as files
-THIRD_PARTY_NOTICES.md  licence notice for the LiquidGlass optics
+.nvmrc                  the Node version it was last built and tested with
+THIRD_PARTY_NOTICES.md  licence notices for what was adapted from others
 public/
   media/                cover artwork for the cinema
   models/               3D models for Connected (geometry only)
-  _headers              CSP and privacy headers (Netlify / Cloudflare Pages format)
+  _headers              CSP, privacy headers and caching (Netlify / Cloudflare format)
   sw.js                 offline copy, installed only on request
-  favicon.svg, apple-touch-icon.png, robots.txt
-scripts/postbuild.mjs   writes the offline file list; fails on banned names
+  favicon.svg, apple-touch-icon.png, og.png
+scripts/postbuild.mjs   writes the offline file list; fails on banned names; reminds of a missing domain or contact
+scripts/single-file.mjs one self-contained page per language, for previews
 src/
   i18n.ts               every word, in en / fr / ar
   site.ts               contact details, footer coordinates
@@ -243,9 +258,14 @@ src/
   pages/
     index.astro, fr/, ar/      the three languages
     edition/[lang].astro       the one-file editions
-  styles/site.css       the only stylesheet: tokens, layout, modes, motion
+    404.astro                  wrong addresses, in all three languages
+    sitemap.xml.ts, robots.txt.ts   for search engines, built from the site URL
+  styles/
+    site.css            tokens, layout, modes, motion
+    fonts.css           the eleven font files the site needs
   scripts/
-    main.ts             mode switch, focus-pull fallback, rail, cloud demo, phone, offline copy
+    main.ts             mode switch, focus pull, rail, cloud demo, phone, offline copy
+    game.ts             the small game at the end
     home.ts             the demo house state shared by 3D and interface
     ledger.ts, ledger-core.ts   the hero's live count of requests to other companies
     gl/
@@ -257,22 +277,24 @@ src/
 tests/
   unit/logic.test.mjs   mark, ledger, glyph maths
   unit/copy.test.mjs    translations complete, no empty strings, no banned names, no headline periods, built output clean
+  unit/offline.test.mjs the offline copy: all or nothing, safe updates, answers without the internet
   e2e/run.mjs           browser checks against the build
 ```
 
-About 4,000 lines of source in total.
+About 5,000 lines of source in total.
 
 ---
 
 ## Tests and checks
 
-- **Unit tests** (`npm test`): 8 tests, **all passing** at the last run.
+- **Unit tests** (`npm test`): 12 tests, **all passing** at the last run.
   - The mark's halves are exact 180° turns, with an open window and cut corners.
   - The text-mode mark is written in its word.
   - The ledger counts other companies and only Ark's bytes, ignoring `data:` URLs.
   - The glyph shape vectors pick the right letter for darkness, edges and brightness.
   - All three languages have every key, with no empty strings, no banned names and no headline periods.
   - The built site is clean.
+  - The offline copy, run outside a browser: a first save is all or nothing, an update that fails leaves the old copy whole, a finished one drops files nobody needs, and saved pages answer without the internet.
 - **Build check:** `npm run build` fails on banned names.
 - **Browser tests** (`node tests/e2e/run.mjs`): written to check
   - each language for console errors, zero third-party requests and correct `lang`/`dir`;
@@ -283,7 +305,14 @@ About 4,000 lines of source in total.
   - no-JS rendering, and the one-file edition having no scripts or external files;
   - the lens being gone, headlines painted as glass while the words stay in the page, and the setup picker switching places.
 
-  **All 31 checks passed** on the last run. In this headless browser the GPU is emulated in software (under one frame a second in the night-house chapters), so the runner scrolls instantly and gives clicks up to two minutes to see steady frames; one earlier run still timed out on a wait. The runner owns its preview server (`--ignore-lock`, its own process group).
+  **All 31 checks passed** in November 2026 with this runner, and again in December 2026, after the launch fixes, repeated by hand-written scripts in Chrome (Playwright wasn't on that computer). The runner's headless browser emulates the GPU in software (under one frame a second in the night-house chapters), so it scrolls instantly and gives clicks up to two minutes to see steady frames; one earlier run still timed out on a wait. The runner owns its preview server (`--ignore-lock`, its own process group).
+- **Launch check (December 2026):** on a Mac, in Chrome with its real graphics chip and in Safari on the iPhone simulator (iOS 27).
+  - **The whole page, screen by screen,** in twelve mixes of language, width (320 to 1920 px), theme and text mode: no text cut off or over other text, no sideways scrolling, no errors.
+  - **Contrast** of each text against the live picture behind it, at 37 scroll positions: none below 4.5:1 (3:1 for large text), in English and Arabic, on phone and laptop, and in the dark theme.
+  - **Keyboard:** every control can be reached, forwards and backwards, and none hides under the header.
+  - **Offline copy** with three real builds: saving, updating, a broken update, removing.
+  - **Trouble on purpose:** the 3D failing to download, the graphics taken away and given back, *Text mode* pressed while loading, the cloud cut in the middle of a trip, browsers too old for the 3D.
+  - **Speed:** first text after 0.4 seconds on slow 4G with the processor slowed; about 55 frames a second while scrolling fast with the processor slowed six times.
 - **Lighthouse** (Google's audit, desktop preset, run on the built site): accessibility **100**, best practices **100**, SEO **100**, in English and Arabic. Fixed on the way: headline labels now use visually hidden text instead of `aria-label` on a paragraph, the phone mock's grey labels were lifted above 4.5:1 contrast, and the receipt is a list (a `<dl>` couldn't hold its notes). Performance is not scored here: the test browser has no graphics chip.
 - **Visual review:** every chapter was screenshotted in headless Chromium at desktop (1440 × 900), phone (390 × 844) and in Arabic, and reviewed after each change. Those runs showed no console errors and **no third-party requests**.
 
@@ -293,13 +322,16 @@ About 4,000 lines of source in total.
 
 | File | Size |
 |---|---|
-| HTML per language (CSS inlined) | ~57 KB (en), ~59 KB (ar) |
-| Main script (interface, demos, ledger) | ~14 KB |
-| 3D stage incl. three.js (loaded after first paint) | ~595 KB raw, ~150 KB gzipped |
-| Scenes, each loaded when reached | hero 2 KB, rented 3 KB, cinema 4.5 KB, device 7.5 KB, night + house 19 KB |
-| One-file edition | ~8.5 KB |
+| HTML per language (CSS inlined) | 65–67 KB, ~16 KB gzipped |
+| Main script (interface, demos, ledger) | ~10 KB, ~4 KB gzipped |
+| 3D stage incl. three.js (loaded after first paint) | ~650 KB, ~165 KB gzipped |
+| Scenes, each loaded when reached | hero 4 KB, rented 18 KB, device 8 KB, network 4 KB (and a 45 KB model loader), night + house 15 KB, cinema 6 KB, places 2 KB, dawn 2 KB |
+| Game at the end | ~4 KB |
+| Fonts | 11 files, 290 KB; a visitor gets 170 KB of them (en, fr) or 235 KB (ar) |
+| Covers and 3D models | 200 KB and 450 KB (230 KB if the host compresses the models) |
+| One-file edition | 12–14 KB |
 
-In the test browser, the page had downloaded roughly 320–360 KB from Ark by the time a visitor reached the end (measured before this round's changes). Real numbers depend on the host's compression.
+Measured in Chrome from a server that compresses everything: about 470 KB for the first screen and the scenes fetched right behind it, and 840 KB by the end of the page in English (900 KB in Arabic). A host that doesn't compress the 3D models sends about 220 KB more.
 
 ---
 
@@ -372,16 +404,26 @@ In the test browser, the page had downloaded roughly 320–360 KB from Ark by th
    - **The receipt** replaces the four service cards.
    - **New scenes:** *03 Connected* (devices around the machine, light along the links) and *Dawn* (sunrise over dunes and the house) before the last section; chapters renumbered.
    - **Real covers** in the cinema, at the owner's request.
+14. **Launch check and fixes (December 2026).** The whole site was checked in real browsers, then repaired.
+   - **Phones:** words no longer run over the cinema covers, the machine in *Yours* or the device names in *Connected*, and they stay readable over the lit rooms in *Control*.
+   - **Lost in the build:** the CSS minifier had dropped the focus pull everywhere, and the frosted glass in some browsers. It now gets a list of browsers to build for.
+   - **Night:** the sheen cut the tails off headline letters, and text could rest grey on grey between day and night.
+   - **Arabic:** taller lines, headlines that break where they should, joined letters in small labels, prices that keep their order.
+   - **Behaviour:** *Text mode* pressed while loading, cutting the cloud during a trip, lost graphics, old browsers, the whole page by keyboard.
+   - **Offline copy** rewritten: a save is all or nothing, and an update can't break it.
+   - **For hosting:** the domain set in one place, a sitemap, a 404 page, caching, `.nvmrc`, 200 KB fewer fonts, a security update of Vite.
+
 ---
 
 ## Known limitations and next steps
 
-- **Not yet tested on real phones or in Safari.**
-  - All checks so far ran in headless Chromium with software rendering, which is slower than real GPUs.
-  - Check frame rate, the camera-feed readback, and the scroll-driven focus pull: Safari 26 supports scroll timelines; older Safari gets the fallback.
-- **Accessibility:** structure, focus styles, reduced motion, text mode and labelled controls are in place; glass headlines keep their real words in the page. A full audit (screen reader pass, keyboard path through the phone mock and setup picker, contrast of glass text over busy scenes) is still to do.
-- **Speed on real devices:** still unmeasured on real hardware. In the software renderer used here, letter chapters run at about 12 frames a second and the two night-house chapters (real 3D with shadows) at about 1.5; a software renderer overstates the cost, and the adaptive resolution lowers the render size when frames are slow. Check the house chapters on a mid-range phone first.
-- **Before launch:** contact details, domain and native review (see [Before going live](#before-going-live)).
+- **Not yet tested** on a real phone, in Firefox, or in Safari outside the iPhone simulator.
+- **Speed on phones** is unmeasured: a slowed-down Mac says little about a phone's graphics chip. Check the two night-house chapters (real 3D with shadows) on a mid-range phone first. The adaptive resolution lowers the render size when frames are slow.
+- **Accessibility:** structure, focus styles, reduced motion, text mode and labelled controls are in place; glass headlines keep their real words in the page. A pass with a real screen reader is still to do.
+- **iPhone, night chapters:** the strip behind the clock stays light. Safari picks its colour once, when the page opens.
+- **The share image** is in English for all three languages.
+- **`npm audit`** lists five advisories in the SVG optimiser that Astro brings along for building. None of it reaches visitors. Don't run `npm audit fix --force`: it would replace Astro 7 with Astro 5. Update Astro once a release clears them.
+- **Before launch:** domain, contact details, permissions and native review (see [Before going live](#before-going-live)).
 - **Optional:** add the Studio Hosqo free packs; add a WebGPU layer with the `shaders` library; a Mauritanian artist collaboration for the house patterns; real photography or footage if wanted later.
 
 ---

@@ -2,6 +2,7 @@
   "name": "ark-site",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=22.23.4" },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && node scripts/postbuild.mjs",
