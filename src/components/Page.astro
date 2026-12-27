@@ -3,6 +3,7 @@ import '../styles/fonts.css';
 import '../styles/site.css';
 import Mark from './Mark.astro';
 import Words from './Words.astro';
+import Work from './Work.astro';
 import LangScript from './LangScript.astro';
 import { copy, langs, langNames, langLabels, pathFor, type Lang } from '../i18n';
 import { contact, coordinates } from '../site';
@@ -25,7 +26,7 @@ const isFigure = (v: string) => /^\d{4}$/.test(v);
 const kick = (k: string) => { const [n, ...rest] = k.split(' '); return { n, label: rest.join(' ') }; };
 const chapters = [
   ['rented', t.rented.kicker], ['yours', t.yours.kicker], ['connected', t.connected.kicker], ['offline', t.offline.kicker], ['control', t.control.kicker],
-  ['cinema', t.cinema.kicker], ['setup', t.setup.kicker],
+  ['cinema', t.cinema.kicker], ['work', t.work.kicker], ['setup', t.setup.kicker],
 ].map(([id, k]) => ({ id, ...kick(k) }));
 ---
 <!doctype html>
@@ -278,6 +279,8 @@ const chapters = [
           </div>
         </div>
       </section>
+
+      <Work lang={lang} />
 
       <section class="chapter interactive setup" id="setup" data-scene="places">
         <div class="wrap">

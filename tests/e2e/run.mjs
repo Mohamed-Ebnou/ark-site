@@ -33,7 +33,7 @@ try {
     page.on('request', (r) => { const u = new URL(r.url()); if (u.protocol.startsWith('http') && u.host !== `127.0.0.1:${PORT}`) foreign.push(r.url()); });
     await page.goto(BASE + path, { waitUntil: 'networkidle' });
     await page.waitForTimeout(2500);
-    for (const id of ['#rented', '#yours', '#offline', '#control', '#cinema', '#setup', '#start']) {
+    for (const id of ['#rented', '#yours', '#offline', '#control', '#cinema', '#work', '#setup', '#start']) {
       await page.evaluate((id) => document.querySelector(id).scrollIntoView(), id);
       await page.waitForTimeout(500);
     }
@@ -67,6 +67,12 @@ try {
     check(await page.evaluate(() => getComputedStyle(document.querySelector('h1 .w')).color.replace(/\s/g, '').endsWith('0)')), 'at night the headline turns to glass');
     check((await page.$$('#rented .receipt .r-val')).length === 5, 'the receipt lists the four services and a total');
     await page.click('[data-theme-toggle]');
+    // Our work: the wheel turns to a group, and the words follow the card in front.
+    await page.locator('.wheel-stage').scrollIntoViewIfNeeded();
+    check((await page.textContent('.wheel-list .on h3')).trim() === 'Ichir', 'the wheel starts on the film\'s game');
+    await page.click('[data-group="sites"]');
+    await page.waitForFunction(() => document.querySelector('.wheel-list .on a')?.href === 'https://k-world.beauty/', null, { timeout: 30000 });
+    check(await page.getAttribute('[data-group="sites"]', 'aria-pressed') === 'true', 'the Websites button turns the wheel to K-world, with its link');
     // Build your own setup: choosing a place shows what Ark does there.
     await page.locator('#setup').scrollIntoViewIfNeeded();
     check(await page.isVisible('[data-place="home"]') && !(await page.isVisible('[data-place="office"]')), 'the setup starts on Home');

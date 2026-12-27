@@ -39,6 +39,18 @@ test('the ledger counts every other company, and only bytes from this site', () 
   assert.equal(formatBytes(3 * 1024 * 1024), '3.00 MB');
 });
 
+test('files from the visitor\'s own browser extensions are not counted', () => {
+  const { rows, thirdParty } = classify([
+    { name: 'https://ark.example/', initiatorType: 'navigation' },
+    { name: 'chrome-extension://abcdef/inject.js', initiatorType: 'script' },
+    { name: 'moz-extension://1234/style.css', initiatorType: 'link' },
+    { name: 'safari-web-extension://5678/font.woff2', initiatorType: 'css' },
+    { name: 'blob:https://ark.example/9abc', initiatorType: 'video' },
+  ], 'https://ark.example');
+  assert.equal(rows.length, 1);
+  assert.equal(thirdParty, 0);
+});
+
 test('glyph shape vectors measure ink per region and pick the closest letter', () => {
   // 4×6 cell, left half inked.
   const alpha = Array.from({ length: 24 }, (_, i) => (i % 4 < 2 ? 255 : 0));

@@ -300,13 +300,16 @@ if (offlineBtn && offlineStatus) {
   }
 }
 
-// The small game at the end of the page: loaded only when it comes near.
-const play = document.getElementById('play');
-if (play) {
-  play.hidden = false;
+// Our work (the film and the wheel) and the small game at the end of the page: loaded only when they come near.
+const near = (id: string, load: () => Promise<{ start(el: HTMLElement): void }>) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.hidden = false;
   new IntersectionObserver((entries, io) => {
     if (!entries[0].isIntersecting) return;
     io.disconnect();
-    import('./game').then((m) => m.start(play));
-  }, { rootMargin: '600px 0px' }).observe(play);
-}
+    load().then((m) => m.start(el));
+  }, { rootMargin: '600px 0px' }).observe(el);
+};
+near('work', () => import('./work'));
+near('play', () => import('./game'));

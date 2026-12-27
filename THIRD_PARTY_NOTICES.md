@@ -111,3 +111,17 @@ their geometry (textures and other attributes removed, simplified, quantized) fo
 - **televisionModern, laptop, speaker** (`public/models/tv.glb`, `laptop.glb`, `speaker2.glb`) from the Kenney Furniture Kit, CC0 (via the [ETdoFresh/kenney.nl](https://github.com/ETdoFresh/kenney.nl) mirror). Reduced to shape.
 - **Fence** (`public/models/fence.glb`) from Quaternius' Cyberpunk pack, CC0 (via [trebeljahr/quaternius-showcase](https://github.com/trebeljahr/quaternius-showcase)). Reduced to shape.
 - **Globe land mask** (`src/scripts/gl/earth-mask.ts`): reduced and inverted from the three.js `earth_specular_2048` texture (MIT repository), derived from NASA Blue Marble imagery (public domain).
+
+## The Ichir film (`public/film/`, `src/assets/work/film-*.webp`, `ichir.webp`)
+
+The owner's own work, made with:
+
+- **Face:** [ICT-FaceKit](https://github.com/ICT-VGL/ICT-FaceKit), © 2020 USC Institute for Creative Technologies, MIT License (same terms as printed above).
+- **Body:** [MakeHuman](http://www.makehumancommunity.org/), CC0.
+- **Motion:** "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
+- **Stars:** [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn, BSD 3-Clause License. Only its star catalogue was used, to draw the sky in the film; none of its code is on this site.
+- **Milky Way:** NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.
+
+## The Belote picture (`src/assets/work/belote.webp`)
+
+From the owner's own game. Its characters began as **Ellie Rig**, **Rain Rig** and **Snow Rig**, © Blender Foundation, [studio.blender.org](https://studio.blender.org), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Modified: proportions, clothes, hair, colours, fewer triangles.

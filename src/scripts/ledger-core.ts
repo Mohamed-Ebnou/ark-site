@@ -14,6 +14,7 @@ export function kindOf(e: Entry): string {
   if (['js', 'mjs'].includes(ext)) return 'script';
   if (ext === 'css') return 'style';
   if (['png', 'jpg', 'jpeg', 'webp', 'svg', 'avif', 'gif'].includes(ext)) return 'image';
+  if (ext === 'mp4') return 'film';
   return KIND[e.initiatorType] ?? 'other';
 }
 
@@ -23,7 +24,9 @@ export function classify(entries: Entry[], origin: string) {
   for (const e of entries) {
     let url: URL;
     try { url = new URL(e.name); } catch { continue; }
-    if (url.protocol === 'data:' || url.protocol === 'blob:') continue;
+    // Only what travels over the web counts. Not data: and blob:, and not the files a visitor's own browser extensions
+    // slip into every page (chrome-extension:, moz-extension:, safari-web-extension:).
+    if (!/^https?:$/.test(url.protocol)) continue;
     const own = url.origin === origin;
     rows.push({
       path: own ? url.pathname + url.search : url.href,

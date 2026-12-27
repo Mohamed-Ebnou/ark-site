@@ -149,7 +149,7 @@ export async function startStage() {
   const canMix = CSS.supports('color', 'color-mix(in srgb, red, blue)');
   const skyOf = (i: number) => (spans[i]?.el.dataset.sky === 'night' ? 1 : 0);
   let sky = -1; // what the story asks for: 0 day, 1 night, -1 not known yet
-  let night = root.dataset.theme === 'dark' || !canMix ? 1 : 0, shownNight = -1;
+  let night = root.dataset.theme === 'dark' || !canMix ? 1 : 0, shownNight = -1, skip = false;
 
   // Clicking a room in the 3D house toggles its light (the scene decides what was hit).
   let active: Chapter | undefined;
@@ -261,7 +261,8 @@ export async function startStage() {
     } else sky = 0;
     const wanted = root.dataset.theme === 'dark' || !canMix ? 1 : sky;
     night = landed || Math.abs(wanted - night) < 0.004 ? wanted : approach(night, wanted, dt, 5);
-    if (night !== shownNight) { shownNight = night; root.style.setProperty('--night', night.toFixed(3)); }
+    // Every step recolours the whole page, the dearest thing in this loop: every second frame is plenty for the eye.
+    if (night !== shownNight && (night === wanted || (skip = !skip))) { shownNight = night; root.style.setProperty('--night', night.toFixed(3)); }
     light.x = approach(light.x, light.tx, dt, 4);
     light.y = approach(light.y, light.ty, dt, 4);
 

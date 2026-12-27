@@ -113,7 +113,7 @@ main, .bar, .foot { position: relative; z-index: 1; }
 .head, .step, .pinned { display: grid; gap: 20px; }
 .head { max-width: 40rem; }
 .split { display: grid; gap: 56px; align-items: center; }
-@media (min-width: 960px) { .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (min-width: 900px) { .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 
 /* Controls: Apple-style pills */
@@ -284,13 +284,44 @@ span.row-main { cursor: default; }
 .sheet p { font-size: 17px; font-weight: 500; text-align: center; }
 .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-/* 05 Cinema */
+/* 06 Cinema */
 .apps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 14px; max-width: 32rem; }
 .apps li { display: grid; grid-template-columns: 48px 1fr; gap: 14px; align-items: center; color: var(--text-2); font-size: 17px; }
 .app-icon { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line-strong); }
 .app-icon svg { width: 22px; height: 22px; fill: var(--text); }
 
-/* 06 Your setup: pick a place, see what Ark does there. Radio buttons + :has, no script needed. */
+/* 07 Our work: a film that melts into the night, then one wheel of everything else. Here the plain list, for text mode
+   and for pages without scripts; the wheel itself is further down, with the full layout. */
+.film { margin-block-start: 48px; }
+.film-frame { position: relative; aspect-ratio: 1280 / 538; max-height: 88svh; width: 100%; overflow: hidden; }
+.film-frame :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.film-frame video { display: none; }
+@media (max-width: 640px) { .film-frame { aspect-ratio: 4 / 5; } }
+.film-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px 40px; margin-block-start: 20px; }
+.film-words { display: grid; gap: 6px; max-width: 32rem; }
+.film-words h3 { font-size: clamp(28px, 3vw, 40px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+.film-words p { color: var(--text-2); font-size: 18px; line-height: 1.5; }
+.film-words .meta { font-size: 13px; line-height: 20px; color: var(--muted); }
+.film-actions { display: flex; gap: 12px; }
+.btn.round { width: 44px; padding: 0; flex: none; }
+.btn.round svg { width: 20px; height: 20px; fill: currentColor; }
+.i-play, [data-stopped='true'] .i-pause { display: none; }
+[data-stopped='true'] .i-play { display: block; }
+.film-box { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #f5f5f7; }
+.film-box[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.film-box video:not([src]) { visibility: hidden; }
+.film-box video { width: 100%; height: 100%; object-fit: contain; }
+.film-box p { position: absolute; inset-inline: 24px; inset-block-start: 38%; text-align: center; font-size: 14px; pointer-events: none; }
+.film-box .btn { justify-self: end; margin: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left)); background: rgb(28 28 30 / 0.8); border-color: rgb(245 245 247 / 0.2); color: #f5f5f7; }
+:root:has(.film-box[open]) { overflow: hidden; }
+.wheel { margin-block-start: 64px; }
+.wheel-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px; }
+.wheel-list li { display: grid; gap: 6px; justify-items: start; }
+.wheel-list h3 { font-size: clamp(24px, 2.4vw, 32px); font-weight: 700; letter-spacing: -0.03em; }
+.wheel-list p { color: var(--text-2); }
+.wheel-list .btn { margin-block-start: 6px; }
+
+/* 08 Your setup: pick a place, see what Ark does there. Radio buttons + :has, no script needed. */
 .places { border: 0; margin: 40px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
 .places legend { margin-block-end: 14px; padding: 0; }
 .place {
@@ -453,6 +484,8 @@ span.row-main { cursor: default; }
   .rail { transition: opacity var(--mid) var(--ease), visibility var(--mid); }
 
   @media (min-width: 900px) {
+    /* A short header in the middle, instead of one as wide as the screen. */
+    :root:not([data-mode='text']) .bar { inset-inline: max(12px, 50% - 360px); }
     /* The scene owns the other half of the screen. */
     :root:not([data-mode='text']) .chapter[data-scene] .step,
     :root:not([data-mode='text']) .chapter[data-scene] .pinned,
@@ -463,6 +496,50 @@ span.row-main { cursor: default; }
     :root:not([data-mode='text']) .hero .wrap > * { max-width: min(46rem, 56%); }
     :root:not([data-mode='text']) #control .body { max-width: min(25rem, 30vw); } /* the house begins right beside it */
   }
+
+  /* 07 Our work. The film fades into the page above and below, over its own still picture. */
+  :root:not([data-mode='text']) .work { padding-block: 160px 120px; }
+  :root:not([data-mode='text']) .film-frame { -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 16%, #000 80%, transparent); }
+  :root:not([data-mode='text']) .film-row { position: relative; margin-block-start: -12px; }
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-mode='text']) .film-frame video { display: block; opacity: 0; transition: opacity var(--slow) var(--ease); }
+    :root:not([data-mode='text']) .film-frame video.on { opacity: 1; }
+  }
+  /* The wheel: cards on a turning cylinder, seen from a little above. Its radius leaves a small gap between neighbours. */
+  :root:not([data-mode='text']) .wheel { margin-block-start: 112px; }
+  .wheel-groups { display: flex; justify-content: center; gap: 8px; }
+  .wheel-groups .chip { height: 36px; padding-inline: 18px; font-size: 14px; }
+  .wheel-groups .chip[aria-pressed='true'] { background: var(--blue-wash); border-color: var(--blue); color: var(--blue); }
+  .wheel-stage {
+    --w: clamp(150px, min(56vw, 48svh), 290px); --h: calc(var(--w) * 1.25); --r: calc(var(--w) / 2 / tan(180deg / var(--n)) * 1.12);
+    height: calc(var(--h) * 1.25); margin-inline: calc(-1 * var(--pad)); overflow: clip;
+    perspective: 1400px; perspective-origin: 50% -10%;
+    touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; outline-offset: -4px;
+  }
+  .wheel-stage:active { cursor: grabbing; }
+  .wheel-push { position: relative; top: 13%; width: var(--w); height: var(--h); margin-inline: auto; transform: translateZ(calc(-1 * var(--r))); transform-style: preserve-3d; }
+  .wheel-ring { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .wheel-card { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateY(calc(var(--i) * 360deg / var(--n) * var(--way, 1))) translateZ(var(--r)); }
+  .wheel:dir(rtl) .wheel-card { --way: -1; }
+  .wheel-card > * { position: absolute; inset: 0; border-radius: 24px; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  .wheel-front { background: #0d2238; }
+  .wheel-front img { width: 100%; height: 100%; object-fit: cover; }
+  .icon .wheel-front { display: grid; place-items: center; background: radial-gradient(90% 70% at 50% 40%, #1d456e, #0b1d31); }
+  .icon .wheel-front img { width: 54%; height: auto; }
+  .wheel-rear { display: grid; place-items: center; transform: rotateY(180deg); background: #0b1d31; border: 1px solid rgb(245 245 247 / 0.1); opacity: 0.9; }
+  .wheel-rear svg { opacity: 0.35; }
+  /* The words under the card in front: all entries share one place, one shows. */
+  :root:not([data-mode='text']) .wheel-row { display: grid; grid-template-columns: 44px minmax(0, 26rem) 44px; justify-content: center; align-items: center; gap: 16px; margin-block-start: 12px; }
+  :root:not([data-mode='text']) .wheel-row > .btn { display: inline-flex; }
+  :root:not([data-mode='text']) .wheel-list li { grid-area: 1 / 1; justify-items: center; align-content: start; text-align: center; opacity: 0; visibility: hidden; transition: opacity var(--mid) var(--ease), visibility var(--mid); }
+  :root:not([data-mode='text']) .wheel-list li.on { opacity: 1; visibility: visible; }
+  /* The night's blue squares drift behind this chapter: a soft patch of plain night keeps them off the words. */
+  :root:not([data-mode='text']) :is(.wheel-list, .film-words) { position: relative; }
+  :root:not([data-mode='text']) :is(.wheel-list, .film-words)::before { content: ''; position: absolute; z-index: -1; inset: -20px -36px; --sky: color-mix(in srgb, #fdfdfe, #010b1c calc(var(--night) * 100%)); background: radial-gradient(closest-side, var(--sky) 72%, transparent); }
+  .wheel-row .go { width: 9px; height: 9px; border-block-start: 2px solid currentColor; border-inline-end: 2px solid currentColor; transform: rotate(45deg) translate(-1px, 1px); }
+  .wheel-row [data-turn='-1'] .go { transform: rotate(-135deg) translate(-1px, 1px); }
+  .wheel-row:dir(rtl) [data-turn='1'] .go { transform: rotate(-45deg) translate(1px, 1px); }
+  .wheel-row:dir(rtl) [data-turn='-1'] .go { transform: rotate(135deg) translate(1px, 1px); }
 
   /* A phone held sideways has no height to spare: there the header stays at the top of the page. */
   @media (max-height: 480px) { :root:not([data-mode='text']) .bar { position: absolute; } }
@@ -480,6 +557,8 @@ span.row-main { cursor: default; }
     :root:not([data-mode='text']) #control .head :is(p, .kn) { color: var(--text); text-shadow: 0 0 3px rgb(0 0 0 / 0.8), 0 0 10px rgb(0 0 0 / 0.8), 0 0 26px rgb(0 0 0 / 0.8); }
     :root:not([data-mode='text']) #control h2 { filter: drop-shadow(0 0 10px rgb(0 0 0 / 0.65)); }
     :root:not([data-mode='text']) .rail { display: none; }
+    :root:not([data-mode='text']) .work { padding-block: 112px 72px; }
+    :root:not([data-mode='text']) .wheel { margin-block-start: 80px; }
     /* The setup's place stands in the top half; its words start below it. The hero's small line moves out of the letters. */
     :root:not([data-mode='text']) #setup .wrap { padding-block-start: 46svh; }
     /* …and slide over it as a sheet, so the place is never tangled with the text. */
