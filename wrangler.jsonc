@@ -4,5 +4,6 @@
   "name": "ark-site", // must equal the Worker's name in the Cloudflare dashboard
   "compatibility_date": "2026-12-01",
   "workers_dev": false, // the site lives on arkmauritania.com only; left out, every deploy would switch the workers.dev address back on
+  "previews": {}, // branches get a test address (`npx wrangler preview`), which refuses to run without this line; nothing in it to set
   "assets": { "directory": "./dist", "not_found_handling": "404-page" }
 }

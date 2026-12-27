@@ -55,7 +55,7 @@ The host is **Cloudflare Workers**, serving files only, with its settings in `wr
    - Name: `ark-site`. It must equal `name` in `wrangler.jsonc`.
    - Build command: `npm run build`, not `astro build`. Its second half writes the offline copy's file list and completes the security policy.
    - Deploy command: `npx wrangler deploy`, the default. Node comes from `.nvmrc`.
-   - From then on every push to `main` goes live. Other branches get a preview address. The site's own `workers.dev` address is switched off (`workers_dev` in `wrangler.jsonc`).
+   - From then on every push to `main` goes live. Other branches get a test address of their own (`npx wrangler preview`, which needs the `previews` line in `wrangler.jsonc`). Anyone with the link can open it; search engines are told to stay away. The site's own `workers.dev` address is switched off (`workers_dev` in `wrangler.jsonc`).
 3. **Address.** Once the domain is *Active*: in the Worker's *Settings*, under *Domains & Routes*, add `arkmauritania.com` and `www.arkmauritania.com` as custom domains.
 4. **Always secure.** For the domain, under *SSL/TLS* > *Edge Certificates*, turn on *Always Use HTTPS*. The offline copy, and the faster connections browsers use, need https.
 5. **No tracker.** Cloudflare adds its own analytics script to pages by default; the Content-Security-Policy blocks it, but this site promises none. Turn off *Web Analytics* for the domain. Where that switch is missing, as it was here, add a *Configuration Rule* under *Rules* instead: name `No analytics`, all incoming requests, *Disable Real User Monitoring (RUM)*. Then switch off *Network Error Logging* under *Network*, which asks browsers to report failed visits to Cloudflare. Both were done on 27 December 2026.
