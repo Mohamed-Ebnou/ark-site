@@ -43,7 +43,7 @@ The output in `dist/` is plain static files and can go on any static host: see [
 - [ ] **One source by hand:** UN-ESCWA's page (the 2022 agenda) refuses automated visits. Open it once in a browser. The other seven were read in December 2026.
 - [ ] **Native-speaker review** of the French and Arabic copy in `src/i18n.ts`.
 - [ ] **Real devices:** an iPhone, a mid-range Android phone and a laptop. What was already checked, and on what, is under [Tests and checks](#tests-and-checks).
-- [x] **Share image:** `public/og.png` (1200 × 630), rendered from the real hero. Re-render it if the headline changes.
+- [x] **Share image:** `public/og.png` (1200 × 630), rendered from the hero as it was at launch. It shows *Nothing rented. Everything yours*, which now opens the line under the title: a still picture can't show a title that changes.
 - [ ] **Optional textures:** the free Studio Hosqo packs can be added; see [Assets and licences](#assets-and-licences).
 
 ### Hosting
@@ -75,8 +75,8 @@ Each chapter is a `<section>` in `src/components/Page.astro`. Its text lives in 
 
 | Chapter | What the visitor sees | Built in |
 |---|---|---|
-| **Hero** | *Nothing rented. Everything yours*. By day: a vivid sky easing to white, the Ark mark and its rippling outline drawn in blue letters (the letters of *sovereignty*), with a bold ink headline. The mark leans toward the pointer; scrolling flies the camera through its window. | `gl/hero.ts` |
-| **01 Going digital** (الرقمنة) | *A country going digital, on tools made for somewhere else*. One argument in three beats. **The country:** in 2018 the only submarine cable was cut and Mauritania went offline; the answer was to build (the 2022 national agenda, records online through Houwiyeti in 2025, 800+ procedures on one platform in 2026). **The home:** *the country is building its own; at home, digital life is still rented from far away* shown as a **receipt** typed onto the page under the cloud it hangs from: Google Drive past 15 GB, Netflix US$ 7.99, Spotify US$ 3.29, Alexa with no Hassaniya, and *Owned at the end: 0*. It prints line by line as it scrolls in and drops away as it leaves. **The answer:** *progress should reach the light switch, too. Ark is made here, and it runs in your house*. Each fact has an object; the ones that hang from a cloud abroad pour away like sand as they scroll past. | `gl/rented.ts` |
+| **Hero** | *Your home. Under your control*. The first line turns from one place to the next every 3 seconds: home, office, store, building. All four stand on the same spot, so nothing around them moves; only opacity and position change, which the graphics chip does alone, and it rests while out of sight. Screen readers, text mode and pages without JavaScript get one sentence with all four; with reduced motion the title stands still. By day: a vivid sky easing to white, the Ark mark and its rippling outline drawn in blue letters (the letters of *sovereignty*), with a bold ink headline. The mark leans toward the pointer; scrolling flies the camera through its window. | `gl/hero.ts` |
+| **01 Going digital** (الرقمنة) | *A country going digital, on tools made for somewhere else*. One argument in three beats. **The country:** in 2018 the only submarine cable was cut and Mauritania went offline; the answer was to build (the 2022 national agenda, records online through Houwiyeti and Khidmati in 2025, 800+ procedures on one platform in 2026). **The home:** *the country is building its own; at home, digital life is still rented from far away* shown as a **receipt** typed onto the page under the cloud it hangs from: Google Drive past 15 GB, Netflix US$ 7.99, Spotify US$ 3.29, Alexa with no Hassaniya, and *Owned at the end: 0*. It prints line by line as it scrolls in and drops away as it leaves. **The answer:** *progress should reach the light switch, too. Ark is made here, and it runs in your house*. Each fact has an object; the ones that hang from a cloud abroad pour away like sand as they scroll past. | `gl/rented.ts` |
 | **02 Yours** | Grains of sand gather into the small machine Ark runs on (sand becomes silicon), then the machine opens into four labelled parts. **The one chapter in real 3D, not letters:** brushed titanium over graphite with a clear coat, a cool rim light, a soft contact shadow and a blue status light that blooms, standing on the page itself. | `gl/device.ts` |
 | **03 Connected** | *Every device answers to the house*. Eight devices (bulb, camera, lock, speaker, screen, phone, air conditioner, gate) leave the machine and take their places around it, with light running along each link both ways. The speaker and the lamp are real models (Khronos glTF sample assets, reduced to their shape: about 45 KB each instead of 15 MB together); the rest are built in code. Drawn in letters, each device labelled with its name (following it in 3D, in three languages); it turns toward the pointer. | `gl/network.ts` |
 | **04 Offline** | A courtyard house at night under clouds, with blue threads running from its roof mast up into the cloud. *Turn the lights on* (a simulated trip to a server abroad, labelled as simulated), *then cut the cloud and try again*. The threads fall, the clouds clear to stars and a moon, and the house answers instantly. That time is **measured** on the visitor's device. | `gl/night.ts`, `gl/house.ts`, `scripts/main.ts` |
@@ -84,11 +84,13 @@ Each chapter is a `<section>` in `src/components/Page.astro`. Its text lives in 
 | **06 Cinema** | *Your home cinema. Offline*. A ribbon of covers: real artwork for eight titles (the owner holds the rights), generated covers for the rest, in Latin and Arabic script flowing along a dune-shaped curve, with the three Tasufra apps. | `gl/cinema.ts` |
 | **07 Our work** | *Made here, too*. Still night. **A film** across the whole screen: a silent 11-second loop of the boy and the sword from the game *Ichir*, melting into the page above and below; *Watch with sound* opens all 26 seconds. **Then one wheel** of games, websites and apps on a turning cylinder, from the owner's K-world website. It turns slowly until the visitor takes hold of it: drag, arrows, keys, or *Games · Websites · Apps*. The name, a line and the link of the card in front stand below it. No 3D scene here, so the graphics rest. | `Work.astro`, `scripts/work.ts` |
 | **08 Your setup** | Morning again. *Build your own setup, tailored to you*. Choose a place (Home, Apartment building, Office, Store): the list shows what Ark does there, and the place itself stands beside it, drawn in letters. Choosing another pours the old one away and the new one takes its place. Plain radio buttons and CSS `:has()`, so the list works without JavaScript. | `gl/places.ts`, Page markup, `site.css` |
+| **09 Digital independence** | *Give an old computer a second life*. What a spare laptop or desktop can still do as a home server, and three reasons: keep useful hardware in service, choose what you pay for (Spotify's 2025 price rises, with their source), choose who you support. No 3D scene. | Page markup |
+| **10 Proof** | *This page does what it says*. The page's own record, kept by the visitor's browser: requests to other companies, cookies, trackers, and what was downloaded, with the full list of files behind a press (written only while it is open). The one-file edition is offered here too. No 3D scene. | `scripts/ledger.ts` |
 | **Dawn** | *Tech sovereignty starts at home*. The sun rises behind dunes and the house, rays turning slowly, with a call to build your own setup. | `gl/dawn.ts` |
-| **Start** | *Start with your place*: three offers (Ark Home, Cinema, Installation) and contact. | Page markup |
+| **Start** | *Start with your place*: how it goes (we check, agree, install, show you), three offers (Ark Home, Cinema, Installation) and contact. | Page markup |
 | **Play** | A small pixel game closes the page: a man in a blue boubou walks the dunes and jumps under three boxes that spell *You deserve sovereignty*. Arrow keys, or buttons on a phone. Loaded only when it comes near. | `scripts/game.ts` |
 
-**The arc.** The page is one day. It opens in daylight (the country, the argument, the machine), night falls as you reach the house (*Cut the cloud* recalls 2018: the cable is cut again, on purpose, and the house keeps working), stays dark for the phone, the cinema and our work, and morning returns for *Build your own setup*. The hero's promise, *nothing rented*, is what chapter 01 sets up (everything at home is rented from abroad) and what chapters 02 to 05 answer one by one.
+**The arc.** The page is one day. It opens in daylight (the country, the argument, the machine), night falls as you reach the house (*Cut the cloud* recalls 2018: the cable is cut again, on purpose, and the house keeps working), stays dark for the phone, the cinema and our work, and morning returns for *Build your own setup*. The hero's promise, *nothing rented, everything yours*, is what chapter 01 sets up (everything at home is rented from abroad) and what chapters 02 to 05 answer one by one.
 
 ### Text mode
 A **Text mode** switch in the header turns off the 3D and shows the whole story as a calm document, light on mobile data. It is also what visitors get without JavaScript or WebGL, in a browser too old for `@media (scripting)`, or if the 3D fails to load. It is chosen automatically when the browser asks to save data. The interactive parts (cloud demo, phone, setup picker) are plain HTML and still work in text mode. *Our work* becomes a still picture and a plain list, and its film plays only when asked.
@@ -176,7 +178,7 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
 
 ## Privacy, offline, security
 
-- **No third parties.** No CDNs, no Google Fonts, no analytics, no cookies. Fonts, scripts and everything else are served from the site itself. The hero's counter shows this live.
+- **No third parties.** No CDNs, no Google Fonts, no analytics, no cookies. Fonts, scripts and everything else are served from the site itself. The hero's counter shows this live, and *10 Proof* lists every file.
 - **Offline copy, only on request.** "Keep this site on this device" (a footer link) registers `public/sw.js`, which downloads the file list written at build time by `scripts/postbuild.mjs` (62 files, about 1.1 MB to download, at the last build). From then on the copy answers first. A second press removes it all.
   - **All or nothing:** if a file still fails on the second try, nothing is kept and the visitor is told.
   - **Updates:** every build puts a new fingerprint in `sw.js`, so a saved copy notices a newer site, downloads it behind the page and shows it on the next visit. An update that fails leaves the old copy whole.
@@ -295,7 +297,7 @@ src/
     game.ts             the small game at the end
     lang.js             opens the main address in the visitor's language
     home.ts             the demo house state shared by 3D and interface
-    ledger.ts, ledger-core.ts   the hero's live count of requests to other companies
+    ledger.ts, ledger-core.ts   the live record: the hero's count, and the figures and list in 10 Proof
     gl/
       stage.ts          renderer, chapters, glass panels and headline mask, seams, markers, camera feed, adaptive resolution
       glyphs.ts, glyph-math.ts  the GPU glyph renderer and the liquid-glass compositor
@@ -354,7 +356,7 @@ About 5,000 lines of source in total.
 
 | File | Size |
 |---|---|
-| HTML per language (CSS inlined) | 78–81 KB, ~19 KB compressed |
+| HTML per language (CSS inlined) | 85–89 KB, ~21 KB compressed |
 | Main script (interface, demos, ledger) | ~11 KB, ~4 KB compressed |
 | 3D engine incl. three.js (`stage` and `util`, loaded in the background) | ~650 KB, ~155 KB compressed |
 | Scenes, each loaded when reached | hero 4 KB, rented 18 KB, device 8 KB, network 3 KB, night + house 15 KB, cinema 6 KB, places 2 KB, dawn 2 KB; rented and network share a 45 KB model loader |
@@ -363,9 +365,9 @@ About 5,000 lines of source in total.
 | Game at the end | ~4 KB |
 | Fonts | 11 files, 290 KB; a visitor gets 170 KB of them (en, fr) or 235 KB (ar) |
 | Covers and 3D models | 200 KB and 180 KB (the build compresses the models: Cloudflare doesn't) |
-| One-file edition | 13–15 KB |
+| One-file edition | 16–18 KB |
 
-Measured in Chrome from a server that compresses what Cloudflare does: about 420 KB for the first screen and what is fetched right behind it (Arabic 530 KB), and 790 KB by the end of the page (Arabic 860 KB), before *Our work* was added. With it, on a phone: 3 KB more for the first screen, and 1.7 MB by the end of the page, of which 0.8 MB is the film's loop.
+Measured in Chrome from a server that compresses what Cloudflare does: about 420 KB for the first screen and what is fetched right behind it (Arabic 530 KB), and 790 KB by the end of the page (Arabic 860 KB), before *Our work* was added. With it, on a phone: 3 KB more for the first screen, and 1.7 MB by the end of the page, of which 0.8 MB is the film's loop. The changing title and chapters 09 and 10 added 2 KB to that first screen, and nothing measurable to its speed (ten loads of each version on a slowed-down phone: 84 and 88 ms until the title shows; 59 to 60 frames a second in both).
 
 ---
 
@@ -448,6 +450,9 @@ Measured in Chrome from a server that compresses what Cloudflare does: about 420
    - **Language:** the main address opens in the visitor's own.
    - **For hosting:** the domain set in one place, a sitemap, a 404 page, caching, `.nvmrc`, 200 KB fewer fonts, a security update of Vite.
    - **Speed:** a third less to download for the first screen (the 3D models went from 450 to 180 KB), the script asked for before the fonts, the house's shapes made once instead of three times, shaders prepared in the background, and no `Cross-Origin-Opener-Policy`, for iPhones (see [Hosting](#hosting)).
+15. **Brought over from the later ChatGPT version (27 December 2026).** That site, at `ark-tech-sovereignty.starryfinch16.chatgpt.site`, had moved on since the copy of 10 November in pull request #2. At the owner's request, everything it had and this one lacked was added:
+   - **Added:** the changing title, *Give an old computer a second life*, *This page does what it says* (which had left this version in November), the steps in *Start*, a computer you already own in *Yours*, the right to store media in *Cinema*, and the ministry's own page as the source for online criminal records.
+   - **Left out:** four more real covers (the permission covers eight), and Google One's limited support in Mauritania (no source confirmed it).
 
 ---
 

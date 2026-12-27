@@ -34,9 +34,11 @@ test('the ledger counts every other company, and only bytes from this site', () 
   assert.equal(bytes, 1800, 'cached files still count by size, other companies do not count');
   assert.deepEqual(byKind, { page: 1000, script: 500, font: 300 });
   assert.equal(kindOf({ name: 'https://x/y.css?v=1', initiatorType: 'link' }), 'style');
-  assert.equal(formatBytes(512), '512 B');
-  assert.equal(formatBytes(2048), '2.0 KB');
-  assert.equal(formatBytes(3 * 1024 * 1024), '3.00 MB');
+  assert.equal(formatBytes(2048), '2 kB');
+  assert.equal(formatBytes(48_200), '48 kB');
+  assert.equal(formatBytes(1_230_000), '1.2 MB');
+  assert.match(formatBytes(1_230_000, 'fr'), /^1,2\sMo$/);
+  assert.match(formatBytes(1_230_000, 'ar'), /1\.2/, 'Western digits in Arabic too');
 });
 
 test('files from the visitor\'s own browser extensions are not counted', () => {

@@ -9,7 +9,8 @@ const sources = {
   netflix: 'https://worldpriceindex.org/subscriptions/netflix/mauritania',
   spotify: 'https://www.spotify.com/mr-en/premium/',
   alexa: 'https://www.amazon.science/latest-news/how-alexa-learned-arabic',
-  records: 'https://www.wearetech.africa/en/fils-uk/news/public-management/mauritania-digitizes-criminal-record-access-launches-online-service',
+  records: 'https://mtnima.gov.mr/fr/mauritanie-digitalisation-du-casier-judiciaire-et-lancement-de-son-acces-en-ligne/',
+  spotifyPrices: 'https://newsroom.spotify.com/2025-08-04/upcoming-changes-to-spotify-premium-subscriptions/',
 };
 
 const en = {
@@ -21,8 +22,11 @@ const en = {
   nav: { skip: 'Skip to content', language: 'Language', chapters: 'Chapters', textMode: 'Text mode', fullMode: 'Full mode', talk: 'Talk to us' , theme: 'Theme', dark: 'Dark', light: 'Light' },
   hero: {
     ledger: 'Requests from this page to other companies',
-    title: 'Nothing rented. Everything yours',
-    sub: "Ark puts your home's technology back in your hands: hardware you own, control that stays in the house, and a home cinema that works without the internet.",
+    title: 'Your home, office, store or building. Under your control',
+    // On screen the first line changes from one place to the next; a word they all share stays still.
+    places: ['Your home.', 'Your office.', 'Your store.', 'Your building.'],
+    control: 'Under your control',
+    sub: 'Nothing rented, everything yours. Ark installs local systems for cameras, automation, files and media, on hardware you own.',
     primary: 'See how it works',
     secondary: 'Talk to us',
   },
@@ -32,7 +36,7 @@ const en = {
     facts: [
       { year: '2018', text: 'The only submarine cable linking Mauritania to the internet was cut. The whole country was offline for almost two days.', source: sources.cable },
       { year: '2022', text: 'The answer was to build. Mauritania adopted a national digital transformation agenda: public services online, and broadband for more of the country.', source: sources.agenda },
-      { year: '2025', text: 'It is becoming practical. Criminal records can be requested online through Houwiyeti, the national identity app.', source: sources.records },
+      { year: '2025', text: 'It is becoming practical. Criminal records can be requested online through Houwiyeti, the national identity app, and the Khidmati portal.', source: sources.records },
       { year: '2026', text: 'More than 800 administrative procedures are now gathered on one online platform.', source: sources.procedures },
     ],
     services: {
@@ -50,13 +54,13 @@ const en = {
       ],
     },
     source: 'Source',
-    lead: 'Progress should reach the light switch, too',
+    lead: 'Progress should reach the light switch, too. A light should answer in the house, even when the internet is down.',
     closing: 'Ark is made here, and it runs in your house',
   },
   yours: {
     kicker: '02 Yours',
     title: "Your home's brain belongs in your home",
-    body: 'Ark runs on a small machine installed in your house. Lights, locks, cameras, climate and your media all answer to it, not to a server on another continent.',
+    body: 'Ark runs on a small machine installed in your house, or on a suitable computer you already own. Lights, locks, cameras, climate, files and media all answer to it, not to a server on another continent.',
     parts: [
       { name: 'Processor', text: 'Every decision is made here, in the house' },
       { name: 'Radios', text: 'Talks to your devices directly' },
@@ -94,7 +98,7 @@ const en = {
   cinema: {
     kicker: '06 Cinema',
     title: 'Your home cinema. Offline',
-    body: 'Movies, series, music and books, on your TV and your phone. Stored in your house and playing even when the internet is down. Bought once, kept for good.',
+    body: 'Movies, series, music and books, on your TV and your phone. Stored in your house and playing even when the internet is down. Bought once, kept for good. For media you own or have the right to store.',
     apps: [
       { name: 'Tasufra films', text: 'Movies and series, on the TV and the phone' },
       { name: 'Tasufra music', text: 'Your music, in every room' },
@@ -143,6 +147,29 @@ const en = {
       { id: 'store', name: 'Store', items: ['Shutters, lights and signs on schedules', 'Cameras whose recordings stay in the shop', 'Visitor counts, hour by hour', "Alarms and alerts straight to the owner's phone"] },
     ],
   },
+  reuse: {
+    kicker: '09 Digital independence',
+    title: 'Give an old computer a second life',
+    body: 'A working laptop or desktop can become a home server. Ark checks the hardware, sets up the services you need and shows you how to keep your data backed up.',
+    reasons: [
+      { title: 'Keep useful hardware in service', text: 'A spare computer can run compatible cameras, lights and routines, store files and backups, or play your media across the house. Ark checks storage, reliability and power use before recommending it.' },
+      { title: 'Choose what you pay for', text: 'Spotify announced Premium price increases in several markets in 2025. Running some services at home gives you one less subscription to depend on. Plan for electricity, storage and backups as well as installation.', source: sources.spotifyPrices },
+      { title: 'Choose who you support', text: 'If you boycott a service over practices you disagree with, cancelling its subscription withdraws your payment. Keeping your files and recordings at home also lets you decide where that data lives.' },
+    ],
+    source: "Spotify's announcement",
+    cta: 'See how setup works',
+  },
+  proof: {
+    kicker: '10 Proof',
+    title: 'This page does what it says',
+    body: 'Everything you have seen came from one place. Here is the record, live.',
+    others: 'Requests to other companies',
+    cookies: 'Cookies',
+    trackers: 'Trackers',
+    bytes: 'Downloaded from Ark',
+    list: 'Every request this page has made',
+    edition: 'The whole story in a single file. It needs nothing from us.',
+  },
   dawn: {
     title: 'Tech sovereignty starts at home',
     body: 'Own the machine. Keep the keys. Let the house answer to you.',
@@ -150,10 +177,11 @@ const en = {
   game: { kicker: 'One more thing', hint: 'Jump under each box. Arrow keys and space, or the buttons.', words: ['You', 'deserve', 'sovereignty'], left: 'Left', right: 'Right', jump: 'Jump', again: 'Play again', label: 'A small game: collect three boxes' },
   start: {
     title: 'Start with your place',
+    body: 'We check your equipment and network, agree with you on what should run locally, then install it and show you how to use it.',
     offers: [
       { name: 'Ark Home', text: 'The app that runs your whole house' },
       { name: 'Cinema', text: 'Tasufra: your movies, music and books, offline' },
-      { name: 'Installation', text: 'We install and set up the system in your home, then show you how it all works' },
+      { name: 'Installation', text: 'In a home, an apartment building, an office or a store' },
     ],
     contact: 'Talk to us',
     soon: 'Contact details are coming soon.',
@@ -223,8 +251,10 @@ const fr: Copy = {
   nav: { skip: 'Aller au contenu', language: 'Langue', chapters: 'Chapitres', textMode: 'Mode texte', fullMode: 'Mode complet', talk: 'Nous contacter' , theme: 'Thème', dark: 'Sombre', light: 'Clair' },
   hero: {
     ledger: "Requêtes de cette page vers d'autres entreprises",
-    title: 'Rien de loué. Tout est à vous',
-    sub: 'Ark remet la technologie de votre maison entre vos mains : un matériel qui vous appartient, un contrôle qui reste à la maison, et un home cinéma qui fonctionne sans internet.',
+    title: 'Votre maison, bureau, commerce ou immeuble. Sous votre contrôle',
+    places: ['Votre maison.', 'Votre bureau.', 'Votre commerce.', 'Votre immeuble.'],
+    control: 'Sous votre contrôle',
+    sub: 'Rien de loué, tout est à vous. Ark installe des systèmes locaux pour les caméras, les automatismes, les fichiers et les médias, sur du matériel qui vous appartient.',
     primary: 'Voir comment ça marche',
     secondary: 'Nous contacter',
   },
@@ -234,7 +264,7 @@ const fr: Copy = {
     facts: [
       { year: '2018', text: 'Le seul câble sous-marin reliant la Mauritanie à internet a été coupé. Le pays entier est resté hors ligne près de deux jours.', source: sources.cable },
       { year: '2022', text: 'La réponse : construire. La Mauritanie adopte un agenda national de transformation numérique, avec des services publics en ligne et le haut débit pour une plus grande partie du pays.', source: sources.agenda },
-      { year: '2025', text: "Cela devient concret. Le casier judiciaire se demande en ligne avec Houwiyeti, l'application d'identité nationale.", source: sources.records },
+      { year: '2025', text: "Cela devient concret. Le casier judiciaire se demande en ligne avec Houwiyeti, l'application d'identité nationale, et le portail Khidmati.", source: sources.records },
       { year: '2026', text: 'Plus de 800 démarches administratives sont désormais réunies sur une seule plateforme en ligne.', source: sources.procedures },
     ],
     services: {
@@ -252,13 +282,13 @@ const fr: Copy = {
       ],
     },
     source: 'Source',
-    lead: "Le progrès doit aussi arriver jusqu'à l'interrupteur",
+    lead: "Le progrès doit aussi arriver jusqu'à l'interrupteur. Une lumière doit répondre dans la maison, même quand internet est coupé.",
     closing: 'Ark est conçu ici, et il tourne chez vous',
   },
   yours: {
     kicker: '02 À vous',
     title: 'Le cerveau de votre maison doit vivre chez vous',
-    body: 'Ark fonctionne sur une petite machine installée chez vous. Lumières, serrures, caméras, climatisation et médias lui obéissent, pas à un serveur sur un autre continent.',
+    body: 'Ark fonctionne sur une petite machine installée chez vous, ou sur un ordinateur adapté que vous possédez déjà. Lumières, serrures, caméras, climatisation, fichiers et médias lui obéissent, pas à un serveur sur un autre continent.',
     parts: [
       { name: 'Processeur', text: 'Chaque décision se prend ici, à la maison' },
       { name: 'Radios', text: 'Parle directement à vos appareils' },
@@ -296,7 +326,7 @@ const fr: Copy = {
   cinema: {
     kicker: '06 Cinéma',
     title: 'Votre home cinéma. Hors ligne',
-    body: 'Films, séries, musique et livres, sur votre télé et votre téléphone. Stockés chez vous, ils se lancent même quand internet est coupé. Achetés une fois, gardés pour de bon.',
+    body: 'Films, séries, musique et livres, sur votre télé et votre téléphone. Stockés chez vous, ils se lancent même quand internet est coupé. Achetés une fois, gardés pour de bon. Pour les médias que vous possédez ou avez le droit de conserver.',
     apps: [
       { name: 'Tasufra films', text: 'Films et séries, sur la télé et le téléphone' },
       { name: 'Tasufra musique', text: 'Votre musique, dans chaque pièce' },
@@ -345,6 +375,29 @@ const fr: Copy = {
       { id: 'store', name: 'Commerce', items: ['Rideaux, lumières et enseignes programmés', 'Des caméras dont les enregistrements restent en boutique', 'La fréquentation, heure par heure', 'Alarmes et alertes directement sur le téléphone du gérant'] },
     ],
   },
+  reuse: {
+    kicker: '09 Indépendance numérique',
+    title: 'Donnez une seconde vie à votre ancien ordinateur',
+    body: 'Un ordinateur portable ou de bureau qui fonctionne encore peut devenir un serveur domestique. Ark vérifie le matériel, configure les services dont vous avez besoin et vous montre comment sauvegarder vos données.',
+    reasons: [
+      { title: 'Prolonger la vie du matériel', text: "Un ordinateur inutilisé peut gérer des caméras, des lumières et des automatismes compatibles, stocker des fichiers et leurs sauvegardes, ou diffuser vos médias dans la maison. Ark vérifie le stockage, la fiabilité et la consommation électrique avant de vous le recommander." },
+      { title: 'Choisir ce que vous payez', text: "En 2025, Spotify a annoncé une hausse des tarifs Premium sur plusieurs marchés. Faire tourner certains services chez vous, c'est un abonnement de moins dont dépendre. Prévoyez aussi l'électricité, le stockage et les sauvegardes, en plus de l'installation.", source: sources.spotifyPrices },
+      { title: 'Choisir qui vous soutenez', text: "Si vous boycottez un service pour des pratiques que vous désapprouvez, résilier votre abonnement, c'est cesser de le financer. Garder vos fichiers et vos enregistrements chez vous vous laisse aussi choisir où se trouvent ces données." },
+    ],
+    source: "L'annonce de Spotify",
+    cta: "Voir comment se passe l'installation",
+  },
+  proof: {
+    kicker: '10 Preuve',
+    title: "Cette page fait ce qu'elle dit",
+    body: "Tout ce que vous avez vu vient d'un seul endroit. Voici le registre, en direct.",
+    others: "Requêtes vers d'autres entreprises",
+    cookies: 'Cookies',
+    trackers: 'Traceurs',
+    bytes: 'Téléchargé depuis Ark',
+    list: 'Chaque requête faite par cette page',
+    edition: "Toute l'histoire dans un seul fichier. Il n'a besoin de rien venant de nous.",
+  },
   dawn: {
     title: 'La souveraineté technologique commence chez vous',
     body: 'Possédez la machine. Gardez les clés. Que la maison vous réponde, à vous.',
@@ -352,10 +405,11 @@ const fr: Copy = {
   game: { kicker: 'Une dernière chose', hint: 'Sautez sous chaque boîte. Flèches et espace, ou les boutons.', words: ['Vous', 'méritez', 'la souveraineté'], left: 'Gauche', right: 'Droite', jump: 'Sauter', again: 'Rejouer', label: 'Un petit jeu : trois boîtes à ouvrir' },
   start: {
     title: 'Commencez par chez vous',
+    body: "Nous vérifions votre équipement et votre réseau, décidons avec vous de ce qui doit tourner sur place, puis nous l'installons et vous montrons comment l'utiliser.",
     offers: [
       { name: 'Ark Home', text: "L'app qui pilote toute la maison" },
       { name: 'Cinéma', text: 'Tasufra : vos films, votre musique et vos livres, hors ligne' },
-      { name: 'Installation', text: 'Nous installons et configurons le système chez vous, puis nous vous montrons comment tout fonctionne' },
+      { name: 'Installation', text: 'Dans une maison, un immeuble, un bureau ou un commerce' },
     ],
     contact: 'Nous contacter',
     soon: 'Nos coordonnées arrivent bientôt.',
@@ -422,8 +476,10 @@ const ar: Copy = {
   nav: { skip: 'تخطَّ إلى المحتوى', language: 'اللغة', chapters: 'الفصول', textMode: 'وضع النص', fullMode: 'الوضع الكامل', talk: 'تواصل معنا' , theme: 'المظهر', dark: 'داكن', light: 'فاتح' },
   hero: {
     ledger: 'طلبات هذه الصفحة إلى شركات أخرى',
-    title: 'لا شيء مُستأجَر. كلّ شيء لك',
-    sub: 'تعيد Ark تقنيات بيتك إلى يديك: أجهزة تملكها، وتحكّم يبقى داخل البيت، وسينما منزلية تعمل دون إنترنت.',
+    title: 'بيتك أو مكتبك أو متجرك أو عمارتك، تحت سيطرتك',
+    places: ['بيتك', 'مكتبك', 'متجرك', 'عمارتك'],
+    control: 'تحت سيطرتك',
+    sub: 'لا شيء مُستأجَر، كلّ شيء لك. تركّب Ark أنظمة محلية للكاميرات والأتمتة والملفات والوسائط، على أجهزة تملكها.',
     primary: 'شاهد كيف تعمل',
     secondary: 'تواصل معنا',
   },
@@ -433,7 +489,7 @@ const ar: Copy = {
     facts: [
       { year: '2018', text: 'قُطع الكابل البحري الوحيد الذي يربط موريتانيا بالإنترنت، فبقيت البلاد كلّها دون اتصال قرابة يومين.', source: sources.cable },
       { year: '2022', text: 'وكان الجواب هو البناء: اعتمدت موريتانيا أجندة وطنية للرقمنة والتحوّل الرقمي، بخدمات عمومية عبر الإنترنت وإنترنت عالي السرعة لمزيد من مناطق البلاد.', source: sources.agenda },
-      { year: '2025', text: 'وبدأ ذلك يصير واقعًا: صار طلب السجلّ العدلي ممكنًا عبر الإنترنت من خلال «هويتي»، تطبيق الهوية الوطنية.', source: sources.records },
+      { year: '2025', text: 'وبدأ ذلك يصير واقعًا: صار طلب السجلّ العدلي ممكنًا عبر الإنترنت من خلال «هويتي»، تطبيق الهوية الوطنية، وبوّابة «خدماتي».', source: sources.records },
       { year: '2026', text: 'أصبح أكثر من 800 إجراء إداري مجمّعًا على منصّة إلكترونية واحدة.', source: sources.procedures },
     ],
     services: {
@@ -451,13 +507,13 @@ const ar: Copy = {
       ],
     },
     source: 'المصدر',
-    lead: 'التقدّم يجب أن يصل إلى مفتاح الضوء أيضًا',
+    lead: 'التقدّم يجب أن يصل إلى مفتاح الضوء أيضًا. يجب أن يستجيب الضوء داخل البيت حتى عند انقطاع الإنترنت.',
     closing: 'Ark صُنعت هنا، وتعمل في بيتك',
   },
   yours: {
     kicker: '02 مِلكك',
     title: 'عقل بيتك مكانه في بيتك',
-    body: 'تعمل Ark على جهاز صغير مُثبَّت في منزلك. الأضواء والأقفال والكاميرات والتكييف ووسائطك كلّها تستجيب له، لا لخادم في قارّة أخرى.',
+    body: 'تعمل Ark على جهاز صغير مُثبَّت في منزلك، أو على حاسوب مناسب تملكه بالفعل. الأضواء والأقفال والكاميرات والتكييف وملفاتك ووسائطك كلّها تستجيب له، لا لخادم في قارّة أخرى.',
     parts: [
       { name: 'المعالج', text: 'كلّ قرار يُتَّخذ هنا، داخل البيت' },
       { name: 'أجهزة الراديو', text: 'تتواصل مع أجهزتك مباشرة' },
@@ -495,7 +551,7 @@ const ar: Copy = {
   cinema: {
     kicker: '06 السينما',
     title: 'سينماك المنزلية. دون إنترنت',
-    body: 'أفلام ومسلسلات وموسيقى وكتب، على تلفازك وهاتفك. محفوظة في بيتك، وتعمل حتى عند انقطاع الإنترنت. تشتريها مرة، وتبقى لك.',
+    body: 'أفلام ومسلسلات وموسيقى وكتب، على تلفازك وهاتفك. محفوظة في بيتك، وتعمل حتى عند انقطاع الإنترنت. تشتريها مرة، وتبقى لك. للوسائط التي تملكها أو يحقّ لك تخزينها.',
     apps: [
       { name: 'Tasufra للأفلام', text: 'الأفلام والمسلسلات على التلفاز والهاتف' },
       { name: 'Tasufra للموسيقى', text: 'موسيقاك في كلّ غرفة' },
@@ -544,6 +600,29 @@ const ar: Copy = {
       { id: 'store', name: 'متجر', items: ['الستائر المعدنية والأضواء واللافتات وفق جدول', 'كاميرات تبقى تسجيلاتها داخل المتجر', 'عدد الزوار ساعة بساعة', 'إنذارات وتنبيهات مباشرة إلى هاتف المالك'] },
     ],
   },
+  reuse: {
+    kicker: '09 الاستقلال الرقمي',
+    title: 'امنح حاسوبك القديم حياة ثانية',
+    body: 'يمكن أن يصبح حاسوب محمول أو مكتبي ما زال يعمل خادمًا منزليًا. تفحص Ark الجهاز، وتضبط الخدمات التي تحتاجها، وتريك كيف تحتفظ بنسخ احتياطية من بياناتك.',
+    reasons: [
+      { title: 'استفد من أجهزتك مدّة أطول', text: 'يمكن لحاسوب غير مستخدَم أن يدير الكاميرات والأضواء والأتمتة المتوافقة، وأن يحفظ الملفات والنسخ الاحتياطية، وأن يشغّل وسائطك في أنحاء البيت. تفحص Ark سعة التخزين واعتمادية الجهاز واستهلاك الكهرباء قبل أن تنصح به.' },
+      { title: 'اختر ما تدفع مقابله', text: 'في عام 2025 أعلنت Spotify رفع أسعار اشتراك Premium في عدّة أسواق. تشغيل بعض الخدمات في بيتك يعني اشتراكًا أقلّ تعتمد عليه. ضع في الحسبان كلفة الكهرباء والتخزين والنسخ الاحتياطي إلى جانب التركيب.', source: sources.spotifyPrices },
+      { title: 'اختر من تدعم', text: 'إذا قاطعت خدمة اعتراضًا على ممارساتها، فإن إلغاء اشتراكك يوقف ما تدفعه لها. وحفظ ملفاتك وتسجيلاتك في بيتك يتيح لك أيضًا أن تختار أين تبقى بياناتك.' },
+    ],
+    source: 'إعلان Spotify',
+    cta: 'تعرّف على خطوات التركيب',
+  },
+  proof: {
+    kicker: '10 الدليل',
+    title: 'هذه الصفحة تفعل ما تقوله',
+    body: 'كلّ ما رأيته جاء من مكان واحد. هذا هو السجلّ، مباشرةً.',
+    others: 'طلبات إلى شركات أخرى',
+    cookies: 'ملفّات تعريف الارتباط',
+    trackers: 'أدوات التتبّع',
+    bytes: 'نُزّل من Ark',
+    list: 'كلّ طلب أجرته هذه الصفحة',
+    edition: 'القصة كاملة في ملف واحد، لا يحتاج إلى أيّ شيء منّا.',
+  },
   dawn: {
     title: 'السيادة التقنية تبدأ من بيتك',
     body: 'امتلك الجهاز. احتفظ بالمفاتيح. ودَع البيت يستجيب لك أنت.',
@@ -551,10 +630,11 @@ const ar: Copy = {
   game: { kicker: 'شيء أخير', hint: 'اقفز تحت كلّ صندوق. الأسهم والمسافة، أو الأزرار.', words: ['أنت', 'تستحق', 'السيادة'], left: 'يسار', right: 'يمين', jump: 'اقفز', again: 'العب مجددًا', label: 'لعبة صغيرة: افتح ثلاثة صناديق' },
   start: {
     title: 'ابدأ من مكانك',
+    body: 'نفحص أجهزتك وشبكتك، ونتّفق معك على ما ينبغي أن يعمل محليًا، ثم نركّبه ونريك كيف تستخدمه.',
     offers: [
       { name: 'Ark Home', text: 'التطبيق الذي يدير بيتك كلّه' },
       { name: 'السينما', text: 'Tasufra: أفلامك وموسيقاك وكتبك، دون إنترنت' },
-      { name: 'التثبيت', text: 'نثبّت النظام ونضبطه في بيتك، ثم نريك كيف يعمل كلّ شيء' },
+      { name: 'التثبيت', text: 'في بيت أو عمارة سكنية أو مكتب أو متجر' },
     ],
     contact: 'تواصل معنا',
     soon: 'تفاصيل التواصل قريبًا.',

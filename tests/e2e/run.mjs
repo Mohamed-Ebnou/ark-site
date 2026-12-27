@@ -33,7 +33,7 @@ try {
     page.on('request', (r) => { const u = new URL(r.url()); if (u.protocol.startsWith('http') && u.host !== `127.0.0.1:${PORT}`) foreign.push(r.url()); });
     await page.goto(BASE + path, { waitUntil: 'networkidle' });
     await page.waitForTimeout(2500);
-    for (const id of ['#rented', '#yours', '#offline', '#control', '#cinema', '#work', '#setup', '#start']) {
+    for (const id of ['#rented', '#yours', '#offline', '#control', '#cinema', '#work', '#setup', '#reuse', '#proof', '#start']) {
       await page.evaluate((id) => document.querySelector(id).scrollIntoView(), id);
       await page.waitForTimeout(500);
     }
@@ -53,7 +53,7 @@ try {
     await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--night') !== '', null, { timeout: 20000 });
     check(!(await page.$('.lens')), 'the ascii-to-3D lens is gone');
     check(await page.evaluate(() => getComputedStyle(document.querySelector('h1 .w')).color !== 'rgba(0, 0, 0, 0)'), 'by day the headline is solid ink');
-    check((await page.textContent('h1 .sr-only')).length > 0, 'the headline words stay in the page for reading aloud');
+    check((await page.textContent('h1 .whole')).length > 0, 'the headline words stay in the page for reading aloud');
     // Day and night: the story starts by day, the house chapters happen at night, and the button pins night.
     const night = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--night')));
     check((await night()) < 0.05, 'the story opens by day');

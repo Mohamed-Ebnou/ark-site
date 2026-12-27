@@ -117,6 +117,11 @@ const focus = new IntersectionObserver((entries) => {
 }, { rootMargin: '0px 0px -3% 0px' });
 $$('.w, .reveal').forEach((el) => focus.observe(el));
 
+/* ---------- Hero: the changing line rests while it is out of sight ---------- */
+
+const turns = $('.turns');
+if (turns) new IntersectionObserver(([e]) => turns.classList.toggle('rest', !e.isIntersecting)).observe(turns);
+
 /* ---------- Chapter rail ---------- */
 
 const railLinks = $$<HTMLAnchorElement>('[data-rail]');

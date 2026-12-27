@@ -42,8 +42,8 @@ export function classify(entries: Entry[], origin: string) {
   return { rows, thirdParty, bytes, byKind };
 }
 
-export function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 10240 ? 1 : 0)} KB`;
-  return `${(n / 1024 / 1024).toFixed(2)} MB`;
+/** "12 kB", "1.2 MB"; « 1,2 Mo » in French. Always in Western digits, like every number on the site. */
+export function formatBytes(n: number, lang = 'en'): string {
+  const [value, unit] = n < 1e6 ? [n / 1e3, 'kilobyte'] : [n / 1e6, 'megabyte'];
+  return new Intl.NumberFormat(`${lang}-u-nu-latn`, { style: 'unit', unit, maximumFractionDigits: value < 10 ? 1 : 0 }).format(value);
 }

@@ -22,6 +22,7 @@ const chapters = [
   { k: t.cinema.kicker, h: t.cinema.title, p: t.cinema.body },
   { k: t.work.kicker, h: t.work.title, p: t.work.body },
   { k: t.setup.kicker, h: t.setup.title, p: t.setup.body },
+  { k: t.reuse.kicker, h: t.reuse.title, p: t.reuse.body },
 ];
 ---
 <!doctype html>
@@ -75,12 +76,14 @@ const chapters = [
           {i === 5 && <ul>{t.cinema.apps.map((a) => <li><strong>{a.name}</strong> {a.text}</li>)}</ul>}
           {i === 6 && <ul>{t.work.items.map((w) => <li><strong>{w.name}</strong> {w.text}. {links[w.id] ? <a href={links[w.id]} rel="noreferrer">{t.work.visit}</a> : t.work.soon}</li>)}</ul>}
           {i === 7 && t.setup.places.map((pl) => <><h3>{pl.name}</h3><ul>{pl.items.map((it) => <li>{it}</li>)}</ul></>)}
+          {i === 8 && <ul>{t.reuse.reasons.map((r) => <li><strong>{r.title}.</strong> {r.text} {r.source && <a href={r.source} rel="noreferrer">{t.rented.source}</a>}</li>)}</ul>}
         </section>
       ))}
 
 
       <section>
         <h2>{t.start.title}</h2>
+        <p class="muted">{t.start.body}</p>
         <ul>{t.start.offers.map((o) => <li><strong>{o.name}</strong> {o.text}</li>)}</ul>
         {(contact.email || whatsapp) && (
           <>
