@@ -1,0 +1,6 @@
+---
+// Fetches the page's code again when it was missing: see src/scripts/repair.js. Written into the page like
+// LangScript.astro, because a file could be the very thing that is missing.
+import code from '../scripts/repair.js?raw';
+---
+<script is:inline set:html={code.replace(/^\/\/.*\n/gm, '').trim()}></script>

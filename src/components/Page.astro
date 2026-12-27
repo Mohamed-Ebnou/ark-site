@@ -5,6 +5,7 @@ import Mark from './Mark.astro';
 import Words from './Words.astro';
 import Work from './Work.astro';
 import LangScript from './LangScript.astro';
+import RepairScript from './RepairScript.astro';
 import { copy, langs, langNames, langLabels, pathFor, type Lang } from '../i18n';
 import { contact, coordinates } from '../site';
 import { asciiMark } from '../mark';
@@ -38,6 +39,7 @@ const still = t.hero.places.every((p) => p.startsWith(first)) ? first : '';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <LangScript />
+    <RepairScript />
     {/* Asked for before the fonts, run once the page is there: at the end of the page it waited behind them all. */}
     <script src="../scripts/main.ts"></script>
     <title>{t.meta.title}</title>

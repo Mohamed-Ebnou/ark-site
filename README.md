@@ -184,11 +184,12 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
   - **Updates:** every build puts a new fingerprint in `sw.js`, so a saved copy notices a newer site, downloads it behind the page and shows it on the next visit. An update that fails leaves the old copy whole.
 - **One-file edition.** `/edition/en/`, `/edition/fr/` and `/edition/ar/` are complete, self-contained HTML files: inline CSS, system fonts, no scripts, no requests. They download as `ark-en.html` and so on.
 - **Headers** (`public/_headers`):
-  - Content-Security-Policy restricted to the site's own origin. Scripts are files, except the few lines that pick the language, which `scripts/postbuild.mjs` allows by their fingerprint;
+  - Content-Security-Policy restricted to the site's own origin. Scripts are files, except the few lines that pick the language and those that fetch missing code again, which `scripts/postbuild.mjs` allows by their fingerprint;
   - `Referrer-Policy: no-referrer`;
   - `nosniff`;
   - a restrictive Permissions-Policy;
   - caching: built files (`/_astro/`) for a year, since their names change with their content; covers and models for a day; `sw.js` is always checked.
+- **Repairs itself after an update.** For up to a minute after a deploy, Cloudflare can answer "not found" for a new file, and that answer carries the same one-year rule, so a browser would keep it. `src/scripts/repair.js`, written into every page, asks again past the browser's copy, up to four times in a minute, and opens the page once more if its main code was missing. When nothing is missing it does nothing.
 - **The films stay out of the offline copy:** they weigh seven times as much as the rest. Without the internet their still picture stands in.
 - **External links** (fact sources, our websites) open with `noreferrer noopener`.
 - **Names kept off the site.** The build fails if the output ever contains "Jellyfin" or "Home Assistant" (`scripts/postbuild.mjs`, also checked by a unit test).
