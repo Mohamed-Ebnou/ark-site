@@ -12,7 +12,7 @@ The website for Ark. Its motto is **tech sovereignty**. It tells one story in ei
 
 It's a static site in **English, French and Arabic** (right to left). It sends **no cookies, no trackers and no requests to other companies**.
 
-Status: built, then checked and repaired for launch in December 2026. Not deployed yet. See [Before going live](#before-going-live).
+Status: built, then checked and repaired for launch in December 2026. Live at [arkmauritania.com](https://arkmauritania.com) since 27 December 2026. What is still open: [Before going live](#before-going-live).
 
 ---
 
@@ -54,7 +54,7 @@ The host is **Cloudflare Workers**, serving files only, with its settings in `wr
    - Name: `ark-site`. It must equal `name` in `wrangler.jsonc`.
    - Build command: `npm run build`, not `astro build`. Its second half writes the offline copy's file list and completes the security policy.
    - Deploy command: `npx wrangler deploy`, the default. Node comes from `.nvmrc`.
-   - From then on every push to `main` goes live. Other branches get a preview address.
+   - From then on every push to `main` goes live. The `workers.dev` address is switched off (`workers_dev` in `wrangler.jsonc`), and so are preview addresses for other branches (in the dashboard, under *Domains*).
 3. **Address.** Once the domain is *Active*: in the Worker's *Settings*, under *Domains & Routes*, add `arkmauritania.com` and `www.arkmauritania.com` as custom domains.
 4. **Always secure.** For the domain, under *SSL/TLS* > *Edge Certificates*, turn on *Always Use HTTPS*. The offline copy, and the faster connections browsers use, need https.
 5. **No tracker.** Turn off *Web Analytics* for the domain. Cloudflare adds its own script to pages by default; the Content-Security-Policy blocks it, but this site promises none.
