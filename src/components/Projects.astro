@@ -1,0 +1,42 @@
+---
+// Every project on one page: games, websites and mobile apps, each kind apart. The pieces are those of 07 Our work
+// (src/pieces.ts), so one added there shows here too. No 3D behind it.
+import Layout from './Layout.astro';
+import Words from './Words.astro';
+import { copy, projectsFor, type Lang } from '../i18n';
+import { pieces } from '../pieces';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const { projects: t, work } = copy[lang];
+const all = await pieces(lang);
+const kinds = work.groups.map((g) => ({ ...g, pieces: all.filter((p) => p.group === g.id) }));
+---
+<Layout lang={lang} title={`${t.title} · Ark`} description={t.body} path={projectsFor}>
+    <main id="main" class="projects">
+      <div class="wrap">
+        <header class="head">
+          <Words as="h1" text={t.title} />
+          <p class="body reveal">{t.body}</p>
+          <nav class="actions reveal" aria-label={t.title}>
+            {kinds.map((k) => <a class="btn" href={`#${k.id}`} data-glass>{k.name}</a>)}
+          </nav>
+        </header>
+        {kinds.map((k) => (
+          <section class="kind" id={k.id} aria-labelledby={`${k.id}-name`}>
+            <h2 class="reveal" id={`${k.id}-name`}>{k.name}</h2>
+            <ul class="pieces">
+              {k.pieces.map((p, i) => (
+                <li class="piece reveal" style={`--i:${i * 2}`}>
+                  <div class="piece-front"><img src={p.src} width={p.w} height={p.h} alt="" loading="lazy" decoding="async" /></div>
+                  <h3>{p.link ? <a href={p.link} target="_blank" rel="noreferrer noopener">{p.name}</a> : p.name}</h3>
+                  <p>{p.text}</p>
+                  <p class="meta">{p.link ? work.visit : work.soon}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </main>
+</Layout>

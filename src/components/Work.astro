@@ -1,26 +1,19 @@
 ---
 // 07 Our work: a film, then one wheel of games, websites and apps. The list under the wheel holds the words: with the
 // wheel, only the entry of the card in front shows; in text mode and without JavaScript it is a plain list.
-// To add a piece: an entry in work.items (src/i18n.ts, all three languages), a picture in src/assets/work/ named after
-// its id (4:5, or a square app icon), and its address in src/site.ts once it has one.
-import { getImage } from 'astro:assets';
+// The pieces themselves, and how to add one: src/pieces.ts.
 import Mark from './Mark.astro';
 import Words from './Words.astro';
-import { copy, type Lang } from '../i18n';
-import { links } from '../site';
+import { copy, projectsFor, type Lang } from '../i18n';
+import { pic, pieces } from '../pieces';
 
 interface Props { lang: Lang }
-const t = copy[Astro.props.lang].work;
+const { lang } = Astro.props;
+const t = copy[lang].work;
 const [n, ...label] = t.kicker.split(' ');
 
-const files = import.meta.glob<{ default: ImageMetadata }>('../assets/work/*.webp', { eager: true });
-const pic = async (id: string, width: number, quality = 72) => {
-  const src = files[`../assets/work/${id}.webp`].default;
-  const at = async (w: number) => (await getImage({ src, width: Math.min(w, src.width), format: 'webp', quality })).src;
-  return { src: await at(width), icon: src.width === src.height, w: src.width, h: src.height };
-};
 const wide = await pic('film-wide', 1280, 84), tall = await pic('film-tall', 640, 84);
-const cards = await Promise.all(t.items.map(async (it) => ({ ...it, ...(await pic(it.id, 640)) })));
+const cards = await pieces(lang);
 ---
 <section class="chapter work" id="work" data-sky="night">
   <div class="wrap">
@@ -69,7 +62,7 @@ const cards = await Promise.all(t.items.map(async (it) => ({ ...it, ...(await pi
         <div class="wheel-push">
           <div class="wheel-ring" data-ring>
             {cards.map((c, i) => (
-              <div class:list={['wheel-card', c.icon && 'icon']} data-card={i} style={`--i:${i}`} aria-hidden="true">
+              <div class="wheel-card" data-card={i} style={`--i:${i}`} aria-hidden="true">
                 <div class="wheel-front"><img src={c.src} width={c.w} height={c.h} alt="" loading="lazy" decoding="async" draggable="false" /></div>
                 <div class="wheel-rear"><Mark size={56} /></div>
               </div>
@@ -85,13 +78,14 @@ const cards = await Promise.all(t.items.map(async (it) => ({ ...it, ...(await pi
           <li class:list={[i === 0 && 'on']} data-in={c.group}>
             <h3>{c.name}</h3>
             <p>{c.text}</p>
-            {links[c.id]
-              ? <a class="btn small" href={links[c.id]} target="_blank" rel="noreferrer noopener">{t.visit}<span class="sr-only"> {c.name}</span></a>
+            {c.link
+              ? <a class="btn small" href={c.link} target="_blank" rel="noreferrer noopener">{t.visit}<span class="sr-only"> {c.name}</span></a>
               : <span class="meta">{t.soon}</span>}
           </li>
         ))}
       </ul>
       <button class="btn round full-only" type="button" data-turn="1" data-glass aria-label={t.next}><span class="go" aria-hidden="true"></span></button>
     </div>
+    <p class="wheel-all"><a class="btn" href={projectsFor(lang)} data-glass>{t.all}</a></p>
   </div>
 </section>

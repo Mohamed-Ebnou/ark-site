@@ -51,7 +51,8 @@ async function setMode(mode: 'full' | 'text') {
 }
 toggle?.addEventListener('click', () => setMode(root.dataset.mode === 'text' ? 'full' : 'text'));
 if (toggle && !canFull) toggle.hidden = true; // nothing to switch to
-setMode(canFull && !saveData ? 'full' : 'text');
+// The projects page has no 3D: there the full layout is only type and glass, so it stays as it is.
+if ($('#stage')) setMode(canFull && !saveData ? 'full' : 'text');
 // Phones take the graphics away from a tab left in the background. What was only on the graphics chip (the light the
 // metal reflects, the shadows) is gone when they come back, so the stage starts afresh.
 $('#stage')?.addEventListener('webglcontextrestored', () => { if (stage) { stopStage(); setMode('full'); } });

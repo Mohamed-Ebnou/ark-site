@@ -19,7 +19,7 @@ const en = {
     description:
       "Ark makes your home's technology yours: a system installed in your house, an app to control it, and an offline home cinema for movies, music and books.",
   },
-  nav: { skip: 'Skip to content', language: 'Language', chapters: 'Chapters', textMode: 'Text mode', fullMode: 'Full mode', talk: 'Talk to us' , theme: 'Theme', dark: 'Dark', light: 'Light' },
+  nav: { skip: 'Skip to content', language: 'Language', chapters: 'Chapters', textMode: 'Text mode', fullMode: 'Full mode', talk: 'Talk to us', projects: 'Projects', theme: 'Theme', dark: 'Dark', light: 'Light' },
   hero: {
     ledger: 'Requests from this page to other companies',
     title: 'Your home, office, store or building. Under your control',
@@ -123,17 +123,22 @@ const en = {
     next: 'Next',
     soon: 'Coming soon',
     visit: 'Visit the site',
-    groups: [{ id: 'games', name: 'Games' }, { id: 'sites', name: 'Websites' }, { id: 'apps', name: 'Apps' }],
+    all: 'See all projects',
+    groups: [{ id: 'games', name: 'Games' }, { id: 'sites', name: 'Websites' }, { id: 'mobile', name: 'Mobile' }],
     items: [
       { id: 'ichir', group: 'games', name: 'Ichir', text: 'A boy, a sword and one night in the desert' },
       { id: 'belote', group: 'games', name: 'Belote', text: 'The classic card game, around a table in 3D' },
       { id: 'k-world', group: 'sites', name: 'K-world', text: 'Skincare, perfumes and gift sets, ordered on WhatsApp' },
       { id: 'sqs', group: 'sites', name: 'SQS', text: 'A body shop in Nouakchott, and cars bought at auction in the USA' },
-      { id: 'films', group: 'apps', name: 'Tasufra films', text: 'Movies and series, on the TV and the phone' },
-      { id: 'music', group: 'apps', name: 'Tasufra music', text: 'Your music, in every room' },
-      { id: 'books', group: 'apps', name: 'Tasufra books', text: 'Books and comics, wherever you read' },
+      { id: 'clean-team', group: 'sites', name: 'Clean Team', text: 'Professional cleaning for homes, offices and building sites' },
+      { id: 'ark-home', group: 'mobile', name: 'Ark Home', text: 'The app that runs your whole house' },
+      { id: 'films', group: 'mobile', name: 'Tasufra films', text: 'Movies and series, on the TV and the phone' },
+      { id: 'music', group: 'mobile', name: 'Tasufra music', text: 'Your music, in every room' },
+      { id: 'books', group: 'mobile', name: 'Tasufra books', text: 'Books and comics, wherever you read' },
     ],
   },
+  // The projects page. Its groups and pieces are those of work, above.
+  projects: { title: 'Our projects', body: 'The games, websites and mobile apps we have made, and the ones on their way.' },
   setup: {
     kicker: '08 Your setup',
     title: 'Build your own setup, tailored to you',
@@ -248,7 +253,7 @@ const fr: Copy = {
     description:
       'Ark rend la technologie de votre maison vraiment à vous : un système installé chez vous, une app pour le piloter, et un home cinéma hors ligne pour vos films, votre musique et vos livres.',
   },
-  nav: { skip: 'Aller au contenu', language: 'Langue', chapters: 'Chapitres', textMode: 'Mode texte', fullMode: 'Mode complet', talk: 'Nous contacter' , theme: 'Thème', dark: 'Sombre', light: 'Clair' },
+  nav: { skip: 'Aller au contenu', language: 'Langue', chapters: 'Chapitres', textMode: 'Mode texte', fullMode: 'Mode complet', talk: 'Nous contacter', projects: 'Projets', theme: 'Thème', dark: 'Sombre', light: 'Clair' },
   hero: {
     ledger: "Requêtes de cette page vers d'autres entreprises",
     title: 'Votre maison, bureau, commerce ou immeuble. Sous votre contrôle',
@@ -351,17 +356,22 @@ const fr: Copy = {
     next: 'Suivant',
     soon: 'Bientôt disponible',
     visit: 'Voir le site',
-    groups: [{ id: 'games', name: 'Jeux' }, { id: 'sites', name: 'Sites' }, { id: 'apps', name: 'Apps' }],
+    all: 'Voir tous les projets',
+    groups: [{ id: 'games', name: 'Jeux' }, { id: 'sites', name: 'Sites' }, { id: 'mobile', name: 'Mobile' }],
     items: [
       { id: 'ichir', group: 'games', name: 'Ichir', text: 'Un garçon, une épée et une nuit dans le désert' },
       { id: 'belote', group: 'games', name: 'Belote', text: "Le jeu de cartes classique, autour d'une table en 3D" },
       { id: 'k-world', group: 'sites', name: 'K-world', text: 'Soins, parfums et coffrets cadeaux, à commander sur WhatsApp' },
       { id: 'sqs', group: 'sites', name: 'SQS', text: 'Une carrosserie à Nouakchott, et des voitures achetées aux enchères aux États-Unis' },
-      { id: 'films', group: 'apps', name: 'Tasufra films', text: 'Films et séries, sur la télé et le téléphone' },
-      { id: 'music', group: 'apps', name: 'Tasufra musique', text: 'Votre musique, dans chaque pièce' },
-      { id: 'books', group: 'apps', name: 'Tasufra livres', text: 'Livres et BD, où que vous lisiez' },
+      { id: 'clean-team', group: 'sites', name: 'Clean Team', text: 'Nettoyage professionnel de maisons, de bureaux et de chantiers' },
+      { id: 'ark-home', group: 'mobile', name: 'Ark Home', text: "L'app qui pilote toute la maison" },
+      { id: 'films', group: 'mobile', name: 'Tasufra films', text: 'Films et séries, sur la télé et le téléphone' },
+      { id: 'music', group: 'mobile', name: 'Tasufra musique', text: 'Votre musique, dans chaque pièce' },
+      { id: 'books', group: 'mobile', name: 'Tasufra livres', text: 'Livres et BD, où que vous lisiez' },
     ],
   },
+  // The projects page. Its groups and pieces are those of work, above.
+  projects: { title: 'Nos projets', body: 'Les jeux, les sites et les apps mobiles que nous avons faits, et ceux qui arrivent.' },
   setup: {
     kicker: '08 Sur mesure',
     title: 'Construisez votre installation, faite pour vous',
@@ -473,7 +483,7 @@ const ar: Copy = {
     description:
       'تجعل Ark تقنيات بيتك ملكًا لك فعلًا: نظام مُثبَّت في منزلك، وتطبيق للتحكّم فيه، وسينما منزلية تعمل دون إنترنت لأفلامك وموسيقاك وكتبك.',
   },
-  nav: { skip: 'تخطَّ إلى المحتوى', language: 'اللغة', chapters: 'الفصول', textMode: 'وضع النص', fullMode: 'الوضع الكامل', talk: 'تواصل معنا' , theme: 'المظهر', dark: 'داكن', light: 'فاتح' },
+  nav: { skip: 'تخطَّ إلى المحتوى', language: 'اللغة', chapters: 'الفصول', textMode: 'وضع النص', fullMode: 'الوضع الكامل', talk: 'تواصل معنا', projects: 'المشاريع', theme: 'المظهر', dark: 'داكن', light: 'فاتح' },
   hero: {
     ledger: 'طلبات هذه الصفحة إلى شركات أخرى',
     title: 'بيتك أو مكتبك أو متجرك أو عمارتك، تحت سيطرتك',
@@ -576,17 +586,22 @@ const ar: Copy = {
     next: 'التالي',
     soon: 'قريبًا',
     visit: 'زُر الموقع',
-    groups: [{ id: 'games', name: 'ألعاب' }, { id: 'sites', name: 'مواقع' }, { id: 'apps', name: 'تطبيقات' }],
+    all: 'كلّ المشاريع',
+    groups: [{ id: 'games', name: 'ألعاب' }, { id: 'sites', name: 'مواقع' }, { id: 'mobile', name: 'تطبيقات الهاتف' }],
     items: [
       { id: 'ichir', group: 'games', name: 'Ichir', text: 'فتى وسيف وليلة في الصحراء' },
       { id: 'belote', group: 'games', name: 'Belote', text: 'لعبة الورق الكلاسيكية، حول طاولة ثلاثية الأبعاد' },
       { id: 'k-world', group: 'sites', name: 'K-world', text: 'عناية بالبشرة وعطور وأطقم هدايا، تُطلب عبر واتساب' },
       { id: 'sqs', group: 'sites', name: 'SQS', text: 'ورشة سمكرة وطلاء في نواكشوط، وسيارات من المزادات الأمريكية' },
-      { id: 'films', group: 'apps', name: 'Tasufra للأفلام', text: 'الأفلام والمسلسلات على التلفاز والهاتف' },
-      { id: 'music', group: 'apps', name: 'Tasufra للموسيقى', text: 'موسيقاك في كلّ غرفة' },
-      { id: 'books', group: 'apps', name: 'Tasufra للكتب', text: 'الكتب والقصص المصوّرة، أينما قرأت' },
+      { id: 'clean-team', group: 'sites', name: 'Clean Team', text: 'تنظيف احترافي للمنازل والمكاتب ومواقع البناء' },
+      { id: 'ark-home', group: 'mobile', name: 'Ark Home', text: 'التطبيق الذي يدير بيتك كلّه' },
+      { id: 'films', group: 'mobile', name: 'Tasufra للأفلام', text: 'الأفلام والمسلسلات على التلفاز والهاتف' },
+      { id: 'music', group: 'mobile', name: 'Tasufra للموسيقى', text: 'موسيقاك في كلّ غرفة' },
+      { id: 'books', group: 'mobile', name: 'Tasufra للكتب', text: 'الكتب والقصص المصوّرة، أينما قرأت' },
     ],
   },
+  // The projects page. Its groups and pieces are those of work, above.
+  projects: { title: 'مشاريعنا', body: 'الألعاب والمواقع وتطبيقات الهاتف التي صنعناها، وما هو في الطريق.' },
   setup: {
     kicker: '08 على مقاسك',
     title: 'ابنِ نظامك الخاص، مصمّمًا لك',
@@ -704,5 +719,6 @@ export const langs: Lang[] = ['en', 'fr', 'ar'];
 export const langNames: Record<Lang, string> = { en: 'EN', fr: 'FR', ar: 'ع' };
 export const langLabels: Record<Lang, string> = { en: 'English', fr: 'Français', ar: 'العربية' };
 export const pathFor = (lang: Lang) => (lang === 'en' ? '/' : `/${lang}/`);
+export const projectsFor = (lang: Lang) => `${pathFor(lang)}projects/`;
 export const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (_, k) => String(values[k] ?? ''));

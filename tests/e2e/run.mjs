@@ -81,6 +81,37 @@ try {
     await page.close();
   }
 
+  // The projects page: the same pieces as the wheel, each kind apart, without the 3D.
+  for (const path of ['/projects/', '/fr/projects/', '/ar/projects/']) {
+    const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    await page.goto(BASE + path, { waitUntil: 'networkidle' });
+    const kinds = await page.$$eval('.kind', (all) => all.map((k) => k.querySelectorAll('.piece h3').length && k.id).join());
+    check(kinds === 'games,sites,mobile', `${path} shows games, websites and mobile apps apart (${kinds})`);
+    check(await page.getAttribute('#sites .piece:last-child a', 'href') === 'https://clean-team.mohamedebnou.workers.dev/', `${path} links to Clean Team`);
+    check(await page.textContent('#mobile .piece h3') === 'Ark Home', `${path} starts the mobile apps with Ark Home`);
+    check(await page.$$eval('.piece img', (all) => all.every((i) => Math.abs(i.getAttribute('height') / i.getAttribute('width') - 1.25) < 0.01)), `${path} every picture is 4:5, a screenshot and not an icon`);
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} fits a phone`);
+    check(errors.length === 0 && !(await page.$('#stage')), `${path} no 3D and no console errors ${errors.join(' | ')}`);
+    await page.close();
+  }
+  {
+    const french = await browser.newContext({ locale: 'fr-FR' });
+    const page = await french.newPage();
+    await page.goto(BASE + '/projects/');
+    await page.click('.brand');
+    await page.waitForLoadState();
+    check(new URL(page.url()).pathname === '/', 'from the English projects page, a French device goes home in English');
+    await french.close();
+    const nojs = await browser.newContext({ javaScriptEnabled: false });
+    const plain = await nojs.newPage();
+    await plain.goto(BASE + '/projects/');
+    check(await plain.isVisible('h1') && await plain.isVisible('#mobile .piece h3'), 'without JavaScript: the projects still show');
+    await nojs.close();
+  }
+
   // Interactions on the English page.
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();

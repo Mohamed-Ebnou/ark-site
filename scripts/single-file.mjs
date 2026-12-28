@@ -43,6 +43,8 @@ for (const [lang, file] of [['en', 'dist/index.html'], ['fr', 'dist/fr/index.htm
     .replace(/<link rel="(icon|apple-touch-icon|canonical|alternate)"[^>]*>/g, '')
     // A downloaded copy of the edition makes no sense where the page is a preview.
     .replace(/<a class="link" href="\/edition\/[^"]*"[^>]*>[^<]*<\/a>/g, '')
+    // Nor do links to the projects page, which is not in the file.
+    .replace(/<a [^>]*href="[^"]*\/projects\/"[^>]*>[^<]*<\/a>/g, '')
     .replace(/<meta (charset|name="viewport")[^>]*>/g, '')
     .replace(/<!DOCTYPE html>|<\/?html[^>]*>|<\/?head>|<\/?body>/gi, '');
   if (published) {

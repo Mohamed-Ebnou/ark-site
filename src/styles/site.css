@@ -146,6 +146,8 @@ main, .bar, .foot { position: relative; z-index: 1; }
 }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 500; font-size: 18px; letter-spacing: -0.01em; }
 .bar-end { display: flex; align-items: center; gap: 10px; }
+.bar-link { padding: 6px 8px; border-radius: 8px; text-decoration: none; font-size: 14px; white-space: nowrap; color: var(--text-2); transition: color var(--fast) var(--ease); }
+.bar-link:hover, .bar-link[aria-current] { color: var(--text); }
 .langs { display: flex; gap: 2px; }
 .langs a { min-width: 32px; height: 32px; padding-inline: 8px; display: grid; place-items: center; border-radius: 8px; text-decoration: none; font-size: 13px; color: var(--muted); transition: color var(--fast) var(--ease); }
 .langs a:hover { color: var(--text); }
@@ -162,7 +164,7 @@ main, .bar, .foot { position: relative; z-index: 1; }
 /* Header labels never wrap: on phones the controls tighten instead, and on the narrowest the mark stands alone. */
 .mode-toggle, .theme-toggle, .langs a { white-space: nowrap; flex-shrink: 0; }
 @media (max-width: 640px) {
-  .bar .btn.small { display: none; }
+  .bar :is(.btn.small, .bar-link) { display: none; } /* the projects are in the footer too */
   .bar { gap: 10px; }
   .bar-end { gap: 6px; }
   .langs a { min-width: 28px; padding-inline: 6px; }
@@ -325,6 +327,32 @@ span.row-main { cursor: default; }
 .wheel-list h3 { font-size: clamp(24px, 2.4vw, 32px); font-weight: 700; letter-spacing: -0.03em; }
 .wheel-list p { color: var(--text-2); }
 .wheel-list .btn { margin-block-start: 6px; }
+
+.wheel-all { margin-block-start: 40px; }
+
+/* The projects page: one row for each kind, its name beside its pieces. */
+.projects { padding-block: 168px 120px; }
+/* The sky of the home page, without its 3D. */
+:root:has(.projects) { --paper: color-mix(in srgb, #fdfdfe, #010b1c var(--n)); background: linear-gradient(color-mix(in srgb, #cfeaff, #010b1c var(--n)), var(--paper) 720px) no-repeat var(--paper); }
+.kind { display: grid; gap: 32px; margin-block-start: 96px; padding-block-start: 32px; border-block-start: 1px solid var(--line-strong); scroll-margin-block-start: 72px; }
+.kind h2 { font-size: clamp(32px, 3.4vw, 48px); line-height: 1.1; }
+.pieces { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px clamp(16px, 2.4vw, 32px); }
+.piece { position: relative; display: grid; gap: 6px; align-content: start; }
+.piece-front { aspect-ratio: 4 / 5; margin-block-end: 12px; border-radius: 24px; overflow: hidden; background: #0d2238; }
+.piece-front img { width: 100%; height: 100%; object-fit: cover; transition: scale var(--slow) var(--ease); }
+.piece h3 { font-size: clamp(20px, 2vw, 26px); font-weight: 700; letter-spacing: -0.02em; }
+.piece p:not(.meta) { color: var(--text-2); font-size: clamp(15px, 1.3vw, 17px); line-height: 1.45; }
+/* The whole card is the link. */
+.piece a { text-decoration: none; }
+.piece a::after { content: ''; position: absolute; inset: 0; border-radius: 24px; }
+.piece a:focus-visible { outline: none; }
+.piece a:focus-visible::after { outline: 2px solid var(--blue); outline-offset: 4px; }
+.piece:has(a) .meta { color: var(--blue); }
+.piece:has(a):hover img { scale: 1.03; }
+@media (min-width: 900px) {
+  .kind { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
+  .pieces { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 /* 08 Your setup: pick a place, see what Ark does there. Radio buttons + :has, no script needed. */
 .places { border: 0; margin: 40px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
@@ -534,7 +562,7 @@ span.row-main { cursor: default; }
   }
   /* The wheel: cards on a turning cylinder, seen from a little above. Its radius leaves a small gap between neighbours. */
   :root:not([data-mode='text']) .wheel { margin-block-start: 112px; }
-  .wheel-groups { display: flex; justify-content: center; gap: 8px; }
+  .wheel-groups { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   .wheel-groups .chip { height: 36px; padding-inline: 18px; font-size: 14px; }
   .wheel-groups .chip[aria-pressed='true'] { background: var(--blue-wash); border-color: var(--blue); color: var(--blue); }
   .wheel-stage {
@@ -551,8 +579,6 @@ span.row-main { cursor: default; }
   .wheel-card > * { position: absolute; inset: 0; border-radius: 24px; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
   .wheel-front { background: #0d2238; }
   .wheel-front img { width: 100%; height: 100%; object-fit: cover; }
-  .icon .wheel-front { display: grid; place-items: center; background: radial-gradient(90% 70% at 50% 40%, #1d456e, #0b1d31); }
-  .icon .wheel-front img { width: 54%; height: auto; }
   .wheel-rear { display: grid; place-items: center; transform: rotateY(180deg); background: #0b1d31; border: 1px solid rgb(245 245 247 / 0.1); opacity: 0.9; }
   .wheel-rear svg { opacity: 0.35; }
   /* The words under the card in front: all entries share one place, one shows. */
@@ -560,6 +586,7 @@ span.row-main { cursor: default; }
   :root:not([data-mode='text']) .wheel-row > .btn { display: inline-flex; }
   :root:not([data-mode='text']) .wheel-list li { grid-area: 1 / 1; justify-items: center; align-content: start; text-align: center; opacity: 0; visibility: hidden; transition: opacity var(--mid) var(--ease), visibility var(--mid); }
   :root:not([data-mode='text']) .wheel-list li.on { opacity: 1; visibility: visible; }
+  :root:not([data-mode='text']) .wheel-all { text-align: center; }
   /* The night's blue squares drift behind this chapter: a soft patch of plain night keeps them off the words. */
   :root:not([data-mode='text']) :is(.work .head, .film-words, .wheel-list) { position: relative; }
   :root:not([data-mode='text']) :is(.work .head, .film-words, .wheel-list)::before {

@@ -1,13 +1,10 @@
 ---
-import '../styles/fonts.css';
-import '../styles/site.css';
 import Mark from './Mark.astro';
 import Words from './Words.astro';
 import Work from './Work.astro';
-import LangScript from './LangScript.astro';
-import RepairScript from './RepairScript.astro';
-import { copy, langs, langNames, langLabels, pathFor, type Lang } from '../i18n';
-import { contact, coordinates } from '../site';
+import Layout from './Layout.astro';
+import { copy, langs, langNames, pathFor, type Lang } from '../i18n';
+import { contact } from '../site';
 import { asciiMark } from '../mark';
 
 interface Props { lang: Lang }
@@ -19,8 +16,6 @@ const art = asciiMark(lang === 'ar' ? 40 : 56, glyphWord);
 const appStrings = Object.fromEntries(langs.map((l) => [l, copy[l].app]));
 const rooms = Object.keys(t.app.rooms) as (keyof typeof t.app.rooms)[];
 const whatsapp = contact.whatsapp.replace(/\D/g, '');
-const url = (l: Lang) => new URL(pathFor(l), Astro.site).href;
-const locales: Record<Lang, string> = { en: 'en_US', fr: 'fr_FR', ar: 'ar_AR' };
 // "01 Elsewhere" → number in the accent, label quiet.
 // Timeline labels: years in mono; prices and percentages in the sans, which spaces "$7.99" properly.
 const isFigure = (v: string) => /^\d{4}$/.test(v);
@@ -33,58 +28,7 @@ const chapters = [
 const first = t.hero.places[0].split(' ')[0] + ' ';
 const still = t.hero.places.every((p) => p.startsWith(first)) ? first : '';
 ---
-<!doctype html>
-<html lang={lang} dir={dir} data-mode="full" data-glyphs={glyphWord}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <LangScript />
-    <RepairScript />
-    {/* Asked for before the fonts, run once the page is there: at the end of the page it waited behind them all. */}
-    <script src="../scripts/main.ts"></script>
-    <title>{t.meta.title}</title>
-    <meta name="description" content={t.meta.description} />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f6faff" />
-    <meta name="referrer" content="no-referrer" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="canonical" href={url(lang)} />
-    {langs.map((l) => <link rel="alternate" hreflang={l} href={url(l)} />)}
-    <link rel="alternate" hreflang="x-default" href={url('en')} />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Ark" />
-    <meta property="og:url" content={url(lang)} />
-    <meta property="og:locale" content={locales[lang]} />
-    <meta property="og:title" content={t.meta.title} />
-    <meta property="og:description" content={t.meta.description} />
-    <meta property="og:image" content={new URL('/og.png', Astro.site).href} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={t.meta.title} />
-    <meta name="twitter:card" content="summary_large_image" />
-  </head>
-  <body>
-    <a class="skip" href="#main">{t.nav.skip}</a>
-    <canvas id="stage" aria-hidden="true"></canvas>
-
-    <header class="bar" data-glass>
-      <a class="brand" href={pathFor(lang)} aria-label="Ark"><Mark size={30} /><span>Ark</span></a>
-      <div class="bar-end">
-        <nav class="langs" aria-label={t.nav.language}>
-          {langs.map((l) => (
-            <a href={pathFor(l)} hreflang={l} lang={l} aria-current={l === lang ? 'page' : undefined} title={langLabels[l]}>{langNames[l]}</a>
-          ))}
-        </nav>
-        <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" data-dark={t.nav.dark} data-light={t.nav.light}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M12 3.75a8.25 8.25 0 0 1 0 16.5z" fill="currentColor" /></svg>
-          <span data-theme-label>{t.nav.dark}</span>
-        </button>
-        <button class="mode-toggle" type="button" data-mode-toggle aria-pressed="false" data-on={t.nav.fullMode} data-off={t.nav.textMode}>{t.nav.textMode}</button>
-        <a class="btn primary small" href="#contact">{t.nav.talk}</a>
-      </div>
-    </header>
-
+<Layout lang={lang} title={t.meta.title} description={t.meta.description} path={pathFor} stage>
     <nav class="rail full-only" aria-label={t.nav.chapters}>
       {chapters.map((c) => <a href={`#${c.id}`} data-rail={c.id}><span class="mono">{c.n}</span><span class="rail-label">{c.label}</span></a>)}
     </nav>
@@ -415,26 +359,4 @@ const still = t.hero.places.every((p) => p.startsWith(first)) ? first : '';
         </div>
       </section>
     </main>
-
-    <footer class="foot">
-      <div class="wrap">
-        <p class="brand-line"><Mark size={22} /><span>{t.footer.tagline}</span></p>
-        <p>{t.footer.privacy}</p>
-        <nav class="langs" aria-label={t.nav.language}>
-          {langs.map((l) => <a href={pathFor(l)} hreflang={l} lang={l} aria-current={l === lang ? 'page' : undefined}>{langLabels[l]}</a>)}
-        </nav>
-        <details class="credits">
-          <summary>{t.footer.credits}</summary>
-          <ul>{t.credits.map((c) => <li>{c}</li>)}</ul>
-        </details>
-        <p class="foot-links">
-          <button class="link" type="button" data-offline data-progress={t.footer.offlineProgress} data-done={t.footer.offlineDone} data-remove={t.footer.offlineRemove} data-save={t.footer.offline} data-fail={t.footer.offlineFail}>{t.footer.offline}</button>
-          <a class="link" href={`/edition/${lang}/`} download={`ark-${lang}.html`}>{t.footer.edition}</a>
-        </p>
-        <p class="meta" data-offline-status aria-live="polite"></p>
-        <p class="meta text-only">{t.footer.textNote}</p>
-        <p class="meta mono coords"><bdi dir="ltr">{coordinates}</bdi></p>
-      </div>
-    </footer>
-  </body>
-</html>
+</Layout>

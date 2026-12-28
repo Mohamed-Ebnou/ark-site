@@ -59,7 +59,7 @@ The host is **Cloudflare Workers**, serving files only, with its settings in `wr
 3. **Address.** Once the domain is *Active*: in the Worker's *Settings*, under *Domains & Routes*, add `arkmauritania.com` and `www.arkmauritania.com` as custom domains.
 4. **Always secure.** For the domain, under *SSL/TLS* > *Edge Certificates*, turn on *Always Use HTTPS*. The offline copy, and the faster connections browsers use, need https.
 5. **No tracker.** Cloudflare adds its own analytics script to pages by default; the Content-Security-Policy blocks it, but this site promises none. Turn off *Web Analytics* for the domain. Where that switch is missing, as it was here, add a *Configuration Rule* under *Rules* instead: name `No analytics`, all incoming requests, *Disable Real User Monitoring (RUM)*. Then switch off *Network Error Logging* under *Network*, which asks browsers to report failed visits to Cloudflare. Both were done on 27 December 2026.
-6. **Look.** Open `/`, `/fr/`, `/ar/`, a made-up address (it should say 404) and `/sitemap.xml`.
+6. **Look.** Open `/`, `/fr/`, `/ar/`, `/projects/`, a made-up address (it should say 404) and `/sitemap.xml`.
 
 Good to know:
 - **Headers:** `public/_headers` carries a strict Content-Security-Policy, privacy headers and caching, in the format Cloudflare and Netlify read. On another host, set the headers of the built `dist/_headers`, which has the fingerprint of the one inline script.
@@ -82,7 +82,7 @@ Each chapter is a `<section>` in `src/components/Page.astro`. Its text lives in 
 | **04 Offline** | A courtyard house at night under clouds, with blue threads running from its roof mast up into the cloud. *Turn the lights on* (a simulated trip to a server abroad, labelled as simulated), *then cut the cloud and try again*. The threads fall, the clouds clear to stars and a moon, and the house answers instantly. That time is **measured** on the visitor's device. | `gl/night.ts`, `gl/house.ts`, `scripts/main.ts` |
 | **05 Control** | The same house seen from above with its roof off, beside a working Ark Home phone mock. It has rooms, AC with temperature, a gate that **asks before opening**, scenes, a live courtyard camera drawn in letters, and its own EN / FR / ع switch. Tapping a room in the 3D house works too. The first time the chapter comes into view, "Arrive home" runs by itself, unless the visitor has already used the phone or the cloud demo. | `gl/night.ts`, Page phone markup, `scripts/main.ts` |
 | **06 Cinema** | *Your home cinema. Offline*. A ribbon of covers: real artwork for eight titles (the owner holds the rights), generated covers for the rest, in Latin and Arabic script flowing along a dune-shaped curve, with the three Tasufra apps. | `gl/cinema.ts` |
-| **07 Our work** | *Made here, too*. Still night. **A film** across the whole screen: a silent 11-second loop of the boy and the sword from the game *Ichir*, melting into the page above and below; *Watch with sound* opens all 26 seconds. **Then one wheel** of games, websites and apps on a turning cylinder, from the owner's K-world website. It turns slowly until the visitor takes hold of it: drag, arrows, keys, or *Games · Websites · Apps*. The name, a line and the link of the card in front stand below it. No 3D scene here, so the graphics rest. | `Work.astro`, `scripts/work.ts` |
+| **07 Our work** | *Made here, too*. Still night. **A film** across the whole screen: a silent 11-second loop of the boy and the sword from the game *Ichir*, melting into the page above and below; *Watch with sound* opens all 26 seconds. **Then one wheel** of games, websites and mobile apps on a turning cylinder, from the owner's K-world website. It turns slowly until the visitor takes hold of it: drag, arrows, keys, or *Games · Websites · Mobile*. The name, a line and the link of the card in front stand below it, then a button to [the projects page](#the-projects-page). No 3D scene here, so the graphics rest. | `Work.astro`, `scripts/work.ts` |
 | **08 Your setup** | Morning again. *Build your own setup, tailored to you*. Choose a place (Home, Apartment building, Office, Store): the list shows what Ark does there, and the place itself stands beside it, drawn in letters. Choosing another pours the old one away and the new one takes its place. Plain radio buttons and CSS `:has()`, so the list works without JavaScript. | `gl/places.ts`, Page markup, `site.css` |
 | **09 Digital independence** | *Give an old computer a second life*. What a spare laptop or desktop can still do as a home server, and three reasons: keep useful hardware in service, choose what you pay for (Spotify's 2025 price rises, with their source), choose who you support. No 3D scene. | Page markup |
 | **10 Proof** | *This page does what it says*. The page's own record, kept by the visitor's browser: requests to other companies, cookies, trackers, and what was downloaded, with the full list of files behind a press (written only while it is open). The one-file edition is offered here too. No 3D scene. | `scripts/ledger.ts` |
@@ -90,7 +90,13 @@ Each chapter is a `<section>` in `src/components/Page.astro`. Its text lives in 
 | **Start** | *Start with your place*: how it goes (we check, agree, install, show you), three offers (Ark Home, Cinema, Installation) and contact. | Page markup |
 | **Play** | A small pixel game closes the page: a man in a blue boubou walks the dunes and jumps under three boxes that spell *You deserve sovereignty*. Arrow keys, or buttons on a phone. Loaded only when it comes near. | `scripts/game.ts` |
 
-**The arc.** The page is one day. It opens in daylight (the country, the argument, the machine), night falls as you reach the house (*Cut the cloud* recalls 2018: the cable is cut again, on purpose, and the house keeps working), stays dark for the phone, the cinema and our work, and morning returns for *Build your own setup*. The hero's promise, *nothing rented, everything yours*, is what chapter 01 sets up (everything at home is rented from abroad) and what chapters 02 to 05 answer one by one.
+**The arc.** The home page is one day. It opens in daylight (the country, the argument, the machine), night falls as you reach the house (*Cut the cloud* recalls 2018: the cable is cut again, on purpose, and the house keeps working), stays dark for the phone, the cinema and our work, and morning returns for *Build your own setup*. The hero's promise, *nothing rented, everything yours*, is what chapter 01 sets up (everything at home is rented from abroad) and what chapters 02 to 05 answer one by one.
+
+### The projects page
+
+`/projects/`, `/fr/projects/` and `/ar/projects/`: every piece of *Our work* on one page, with games, websites and mobile apps each in a section of their own. The header, the footer and the button under the wheel lead there. It has no 3D, so no *Text mode* either, and it works without JavaScript.
+
+The wheel and this page show the same list. To add a piece: its words in `work.items` (`src/i18n.ts`, all three languages), a picture named after its id in `src/assets/work/` (4:5), and its address in `src/site.ts` once it is out. It then shows in both.
 
 ### Text mode
 A **Text mode** switch in the header turns off the 3D and shows the whole story as a calm document, light on mobile data. It is also what visitors get without JavaScript or WebGL, in a browser too old for `@media (scripting)`, or if the 3D fails to load. It is chosen automatically when the browser asks to save data. The interactive parts (cloud demo, phone, setup picker) are plain HTML and still work in text mode. *Our work* becomes a still picture and a plain list, and its film plays only when asked.
@@ -227,7 +233,7 @@ The four services are named on the receipt, each linked to its source.
 **Other rules followed:**
 - No claims that couldn't be checked (no "no subscription", no device counts).
 - The cloud latency is labelled *simulated*; the local one is *measured*.
-- The three media apps are all called *Tasufra* on the phone. The site tells them apart as Tasufra films, music and books, and shows their icons instead of screenshots, which would show other companies' posters and covers.
+- The three media apps are all called *Tasufra* on the phone. The site tells them apart as Tasufra films, music and books. Their screenshots, and Ark Home's, are the real apps with a made-up library and a made-up house: only covers the owner has cleared or the site generates, no other company's posters, no real home and nothing private. Each screen stands in a drawn phone on night blue that runs off the bottom of the 4:5 card. Take new ones the same way.
 - *Our work* links only to what is out. The rest says *Coming soon* until its address is added in `src/site.ts`.
 - *Sarag* is not shown yet: a picture of it is still missing, and the origin of some of its animations has to be checked before the game is released.
 - The cinema shows real artwork for eight titles; the owner states they hold the rights. Other titles get generated covers.
@@ -276,16 +282,19 @@ scripts/single-file.mjs one self-contained page per language, for previews
 src/
   i18n.ts               every word, in en / fr / ar
   site.ts               contact details, addresses for Our work, footer coordinates
+  pieces.ts             the pieces of Our work with their pictures, for the wheel and the projects page
   assets/work/          pictures for Our work, resized by the build
   mark.ts               the Ark mark's geometry (single source of truth)
   components/
-    Page.astro          the whole page for one language
+    Layout.astro        what every page shares: head, header, footer
+    Page.astro          the whole home page for one language
+    Projects.astro      the projects page for one language
     Work.astro          07 Our work: the film and the wheel
     Words.astro         headlines split into words for the focus pull
     Mark.astro          SVG logo
     LangScript.astro    writes lang.js into the page
   pages/
-    index.astro, fr/, ar/      the three languages
+    index.astro, fr/, ar/      the three languages, each with its projects/
     edition/[lang].astro       the one-file editions
     404.astro                  wrong addresses, in all three languages
     sitemap.xml.ts, robots.txt.ts   for search engines, built from the site URL
@@ -336,6 +345,7 @@ About 5,000 lines of source in total.
   - text mode hiding the stage;
   - nothing installed before the visitor asks, then the offline copy opening with the network off;
   - no-JS rendering, and the one-file edition having no scripts or external files;
+  - the projects page in each language: the three kinds apart, Ark Home first among the mobile apps, screenshots and not icons, the link to Clean Team, fitting a phone, no 3D, no errors, and its way home keeping the language;
   - the lens being gone, headlines painted as glass while the words stay in the page, and the setup picker switching places.
 
   **All 31 checks of the time passed** in November 2026 with this runner, and again in December 2026, after the launch fixes, repeated by hand-written scripts in Chrome (Playwright wasn't on that computer). The runner's headless browser emulates the GPU in software (under one frame a second in the night-house chapters), so it scrolls instantly and gives clicks up to two minutes to see steady frames; one earlier run still timed out on a wait. The runner owns its preview server (`--ignore-lock`, its own process group).
@@ -454,6 +464,10 @@ Measured in Chrome from a server that compresses what Cloudflare does: about 420
 15. **Brought over from the later ChatGPT version (27 December 2026).** That site, at `ark-tech-sovereignty.starryfinch16.chatgpt.site`, had moved on since the copy of 10 November in pull request #2. At the owner's request, everything it had and this one lacked was added:
    - **Added:** the changing title, *Give an old computer a second life*, *This page does what it says* (which had left this version in November), the steps in *Start*, a computer you already own in *Yours*, the right to store media in *Cinema*, and the ministry's own page as the source for online criminal records.
    - **Left out:** four more real covers (the permission covers eight), and Google One's limited support in Mauritania (no source confirmed it).
+16. **A page of projects (28 December 2026).** "Add Clean Team to the carousel; a page dedicated to projects; separate mobile from websites from games."
+   - **Added:** Clean Team on the wheel, the projects page in three languages, and links to it from the header, the footer and the wheel. The group *Apps* is now called *Mobile*.
+   - **Shared:** the head, header and footer moved from `Page.astro` to `Layout.astro`; the pictures and addresses of the pieces to `pieces.ts`. The home page itself changed only where the wheel and the links did.
+   - **Then:** "Mobile apps: add Ark Home and show screenshots from the apps, not these app icons." Ark Home joined the group, and the four apps show their real screens.
 
 ---
 
