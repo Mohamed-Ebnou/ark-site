@@ -1,6 +1,6 @@
 # Ark Labs — website
 
-The website of Ark Labs, who make smart homes, games, websites and mobile apps in Mauritania. Six pages:
+The website of Ark Labs, who make smart homes, games, websites and mobile apps in Mauritania. Six pages, and one for the credits:
 
 - **Home** says who Ark Labs are: what they make, what they want, who they are, and how they work.
 - **[Smart home](#the-smart-home-scene-by-scene)** tells one story, whose motto is **tech sovereignty**: you pay for technology you never really own; Ark Labs puts the hardware in your house; your home keeps working without the cloud; you control all of it yourself, in your language; and the house does what *you* want.
@@ -36,7 +36,7 @@ The output in `dist/` is plain static files and can go on any static host: see [
 ## Before going live
 
 - [x] **Domain:** `arkmauritania.com`, set as `site` in `astro.config.mjs`. That is the only place: canonical links, language alternates, the share image, `sitemap.xml` and `robots.txt` all follow it.
-- [x] **Contact details:** set in `src/site.ts`. They appear on the page and in the one-file editions.
+- [x] **Contact details:** set in `src/site.ts`. They appear at the end of every page and in the menu of a phone.
 - [ ] **An address at the domain:** Cloudflare's Email Routing is on for `arkmauritania.com`. Once the owner has pressed the link in Cloudflare's email, `contact@arkmauritania.com` gets its rule (it passes everything on to their mailbox), a test message, and then its place in `src/site.ts`. Until then the site shows the old address.
 - [x] **Permission** from Alec Jacobson for *ascii3d*: the owner confirmed on 26 December 2026 having it (see [Assets and licences](#assets-and-licences)). Keep it on file.
 - [ ] **One source by hand:** UN-ESCWA's page (the 2022 agenda) refuses automated visits. Open it once in a browser. The other seven were read in December 2026.
@@ -54,11 +54,11 @@ The host is **Cloudflare Workers**, serving files only, with its settings in `wr
 1. **Domain.** Done on 26 December 2026: `arkmauritania.com` is in Cloudflare, and Spaceship, the registrar, points to its nameservers. Leave DNSSEC off at Spaceship. Cloudflare shows the domain as *Active* within a day; DNSSEC can then be turned on from there.
 2. **Site.** In *Workers & Pages*, choose *Create application*, then *GitHub*, and pick this repository.
    - Name: `ark-site`. It must equal `name` in `wrangler.jsonc`.
-   - Build command: `npm run build`, not `astro build`. Its second half writes the offline copy's file list and completes the security policy.
+   - Build command: `npm run build`, not `astro build`. Its second half compresses the 3D models and completes the security policy.
    - Deploy command: `npx wrangler deploy`, the default. Node comes from `.nvmrc`.
    - From then on every push to `main` goes live. Other branches get a test address of their own (`npx wrangler preview`, which needs the `previews` line in `wrangler.jsonc`). It answers only while *Preview* is on under *Domains* > *Worker URL*. Anyone with the link can then open it; search engines are told to stay away. The site's own `workers.dev` address is switched off (`workers_dev` in `wrangler.jsonc`).
 3. **Address.** Once the domain is *Active*: in the Worker's *Settings*, under *Domains & Routes*, add `arkmauritania.com` and `www.arkmauritania.com` as custom domains.
-4. **Always secure.** For the domain, under *SSL/TLS* > *Edge Certificates*, turn on *Always Use HTTPS*. The offline copy, and the faster connections browsers use, need https.
+4. **Always secure.** For the domain, under *SSL/TLS* > *Edge Certificates*, turn on *Always Use HTTPS*. The faster connections browsers use need https.
 5. **No tracker.** Cloudflare adds its own analytics script to pages by default; the Content-Security-Policy blocks it, but this site promises none. Turn off *Web Analytics* for the domain. Where that switch is missing, as it was here, add a *Configuration Rule* under *Rules* instead: name `No analytics`, all incoming requests, *Disable Real User Monitoring (RUM)*. Then switch off *Network Error Logging* under *Network*, which asks browsers to report failed visits to Cloudflare. Both were done on 27 December 2026.
 6. **Look.** Open `/`, `/fr/`, `/ar/`, `/smart-home/`, the three [project pages](#the-three-project-pages), `/experimental/` and the hands behind its button, `/projects/` (it should forward to `/games/`), a made-up address (it should say 404) and `/sitemap.xml`.
 
@@ -66,7 +66,7 @@ Good to know:
 - **Headers:** `public/_headers` carries a strict Content-Security-Policy, privacy headers and caching, in the format Cloudflare and Netlify read. On another host, set the headers of the built `dist/_headers`, which has the fingerprint of the one inline script.
 - **Two more sites at this domain,** each a Worker of its own from its own repository: `larkab.arkmauritania.com` and `clean-team.arkmauritania.com`. A push here doesn't touch them.
 - **Old addresses:** until 29 December 2026 the story of the house was the home page. An old link to one of its chapters, such as `/#control`, is sent on by `src/scripts/main.ts`: Cinema to Tasufra on the apps page, the small game to the games page, the rest to `/smart-home/`. Until 28 December 2026 all projects were on one page. `public/_redirects` forwards `/projects/` to `/games/` in each language, in the format Cloudflare and Netlify read. `npm run preview` doesn't read it.
-- **Email addresses** sit between `<!--email_off-->` comments. Cloudflare otherwise swaps every address for a code that its own script turns back, and the offline copy and the one-file edition don't have that script.
+- **Email addresses** sit between `<!--email_off-->` comments. Cloudflare otherwise swaps every address for a code that its own script turns back, so without JavaScript nobody could read it.
 - **HSTS** is left out on purpose. Browsers remember it, so it ties the domain to https for as long as it says. Turn it on once the site has settled.
 - **`Cross-Origin-Opener-Policy`** is left out on purpose too. With it, Safari on the iPhone (simulator) waited about a second and a half before leaving any page of this site, also when the main address sends a French or Arabic phone to its own page. Without it, that page shows 0.1 seconds after the address is opened. What the header would add: a website that opened this one in a new tab could no longer send that tab somewhere else later.
 
@@ -86,7 +86,7 @@ Nothing on this page is counted, at the owner's wish: no numbers of projects, pe
 
 The owner's rule for this page: nothing forced, because people feel when something isn't authentic. So it has no slogans about size, no invented history and nothing that can't be checked.
 
-**Every page ends the same way** (`Contact.astro`, placed by `Layout.astro`): a large question that fits the page, WhatsApp and email, where else to go, the small print, and the name very large along the bottom edge. It stands directly on the flowing colours; the smart home gets them only here. The WhatsApp button brings a first sentence that fits the page, for example *Hello Ark Labs, I want a website*, in the visitor's language.
+**Every page ends the same way** (`Contact.astro`, placed by `Layout.astro`): a large question that fits the page, WhatsApp and email, where else to go, and the name very large along the bottom edge. There is no small print any more, at the owner's wish. The licences of some models and films ask for their makers to be named on the site, so those stand on a page of their own, `/credits/`, behind the word *Credits* in the column *Company*. It stands directly on the flowing colours; the smart home gets them only here. The WhatsApp button brings a first sentence that fits the page, for example *Hello Ark Labs, I want a website*, in the visitor's language.
 
 ---
 
@@ -120,7 +120,7 @@ The pictures stand on the page itself, without a box or a frame. Each page moves
 - **Websites: a window that scrolls.** The real pages of each site scroll by from top to bottom, one page after the other. Their names under the window light up and can be pressed. A press on the window opens the site. The script moves the pages itself, on every frame: with a CSS animation Safari paints only the part of a tall picture that was in view at the start, and the rest of the window stays empty. On a phone the window stands upright and shows the site as a phone does. Each language shows the site in its own language; Clean Team and Larkab have one version for everybody. **Overcode** comes last, under the label *Our partner*.
 - **Mobile apps: three phones side by side.** One stands in the middle. Point at it, or reach it with the keyboard, and two more slide out from behind it, straight and equally tall. On a touch screen that happens in the middle of the screen. An app with only one picture stands alone, its phone as large as the others.
 - **Tasufra: three phones in a leather bag.** *Tasufra* is one name for three apps: music, films and books. Their phones stand in a leather bag with fringes, and only their tops show. At the same moments as above they rise out of it, each with its name; then each goes once through its three pictures and stops. The bag is two pictures, its far side behind the phones and its near side before them (see [The bag](#the-bag)).
-- **Colours that flow.** Soft colours with a fine grain fill the page and melt into the next project's as you scroll: gold and night blue for *Ichir*, green for *Belote*, pink for K-world, blue for Ark Home. The home page and the experiments have them too. Where projects stand side by side, the one pointed at decides. Each has three colours for light and three for dark mode in `src/pieces.ts`. `src/scripts/flow.ts` draws them with a few lines of WebGL of its own, without the 3D engine; the browser's bars take their mean. It rests while the page is hidden or the small game fills the screen, stands still with reduced motion, and without WebGL or JavaScript there is a fixed gradient. The look follows Filip Panov's grainy gradients, which the owner likes; nothing of them is used.
+- **Colours that flow.** Soft colours with a fine grain fill the page and melt into the next project's as you scroll: gold and night blue for *Ichir*, green for *Belote*, pink for K-world, blue for Ark Home. The home page and the experiments have them too. Where projects stand side by side, the one pointed at decides. Each has three colours for light and three for dark mode in `src/pieces.ts`. `src/scripts/flow.ts` draws them with a few lines of WebGL of its own, without the 3D engine; the browser's bars take a plain colour made of the first two (`ground.ts`; all three together would mix to grey). It rests while the page is hidden, or while the menu, a film or the small game fills the screen, stands still with reduced motion, and without WebGL or JavaScript there is a fixed gradient. The look follows Filip Panov's grainy gradients, which the owner likes; nothing of them is used.
 - **With Overcode.** Seven of the apps were made with Overcode and say so in a small line, with a link (`withOvercode` in `src/site.ts`).
 - **The small game** closes the games page, from edge to edge. A man in a blue boubou runs home from his tent while night falls: over dunes and the roofs of an old stone town, past an oasis, over a lake on a camel, and through a sandstorm that pushes him back. He opens three boxes that spell *You deserve sovereignty* and collects up to 33 stars. A scorpion or a rolling bush throws him back a little and costs three of them; a fall only costs the way back to the last box or flag. The villa's gate opens once all three boxes are open.
   - **One finger is enough.** On a touch screen he runs by himself; a tap is a jump, a longer press a higher one, a swipe turns him round. With a keyboard: arrow keys and space. In Arabic everything is mirrored.
@@ -166,7 +166,7 @@ Without JavaScript or WebGL 2, in a browser too old for `@media (scripting)`, or
   2. The second pass draws that letter from an atlas, tinted with the scene's own colour.
 
   The letters are the page's word: *sovereignty* in English, *souveraineté* in French, and *السيادة التقنية* in Arabic. In Arabic the scenes are literally drawn in Arabic letters.
-- **Day and night** (`gl/stage.ts`, `site.css`). One number, `--night`, runs from 0 (day) to 1 (night). Chapters marked `data-sky="night"` (the villa's chapters) ask for 1, the others for 0. The change plays by the clock, in about a second, once a chapter crosses the middle of the screen. (Tied to the scroll, as it was at first, a page left resting on a seam stayed half-way, where no ink colour can be read.) Landing in the middle of a chapter, by a reload or a jump, switches at once. The page's own colours follow every second frame: recolouring everything is the dearest step of the loop. The stage writes it to the shaders and to the page, where every colour token is a `color-mix()` of its day and night value. Ink flips from dark to light quickly around dusk, so text never sits grey on grey. The moon in the top bar pins night everywhere (remembered per browser). Browsers without `color-mix` get the night palette throughout.
+- **Day and night** (`gl/stage.ts`, `site.css`). One number, `--night`, runs from 0 (day) to 1 (night). Chapters marked `data-sky="night"` (the villa's chapters) ask for 1, the others for 0. The change plays by the clock, in about a second, once a chapter crosses the middle of the screen. (Tied to the scroll, as it was at first, a page left resting on a seam stayed half-way, where no ink colour can be read.) Landing in the middle of a chapter, by a reload or a jump, switches at once. The page's own colours follow every second frame: recolouring everything is the dearest step of the loop. The stage writes it to the shaders and to the page, where every colour token is a `color-mix()` of its day and night value. Ink flips from dark to light quickly around dusk, so text never sits grey on grey. On phones the picture makes way for the words that scroll up through it: white letters behind white words could not be read. In dark mode it is night everywhere. Browsers without `color-mix` get the night palette throughout.
 - **Passes** (`gl/glyphs.ts`).
   1. *Cells:* one texel per character cell (6 × 11 px, 8 × 13 in Arabic) picks the letter whose shape matches the scene there. Scenes drawn in letters render to a small target, one texel per tap of this pass, not at full retina size.
   2. *Base:* the page's paper and everything on it. By day the paper is a sky easing to white and the scene is blue ink; by night it is deep navy and letters (or the real 3D image, tone-mapped) give light. Mosaics and the text-side dimming live here. When no chapter seam is on screen, this pass goes straight to the screen.
@@ -227,6 +227,17 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
   - **One accent:** Apple blue. As ink it is `#0068d6` by day (5.3:1 on the paper) and `#2997ff` by night; filled buttons are `#0071e3` with white text in both.
   - Blue is used rarely: primary buttons, chapter numbers, the big fact years, selection, glass buttons and timeline figures, markers, a subtle drift in the letters, the status light on the device, and the network threads.
   - Warm amber exists only as **light**: the lit rooms, and the dots in *Control* that stand for a light that is on.
+- **Light and dark.** The site is as dark as the device, until somebody presses the moon; then that counts, on this browser.
+  - `src/scripts/theme.js` settles it in the head of the page, before anything is drawn, and follows the device while the page is open. Without JavaScript the same happens in CSS.
+  - By day the page says `color-scheme: light only`, by night `dark`. Without *only*, Safari 27.3 on a dark phone recolours a light page by itself ([Adaptive Dark Mode](https://webkit.org/blog/18541/)): header, lines and logo, but not the canvas behind them. That is where grey came from.
+- **Safari's strips.** On an iPhone, Safari fills the strips behind the clock and under its own bar with one plain colour, taken from what is fixed to the edges of the screen; what belongs to the page runs on under them. So there (`:root.under`, set by `theme.js`):
+  - the colours lie on the page itself and are as long as it, drawn small, with their grain as a layer of its own. At both ends they melt into their ground;
+  - behind the smart home the 3D has to stand still, so it melts into the page's plain colour, held above and below by an `.edge` 12 px high (Safari takes no notice of less than 11). At the end of the page both go;
+  - the small game goes on above in the colour of its sky and below in that of its sand; around a film it is black;
+  - after the menu or the game has gone, Safari keeps its colour until another layer comes. So one does, unseen, for a tenth of a second (`refresh` in `tint.ts`);
+  - the header fades where it is instead of sliding over the edge, which left a flat strip behind.
+
+  Android's bar takes the same colours through `theme-color`.
 - **Type:** IBM Plex Sans, IBM Plex Sans Arabic and IBM Plex Mono, self-hosted.
   - Huge editorial headlines (up to 124 px, tight tracking in Latin; Arabic keeps normal spacing and taller lines).
   - Weights 400/500, sentence case, and no final period on headlines (a unit test enforces this).
@@ -237,7 +248,8 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
   - If the script fails, all text simply stays visible. Off for reduced motion and on the plain page.
 - **Layout:** the scene owns one half of the screen and the text the other, mirrored for Arabic. On phones the scene sits above and the text low on the screen.
   - A quiet chapter rail on the edge shows where you are and hides over the first screen. Only its small lines can be pressed; the names appear when a line is pointed at, and until then presses go through to what lies behind them.
-  - The top bar holds the logo, the five tabs, a globe (the three languages), a moon (dark, or following the story) and *Talk to us*. On screens up to 1000 px wide the tabs move behind a menu button, because in French they no longer fit. It steps aside while reading down and returns on the way up.
+  - The top bar holds the logo, the five tabs, a globe (the three languages), a moon (day or night) and *Talk to us*. It steps aside while reading down and returns on the way up.
+  - **On phones,** and up to 1000 px wide, where the tabs no longer fit in French, it holds only the logo and one button (`PhoneMenu.astro`). The colours spread out from the button until they fill the screen, and the five pages rise in very large letters. A dot marks the page one is on; touching a name turns the colours into those of its page. Below stand the languages, *Day* and *Night*, WhatsApp and email. Everything fits without scrolling from 320 px on, in two columns when the phone is held sideways. The page behind holds still, the keyboard stays inside, and Escape shuts it. It is a plain `<details>`, so it opens without JavaScript too.
   - A small round button leads back to the top after about three screens. On phones it shows only on the way up or near the end, and it hides while the small game is on screen.
 - **Motion:** one easing curve (`cubic-bezier(0.22, 1, 0.36, 1)`); only colour, opacity, transform and filter animate.
 - **Mauritania, subtly:** nothing is labelled.
@@ -245,26 +257,22 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
   - **Stars:** the cleared sky over the house; Saharan caravans steered by the stars.
   - **The small game:** the blue boubou, a family tent, a caravan on the horizon, and roofs of dry stone as in the old towns.
   - **Arabic:** a first-class voice, down to the letters the scenes are drawn in.
-  - **Footer:** the coordinates of the Richat rings as a quiet easter egg, `21.12° N · 11.40° W`.
 - **The logo** is the owner's own drawing, point for point: one solid shape in one colour. `src/mark.ts` holds the points of the app icon's master file, and a unit test compares them. They feed the top bar, the window of the home page, the end of every page, the last picture of the small game, the tab icon and the plain page's drawing.
 
 ---
 
-## Privacy, offline, security
+## Privacy, security
 
 - **No third parties.** No CDNs, no Google Fonts, no analytics, no cookies. Fonts, scripts and everything else are served from the site itself. The counter on the first screen of the smart home page shows this live, from the browser's own record.
-- **Offline copy, only on request.** "Keep this site on this device" (a footer link) registers `public/sw.js`, which downloads the file list written at build time by `scripts/postbuild.mjs` (125 files at the last build). The films, the tall pictures of the websites and the hands stay out of it. From then on the copy answers first. A second press removes it all.
-  - **All or nothing:** if a file still fails on the second try, nothing is kept and the visitor is told.
-  - **Updates:** every build puts a new fingerprint in `sw.js`, so a saved copy notices a newer site, downloads it behind the page and shows it on the next visit. An update that fails leaves the old copy whole.
-- **One-file edition.** `/edition/en/`, `/edition/fr/` and `/edition/ar/` are complete, self-contained HTML files: inline CSS, system fonts, no scripts, no requests. They download as `ark-en.html` and so on.
+- **No offline copy any more.** Until 29 December 2026 a visitor could keep the site on a device. `public/sw.js` stays as a few lines that remove such a copy: without them its owner would see the old site forever. Don't delete it.
+- **No one-file editions any more.** Their old addresses lead to the home page (`public/_redirects`).
 - **Headers** (`public/_headers`):
-  - Content-Security-Policy restricted to the site's own origin. Scripts are files, except the few lines that pick the language and those that fetch missing code again, which `scripts/postbuild.mjs` allows by their fingerprint;
+  - Content-Security-Policy restricted to the site's own origin. Scripts are files, except the few lines that settle day or night, that pick the language and that fetch missing code again, which `scripts/postbuild.mjs` allows by their fingerprint;
   - `Referrer-Policy: no-referrer`;
   - `nosniff`;
   - a restrictive Permissions-Policy;
   - caching: built files (`/_astro/`) for a year, since their names change with their content; share pictures, films, models and the hands' files for a day; `sw.js` is always checked.
 - **Repairs itself after an update.** For up to a minute after a deploy, Cloudflare can answer "not found" for a new file, and that answer carries the same one-year rule, so a browser would keep it. `src/scripts/repair.js`, written into every page, asks again past the browser's copy, up to four times in a minute, and opens the page once more if its main code was missing. When nothing is missing it does nothing.
-- **The films stay out of the offline copy:** they weigh about five times as much as the rest. Without the internet their still picture stands in.
 - **External links** (fact sources, our websites) open with `noreferrer noopener`.
 - **Names kept off the site.** The build fails if the output ever contains "Jellyfin" or "Home Assistant" (`scripts/postbuild.mjs`, also checked by a unit test).
 
@@ -356,16 +364,16 @@ public/
   share/                the picture of each page for shared links
   hands/                the hands that play cards, a page of their own; packed by `npm run hands`, never edited here
   _headers              CSP, privacy headers and caching (Netlify / Cloudflare format)
-  _redirects            the old address of the projects
-  sw.js                 offline copy, installed only on request
+  _redirects            the old addresses of the projects and of the one-file editions
+  sw.js                 removes the copy of the site that older versions kept on a device
   favicon.svg, apple-touch-icon.png
-scripts/postbuild.mjs   compresses the 3D models and the hands; writes the offline file list; allows the inline script; fails on banned names; reminds of a missing domain or contact
+scripts/postbuild.mjs   compresses the 3D models and the hands; allows the inline scripts; fails on banned names; reminds of a missing domain or contact
 scripts/single-file.mjs one self-contained page per language, for previews
 scripts/villa/build.py  models, furnishes and lights the villa, in Blender
 scripts/tasufra/build.py  makes the leather bag of the apps page, in Blender
 src/
   i18n.ts               every word, in en / fr / ar
-  site.ts               contact details, addresses of the projects in both stores, the partner, what was made with it, the founders, footer coordinates
+  site.ts               contact details, addresses of the projects in both stores, the partner, what was made with it, the founders
   pieces.ts             the projects of one kind with their pictures, films, colours and addresses
   hands.json            the version of the hands and their weight, written by `npm run hands`
   assets/work/          the pictures of the projects
@@ -376,30 +384,35 @@ src/
     Layout.astro        what every page shares: head, top bar, back to top, footer
     Home.astro          the home page for one language
     SmartHome.astro     the story of the house for one language
-    Contact.astro       the end of every page: the question, WhatsApp and email, the links, the small print
+    Contact.astro       the end of every page: the question, WhatsApp and email, the links, the name
+    PhoneMenu.astro     the menu of a phone, which fills the screen
+    Reach.astro         the two buttons WhatsApp and Email, for both of them
+    Credits.astro       whose work the site uses
     Steps.astro         How we work: the message, the drawing, the app
     Turning.astro       a headline whose first line changes
     Projects.astro      one project page: games, websites or apps
     Experimental.astro  what is still being tried out: the hands, and what comes next for them
     Words.astro         headlines split into words for the focus pull
     Mark.astro          SVG logo
-    LangScript.astro, RepairScript.astro    write lang.js and repair.js into the page
+    ThemeScript.astro, LangScript.astro, RepairScript.astro    write theme.js, lang.js and repair.js into the page
   pages/
     index.astro, fr/, ar/      the home page in three languages
     smart-home.astro           the smart home, also in fr/ and ar/
     [kind].astro               the three project pages, also in fr/ and ar/
     experimental.astro         the experiments, also in fr/ and ar/
-    edition/[lang].astro       the one-file editions
+    credits.astro              the credits, also in fr/ and ar/
     404.astro                  wrong addresses, in all three languages
     sitemap.xml.ts, robots.txt.ts   for search engines, built from the site URL
   styles/
     site.css            tokens, layout, motion
     fonts.css           the eleven font files the site needs
   scripts/
-    main.ts             top bar, theme, focus pull, rail, cloud demo, Control, offline copy, old links
+    main.ts             top bar, menu, theme, focus pull, rail, cloud demo, Control, old links
     projects.ts         the strips, the windows, the phones on touch screens, the films, the five doors and the film of the hands
     front.ts            the home page: the logo as a window, the words that light up, the phone of How we work
     flow.ts             the colours that flow behind the pages
+    ground.ts, tint.ts  the plain colour under them, and the bars of the browser
+    theme.js            day or night, before anything is drawn
     game-core.ts, game.ts   the small game of the games page
     lang.js             opens the main address in the visitor's language
     repair.js           fetches code again that an update left missing
@@ -418,18 +431,19 @@ tests/
   unit/hands.test.mjs   the hands' page: three languages, nothing private in it, its weight as the tab says it, compressed in the build
   unit/game.test.mjs    plays the small game to its end, with keys and with one finger
   unit/lang.test.mjs    the language the main address opens in
-  unit/offline.test.mjs the offline copy: all or nothing, safe updates, answers without the internet
+  unit/theme.test.mjs   day or night: the device, the visitor's choice, storage that is blocked
+  unit/farewell.test.mjs   an old copy of the site is emptied, and signs off
   e2e/run.mjs           browser checks against the build
   way-home.mjs          finds a way through the small game, for both kinds of tests
 ```
 
-About 7,300 lines of source, 1,100 for the two Blender scripts and 1,700 of tests. The packed hands are not counted.
+About 4,400 lines in `src/` and 2,800 of tests. The packed hands are not counted.
 
 ---
 
 ## Tests and checks
 
-- **Unit tests** (`npm test`): 54 tests, **all passing** at the last run.
+- **Unit tests** (`npm test`): 59 tests, **all passing** at the last run.
   - The logo is the owner's drawing, point for point, in the page, in the window of the home page and in the tab icon.
   - The count on the first screen counts other companies only. It ignores `data:` URLs, and files that a visitor's own browser extensions add to every page: those had made the counter show 2 to someone with two of them.
   - The glyph shape vectors pick the right letter for darkness, edges and brightness.
@@ -437,14 +451,18 @@ About 7,300 lines of source, 1,100 for the two Blender scripts and 1,700 of test
   - Every project has its pictures and nothing lies around without a project. All pictures of the apps have the shape of the same phone. Every game has its film, and four strips with a name, a still and a short clip each. Every website has its address, and its pages in both sizes and in the language of the page. The two halves of the bag fit on each other. An app shows its links in the two stores or nothing, and has its colours. The old address of the projects leads to a page that exists, and the first name of the untitled game is nowhere on the site.
   - The small game can be finished with every star, with keys and with taps alone, in half a minute to a minute. A missed box can still be opened, water counts as a fall, the camel carries him, the storm only slows him down, and the gate stays shut while a box is closed.
   - The built site is clean, and its 3D models are compressed and unpack to the originals.
-  - The offline copy, run outside a browser: a first save is all or nothing, an update that fails leaves the old copy whole, a finished one drops files nobody needs, and saved pages answer without the internet.
+  - The site is as dark as the device unless the visitor chose, also where storage is blocked.
+  - What is left of the offline copy empties it, signs off, and loads the open page once more.
   - The main address opens in the language of the device; a language chosen on the site wins; shared links stay as shared.
   - The hands have a page in each language, with nothing in it from their workshop, and the tab tells their version and weight as they are.
 - **Build check:** `npm run build` fails on banned names.
-- **Browser tests** (`npm run test:e2e`): **322 checks, all passing** on 29 December 2026, in 17 parts that run four at a time; about 45 seconds on a Mac. `npm run test:e2e -- films game` runs only those two. The parts:
+- **Browser tests** (`npm run test:e2e`): **381 checks, all passing** on 29 December 2026, in 20 parts that run four at a time; about a minute on a Mac. `npm run test:e2e -- films game` runs only those two. The parts:
   - `home`: picture, word, link and colours of the first screen change together; the five doors, their films and links, the buttons that stop them, the words that light up, the founders and partners, the phone of *How we work*, old links to the chapters;
   - `languages`: every screen of the smart home page in each language, no errors, no request to another company, the right `lang` and `dir`;
-  - `bar`: the tabs, the globe, the moon and the phone menu, by mouse, touch and keys, and nothing overlapping at any width;
+  - `bar`: the tabs, the globe and the moon, by mouse, touch and keys, and nothing overlapping at any width;
+  - `menu`: the menu of a phone in each language, on eleven sizes of screen upright and sideways, by finger and keyboard, with less motion; its colours, and that the 3D rests behind it;
+  - `night`: every page is as dark as the device from its first moment, follows it and keeps the visitor's choice; a browser that darkens pages by itself (Chrome can be told to, as Safari does) changes nothing; the picture of the story makes way for its words;
+  - `iphone`: the layout for Safari's strips, in a Chrome that takes itself for an iPhone: whatever lies at the edges ends in one plain colour, on the pages, in the menu, around a film and the game, and from the start to the end of the smart home;
   - `pages`: the nine project pages, their pictures, languages and labels, fitting a phone;
   - `apps`: the phones slide out straight and equally tall, by pointer, by keyboard and in the middle of a phone's screen; the bag opens the same three ways, and its phones go once through their pictures; an Android phone is sent to Google Play;
   - `flow`: the background takes the colours of what is in view, on every page that has it, in light and dark; it rests with reduced motion, and has its stand-in;
@@ -454,9 +472,15 @@ About 7,300 lines of source, 1,100 for the two Blender scripts and 1,700 of test
   - `hands`: the tab in each language, its film and its button, and no words lying on others at any width; the hands are not fetched before the button is pressed, open in the same language, play the card that is pressed, and lead back; on the smallest phone their buttons leave room for them;
   - `villa`: the cloud demo, pressing rooms and the gate, the dots, the three buttons;
   - `rail`: the chapter names at the edge, out of the way until their line is pointed at;
-  - `setup`, `top`, `game` (played through from start to end), `offline` (the saved copy with the network off) and `plain` (no JavaScript, and no WebGL).
+  - `setup`, `top`, `game` (played through from start to end), `credits` (the page in each language, and a device with an old copy of the site) and `plain` (no JavaScript, and no WebGL).
 
   On a Mac the runner uses the real graphics chip. Elsewhere the processor draws the 3D, a few pictures a second, and every wait is six times as long. It looks after its own server.
+- **Sixth round of 29 December 2026 (light and dark, the menu of a phone).**
+  - **Safari on the iPhone simulator** (iOS 27.0), by day and by night: pages at their start, middle and end, the menu filmed as it opens and shuts, in English and Arabic, a film, and the small game. What Safari does with its strips was measured there; the rules are under [Design](#design).
+  - **Not seen yet:** Adaptive Dark Mode itself. It needs iOS 27.3, which the simulator doesn't have. Chrome's own darkening stood in for it: it changed 13 % of a page that said only `light`, and nothing of the pages as they are now.
+  - **Contrast** of 4,852 texts against the live picture behind them, by day and by night, on phone and computer, menu included. Taken over the whole of a text, all have at least 4.5:1, except the words of *What we want* that still wait to light up. Single spots are lower: about 4.2 behind large headlines at night and in the blue buttons, down to 3.1 behind a few small words of the smart home.
+  - **As Cloudflare serves it** (`wrangler dev`): 42 visits, every page in three languages, light and dark, without an error.
+  - **An old saved copy,** made with the version before: gone after the first visit, and the new site in its place.
 - **Fifth round of 29 December 2026 (the logo as a window, colours everywhere, the longer game).**
   - **By eye:** all pages in light and dark, on a computer, a tablet and a phone width, with samples of the three languages; the home page also without JavaScript and with reduced motion.
   - **Contrast** of 962 texts against the picture behind them, on the six pages, in light and dark, on a computer and a phone: none below 4.5:1, except the words of *What we want* that wait to light up.
@@ -503,21 +527,20 @@ About 7,300 lines of source, 1,100 for the two Blender scripts and 1,700 of test
 
 | File | Size |
 |---|---|
-| HTML per page (CSS inlined) | home 89 KB, smart home 90 KB, project pages 74–79 KB, experiments 69 KB; 18–22 KB compressed |
-| Main script | 10 KB, 4 KB compressed |
+| HTML per page (CSS inlined) | home 93 KB, smart home 95 KB, project pages 78–83 KB, experiments 74 KB, credits 73 KB; 18–23 KB compressed |
+| Main script | 11 KB, 4 KB compressed |
 | 3D engine incl. three.js (`stage` and `util`, loaded in the background) | ~650 KB, ~165 KB compressed |
 | Scenes, each loaded when reached | rented 18 KB, house 11 KB, night 8 KB, device 8 KB, network 3 KB, places 3 KB, dawn 2 KB; the 46 KB model loader is shared |
 | Villa | 646 KB, 369 KB as sent, once for all its scenes |
 | Small game | 29 KB, 13 KB compressed |
 | Project pages: script | 5 KB, 2 KB compressed |
-| Flowing background | 4 KB, 2 KB compressed |
+| Flowing background | 5 KB, 2 KB compressed |
 | Home page: script | 3 KB, 2 KB compressed |
 | Films | with sound: *Ichir* 4.4 MB, the untitled game 7.6 MB, *Belote* 5.6 MB, only when asked; the twelve silent scenes 4.5 MB together (0.25 to 0.65 MB each), one by one as their strips open; the villa of the home page 0.5 MB, the hands 0.7 MB |
 | The hands, only after a press on their button | 9.4 MB on a computer, 6.9 MB on a phone: their shape 3.8 MB, the skin 3.5 MB (0.9 MB on a phone), the cards 1 MB |
 | Pages of the websites | 1.2 to 1.4 MB for a computer, 0.9 to 1.0 MB for a phone; only in the visitor's own language and size, each fetched just before its turn |
 | Fonts | 11 files, ~300 KB; a visitor gets 170 KB of them (en, fr) or 235 KB (ar) |
 | Share pictures, and the other 3D models | 70 to 200 KB each, never loaded by the pages; 180 KB together (the build compresses the models: Cloudflare doesn't) |
-| One-file edition | 14–17 KB |
 
 What a phone downloads, measured in Chrome from a server that compresses what Cloudflare does:
 
@@ -655,6 +678,12 @@ What a phone downloads, measured in Chrome from a server that compresses what Cl
    - **Colours** flow behind the games, the websites, the home page and the experiments too.
    - **The small game** fills the screen, is twice as long, and needs one finger. Before, a phone needed two at once, so the first wall stopped anyone with one finger.
    - **Found on the way, and fixed:** the large name at the end lay invisibly over the button that saves the site on the device, so it did nothing (the test caught it). The new first screen loaded 4.3 MB on a phone, because films came twice and small pictures came large; now 2.4 MB. A jump over a flag didn't count it. A very short tap was lost. In the dark, blue-black boxes stood behind the text of the experiments. On the narrowest phones *Notre partenaire* slid under the pause button.
+23. **No more grey, and a menu that fills the screen (29 December 2026).** "There's grey colour that's not supposed to be there when light and dark conflict; this happens on mobile. Also the navigation menu needs improvement. Check the whole site. Why the coordinates and the other buttons?" The owner chose the site's own night colours for dark phones, the menu with big names, and to remove all of the small print.
+   - **The grey** came from Safari, which since version 27.3 recolours light pages on a dark phone, but not the picture behind them. Now the site follows the device and says so.
+   - **The strips** behind the clock and under Safari's bar go with the page everywhere: along the pages, in the menu, around a film, above and below the small game.
+   - **The menu of a phone** fills the screen with flowing colours; the header there is the logo and one button.
+   - **The small print went:** the coordinates, the copy for a device, the one-file editions, the two lines about cookies and Mauritania. The credits have a page of their own.
+   - **Found on the way, and fixed:** Safari took the colour of its strips while night turned into day, and kept that grey. After the menu had shut, its colour stayed there too. The film stood black between beige strips. On phones, white words of the story crossed white letters at night.
 
 ---
 
@@ -663,7 +692,7 @@ What a phone downloads, measured in Chrome from a server that compresses what Cl
 - **Not yet tested** on a real phone or in Firefox, the hands included. What Safari has seen of the site since the villa came is under [Tests and checks](#tests-and-checks).
 - **Speed on phones** is unmeasured: a slowed-down Mac says little about a phone's graphics chip. Check the villa's chapters (real 3D) on a mid-range phone first. The sharpness goes down by itself when frames are slow.
 - **Accessibility:** structure, focus styles, reduced motion, the plain page and labelled controls are in place; glass headlines keep their real words in the page. A pass with a real screen reader is still to do.
-- **iPhone, night chapters of the smart home:** the strip behind the clock stays light. Safari picks its colour once, when the page opens.
+- **iPhone, Adaptive Dark Mode** (Safari 27.3) could only be tested in a stand-in (see [Tests and checks](#tests-and-checks)); a real phone has the last word.
 - **`npm audit`** lists five advisories in the SVG optimiser that Astro brings along for building. None of it reaches visitors. Don't run `npm audit fix --force`: it would replace Astro 7 with Astro 5. Update Astro once a release clears them.
 - **Before launch:** native review, real phones and one source to open by hand (see [Before going live](#before-going-live)).
 - **Optional:** add the Studio Hosqo free packs; add a WebGPU layer with the `shaders` library; a Mauritanian artist collaboration; real photography or footage if wanted later.

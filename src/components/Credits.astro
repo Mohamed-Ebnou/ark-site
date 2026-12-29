@@ -1,0 +1,25 @@
+---
+// Whose work we used, on a page of its own: some of the licences ask for their names on the site. The full terms are in
+// THIRD_PARTY_NOTICES.md.
+import Layout from './Layout.astro';
+import Words from './Words.astro';
+import { copy, pageFor, type Lang } from '../i18n';
+import { colours } from '../pieces';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy[lang].credits;
+---
+<Layout lang={lang} title={t.title} description={t.text} path={(l) => pageFor(l, 'credits')} page="credits">
+  <main id="main" class="projects" data-colours={colours['ark-home'].join()}>
+    <div class="wrap">
+      <header class="head">
+        <Words as="h1" text={t.title} />
+        <p class="body reveal">{t.text}</p>
+      </header>
+      <ul class="credits">
+        {t.items.map((item) => <li>{item}</li>)}
+      </ul>
+    </div>
+  </main>
+</Layout>

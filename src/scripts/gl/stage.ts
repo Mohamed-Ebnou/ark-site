@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildGlyphs, cellMaterial, baseMaterial, transitionMaterial, fullscreen } from './glyphs';
 import { approach, breath, clamp01, smooth } from './util';
 import type { Chapter, SceneCtx } from './types';
+import { tint } from '../tint';
 
 type Factory = (ctx: SceneCtx) => Chapter | Promise<Chapter>;
 const SCENES: Record<string, () => Promise<{ create: Factory }>> = {
@@ -89,11 +90,19 @@ export async function startStage() {
   let W = 1, H = 1, pr = 1;
   const sections = [...document.querySelectorAll<HTMLElement>('main > .chapter')];
   let spans: { el: HTMLElement; top: number; h: number }[] = [];
+  const steps = [...document.querySelectorAll<HTMLElement>('main > .chapter > .wrap .step')];
+  const standing = [...document.querySelectorAll<HTMLElement>('main > .hero > .wrap, main > .chapter .pinned')]; // the words below a house
+  const list = document.querySelector<HTMLElement>('[data-receipt] .receipt');
+  let blocks: { el: HTMLElement; top: number; bottom: number; falls: number }[] = []; // the words of each step; the receipt falls away
   const measure = () => {
     spans = sections.map((el) => {
       const r = el.getBoundingClientRect();
       return { el, top: r.top + scrollY, h: r.height };
     });
+    blocks = steps.map((el) => ({
+      el, top: el.firstElementChild!.getBoundingClientRect().top + scrollY, bottom: el.lastElementChild!.getBoundingClientRect().bottom + scrollY,
+      falls: el.contains(list) ? list!.offsetHeight : 0,
+    }));
   };
   // Glass on buttons, the header and headlines is drawn by the page (CSS), so it moves with the page.
   // The stage keeps only the transition between chapters (a pixelate, after gl-transitions).
@@ -121,6 +130,8 @@ export async function startStage() {
       m.uniforms.uPx.value = pr;
     }
     baseMat.uniforms.uScrim.value.set(rtl ? -1 : 1, W < 900 ? 1 : 0); // matches the page's 899px breakpoint
+    // Safari on an iPhone cuts the picture off at its own bars and shows the page's plain colour there (site.css, .under).
+    baseMat.uniforms.uEdge.value = root.classList.contains('under') ? 110 * pr : 0.01;
     measure();
   };
   resize();
@@ -188,6 +199,7 @@ export async function startStage() {
     raf = requestAnimationFrame(frame);
     const took = (now - last) / 1000, prior = before, dt = Math.min(0.05, took);
     last = now;
+    if (root.classList.contains('in-menu')) return; // the menu of a phone covers it
     before = took;
     quickest = Math.min(quickest, Math.max(took, prior));
     if (!reduced) time += dt;
@@ -222,6 +234,8 @@ export async function startStage() {
     night = landed || Math.abs(wanted - night) < 0.004 ? wanted : approach(night, wanted, dt, 5);
     // Every step recolours the whole page, the dearest thing in this loop: every second frame is plenty for the eye.
     if (night !== shownNight && (night === wanted || (skip = !skip))) { shownNight = night; root.style.setProperty('--night', night.toFixed(3)); }
+    if (root.classList.contains('ended')) return; // the colours of the page's end cover it (flow.ts): only day and night still count
+    tint(night > 0.5 ? '#061322' : '#fdfdfe'); // --bg, by night and by day
     light.x = approach(light.x, light.tx, dt, 4);
     light.y = approach(light.y, light.ty, dt, 4);
 
@@ -259,6 +273,14 @@ export async function startStage() {
     ub.uFade.value = ch && span ? fade : 0; // no scene here: only paper and mosaics under the glass
     ub.uFall.value = ch?.fall ?? 0;
     ub.uWords.value = ch?.words ?? 0.56;
+    // On phones, the words on the screen now: a step is as tall as it, so there are never more than two blocks of them. Those
+    // that stand below a house have their veil begin a little lower, so that it never touches the house before they rise.
+    const passing = W < 900 ? [
+      ...blocks.map((b) => [b.top - scrollY, b.bottom - scrollY - b.falls * Number(b.el.style.getPropertyValue('--out'))]),
+      ...standing.map((el) => el.getBoundingClientRect()).map((r) => [r.top + 0.04 * H, r.bottom]),
+    ].filter(([top, bottom]) => bottom > 0 && top < H) : [];
+    const [a, b] = [0, 1].map((i) => (passing[i] ? passing[i].map((y) => 1 - y / H) : [2, 2])); // counted from below, as shaders do
+    ub.uPass.value.set(a[1], a[0], b[1], b[0]);
     ub.uPointer.value.set(pointer.x * pr, (H - pointer.y) * pr, pointer.on);
     pointer.on = approach(pointer.on, performance.now() - pointer.at < 1600 ? 1 : 0, dt, 5);
     if (seamK > 0.004) {

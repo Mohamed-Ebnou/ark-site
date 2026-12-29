@@ -9,6 +9,7 @@
 //               page-<id>-<n>-<language>.webp and …-phone.webp. A picture without a language is for every language that has none of its own.
 import { existsSync, readFileSync } from 'node:fs';
 import { copy, type Kind, type Lang } from './i18n';
+import { groundOf, rgb } from './scripts/ground';
 import { android, links, partners, quiet, withOvercode } from './site';
 
 const files = import.meta.glob<{ default: ImageMetadata }>('./assets/work/*.webp', { eager: true });
@@ -46,6 +47,12 @@ export const colours: Record<string, string[]> = {
   hands: ['#5fbf94', '#f4efdc', '#dfa06c', '#0c5238', '#04120c', '#6b3914'], // the green of the table, and its wood
   livrar: ['#ff9b86', '#ffeadd', '#f48fc2', '#8a2a24', '#170806', '#6c1f58'],
 };
+
+/** One plain colour for the ground under them, by day and by night. */
+export const ground = (id: string) => ({ day: groundOf(colours[id].slice(0, 3).flatMap(rgb)), dark: groundOf(colours[id].slice(3).flatMap(rgb)) });
+/** All of them for the stylesheet, which shows them standing still until flow.ts draws them (.flow-still). */
+export const asStyle = (id: string) =>
+  [...colours[id].map((hex, i) => `--${i < 3 ? 'day' : 'dark'}-${(i % 3) + 1}:${hex}`), `--day-0:${ground(id).day}`, `--dark-0:${ground(id).dark}`].join(';');
 
 /** The length of a film, from the header every mp4 carries, and its size. */
 function film(id: string) {

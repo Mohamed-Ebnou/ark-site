@@ -4,6 +4,7 @@
 import '../styles/fonts.css';
 import Mark from '../components/Mark.astro';
 import LangScript from '../components/LangScript.astro';
+import ThemeScript from '../components/ThemeScript.astro';
 import { copy, langs, pathFor } from '../i18n';
 ---
 <!doctype html>
@@ -11,20 +12,26 @@ import { copy, langs, pathFor } from '../i18n';
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <ThemeScript />
     <LangScript />
     <meta name="robots" content="noindex" />
     <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
     <title>404 · Ark Labs</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <style>
-      :root { background: linear-gradient(#cfeaff, #fdfdfe 60%) no-repeat #fdfdfe; color: #0e2439; font: 400 18px/1.5 'IBM Plex Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+      :root { --sky: #cfeaff; --ground: #fdfdfe; --ink: #0e2439; --line: rgb(14 36 57 / 0.12); --blue: #0068d6; color-scheme: light; background: linear-gradient(var(--sky), var(--ground) 60%) no-repeat var(--ground); color: var(--ink); font: 400 18px/1.5 'IBM Plex Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+      /* As on all other pages: see src/styles/site.css. */
+      @supports (color-scheme: light only) { :root { color-scheme: light only; } }
+      :root[data-theme='dark'] { --sky: #0a3a86; --ground: #061322; --ink: #f5f5f7; --line: rgb(245 245 247 / 0.16); --blue: #6db8ff; color-scheme: dark; }
+      @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --sky: #0a3a86; --ground: #061322; --ink: #f5f5f7; --line: rgb(245 245 247 / 0.16); --blue: #6db8ff; color-scheme: dark; } }
       body { margin: 0; min-height: 100svh; display: grid; align-content: center; justify-items: center; padding: 48px 24px; box-sizing: border-box; }
       main { width: min(100%, 34rem); }
       h1 { margin: 20px 0 28px; font-size: clamp(72px, 20vw, 132px); line-height: 1; letter-spacing: -0.055em; font-weight: 700; }
       ul { list-style: none; margin: 0; padding: 0; }
-      li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding-block: 18px; border-top: 1px solid rgb(14 36 57 / 0.12); }
-      a { color: #0068d6; text-underline-offset: 4px; }
-      :focus-visible { outline: 2px solid #0068d6; outline-offset: 3px; border-radius: 6px; }
+      li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding-block: 18px; border-top: 1px solid var(--line); }
+      a { color: var(--blue); text-underline-offset: 4px; }
+      :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
     </style>
   </head>
   <body>

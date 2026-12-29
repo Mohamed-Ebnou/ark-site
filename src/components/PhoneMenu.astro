@@ -1,0 +1,41 @@
+---
+// The menu of a phone, and of every window too narrow for the tabs. It fills the screen with flowing colours, without a box
+// (src/scripts/flow.ts): the pages in very large letters, and under them the language, day or night, and the two ways to
+// reach us. A name that is touched gives the colours of its page. Plain <details>, so it opens without the script too.
+import Reach from './Reach.astro';
+import { copy, langLabels, langs, pageFor, tabs, type Lang, type Tab } from '../i18n';
+import { colours } from '../pieces';
+
+interface Props { lang: Lang; page: Tab | 'home'; path: (lang: Lang) => string }
+const { lang, page, path } = Astro.props;
+const t = copy[lang];
+const own = { home: 'ark-home', 'smart-home': 'ark-home', games: 'ichir', websites: 'k-world', apps: 'seken', experimental: 'hands' };
+/** How wide the longest name is with its dot, counted in heights of its letters: so large can they all be. */
+const longest = { en: 6.3, fr: 8.2, ar: 6.7 }[lang];
+const names = tabs.map((tab) => ({ name: t.kinds[tab].name, href: pageFor(lang, tab), colours: colours[own[tab]].join(), current: tab === page ? ('page' as const) : undefined }));
+---
+<details class="menu phones" name="bar">
+  <summary class="icon" aria-label={t.nav.menu} title={t.nav.menu}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16" /><path d="M4 15.5h16" /></svg>
+  </summary>
+  <div class="sheet" data-colours={colours[own[page]].join()}>
+    <canvas class="flow-still" aria-hidden="true"></canvas>
+    <div class="sheet-in">
+      <nav aria-label={t.nav.menu}>
+        <ul class="sheet-names" style={`--long:${longest}`}>
+          {names.map((n, i) => <li style={`--i:${i}`}><a href={n.href} aria-current={n.current} data-colours={n.colours}>{n.name}</a></li>)}
+        </ul>
+      </nav>
+      <div class="sheet-more">
+        <nav aria-label={t.nav.language}>
+          <ul>{langs.map((l) => <li><a href={path(l)} hreflang={l} lang={l} aria-current={l === lang ? 'page' : undefined}>{langLabels[l]}</a></li>)}</ul>
+        </nav>
+        <div class="choose" role="group" aria-label={t.nav.dark}>
+          <button type="button" data-choose="light" aria-pressed="false">{t.nav.day}</button>
+          <button type="button" data-choose="dark" aria-pressed="false">{t.nav.night}</button>
+        </div>
+        <Reach lang={lang} page={page} />
+      </div>
+    </div>
+  </div>
+</details>

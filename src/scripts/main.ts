@@ -1,5 +1,6 @@
 import { state, update, bus, anyLight, ROOMS, type Room } from './home';
 import { startLedger } from './ledger';
+import { refresh } from './tint';
 
 const root = document.documentElement;
 const fill = (tpl: string, v: Record<string, string | number>) => tpl.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
@@ -46,26 +47,30 @@ if (canvas) {
   canvas.addEventListener('webglcontextrestored', () => { if (stage) { stage.stop(); stage = null; startStage(); } });
 }
 
-/* ---------- Theme: the story's own day and night, or night throughout ---------- */
+/* ---------- Day or night: settled before the page is drawn (scripts/theme.js), and changed here ---------- */
 
-const themeBtn = $<HTMLButtonElement>('[data-theme-toggle]');
-const setTheme = (dark: boolean) => {
-  if (dark) root.dataset.theme = 'dark';
-  else delete root.dataset.theme;
-  themeBtn?.setAttribute('aria-pressed', String(dark));
+const themeButtons = $$<HTMLButtonElement>('[data-theme-toggle], [data-choose]'); // the header's, and the two in the menu
+const showTheme = () => {
+  for (const b of themeButtons) b.setAttribute('aria-pressed', String(root.dataset.theme === (b.dataset.choose ?? 'dark')));
 };
-// A per-visitor convenience only; the page works the same where storage is blocked (private mode).
-try { setTheme(localStorage.getItem('ark-theme') === 'dark'); } catch { /* the story's own day and night */ }
-themeBtn?.addEventListener('click', () => {
-  const dark = root.dataset.theme !== 'dark';
-  setTheme(dark);
-  try { localStorage.setItem('ark-theme', dark ? 'dark' : 'story'); } catch { /* kept for this page only */ }
+for (const b of themeButtons) b.addEventListener('click', () => {
+  const theme = b.dataset.choose ?? (root.dataset.theme === 'dark' ? 'light' : 'dark');
+  root.dataset.theme = theme;
+  // Kept on this device only, and only if it differs from what the device itself says: else the site follows it again.
+  const device = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  try {
+    if (theme === device) localStorage.removeItem('ark-theme');
+    else localStorage.setItem('ark-theme', theme);
+  } catch { /* storage is blocked: for this page only */ }
 });
+new MutationObserver(showTheme).observe(root, { attributeFilter: ['data-theme'] });
+showTheme();
 
 /* ---------- Header: steps aside while reading down, returns on the way up; its two lists; the way back up ---------- */
 
 const bar = $('.bar')!, menus = $$<HTMLDetailsElement>('.menu', bar), toTop = $('[data-to-top]')!;
-const shut = (except?: Element | null) => menus.forEach((m) => { if (m !== except) m.open = false; });
+const phones = $<HTMLDetailsElement>('.phones', bar)!, sheet = $('.sheet', phones)!;
+const shut = (except?: Element | null) => menus.forEach((m) => { if (m.open && m !== except) (m === phones ? closed() : (m.open = false)); });
 let lastY = scrollY, rest = 0, back = false;
 const moved = () => {
   const y = scrollY;
@@ -88,10 +93,58 @@ document.addEventListener('pointerdown', (e) => shut((e.target as Element).close
 document.addEventListener('keydown', (e) => {
   const open = e.key === 'Escape' && menus.find((m) => m.open);
   if (!open) return;
-  open.open = false;
+  if (open === phones) fold();
+  else open.open = false;
   $('summary', open)!.focus();
 });
 addEventListener('pagehide', () => shut()); // so that coming back finds the page as it was, not a list lying open
+
+// The menu of a phone fills the screen. The page behind it holds still meanwhile, and can't be reached.
+const cover = (on: boolean) => {
+  root.classList.toggle('in-menu', on);
+  $$('body > :not(.bar)').forEach((el) => { el.inert = on; });
+};
+let flowing = false;
+const unfold = () => {
+  phones.open = true;
+  bar.classList.add('open');
+  cover(true);
+  if (flowing) return;
+  flowing = true;
+  import('./flow').then((m) => m.start($<HTMLCanvasElement>('canvas', sheet)!, [sheet]));
+};
+const closed = () => {
+  phones.open = false;
+  phones.classList.remove('shutting');
+  bar.classList.remove('open');
+  cover(false);
+  refresh();
+};
+/** Shuts it the way it opened: its colours go back into the button. */
+async function fold() {
+  cover(false);
+  bar.classList.remove('open');
+  phones.classList.add('shutting');
+  await Promise.allSettled(sheet.getAnimations().filter((a) => a instanceof CSSAnimation).map((a) => a.finished));
+  if (phones.matches('.shutting')) closed();
+}
+$('summary', phones)!.addEventListener('click', (e) => {
+  e.preventDefault();
+  if (phones.open) fold();
+  else unfold();
+});
+matchMedia('(max-width: 1000px)').addEventListener('change', () => shut()); // the phone was turned, and now has room for the tabs
+// A name that is touched, pointed at or reached with the keyboard gives the colours of its page.
+const ownColours = sheet.dataset.colours!;
+for (const type of ['pointerover', 'focusin']) sheet.addEventListener(type, (e) => {
+  sheet.dataset.colours = (e.target as Element).closest<HTMLElement>('a[data-colours]')?.dataset.colours ?? ownColours;
+});
+sheet.addEventListener('click', (e) => {
+  if (!(e.target as Element).closest('[aria-current]')) return;
+  e.preventDefault(); // this very page: it only has to come back
+  fold();
+  scrollTo(0, 0);
+});
 
 /* ---------- 01: the receipt prints as it scrolls in, and drops away as it leaves ---------- */
 
@@ -242,54 +295,6 @@ if (scenes && spots) {
   }, { threshold: 1 }).observe(scenes);
 }
 
-/* ---------- Footer: keep the site offline, only when asked ---------- */
-
-const offlineBtn = $<HTMLButtonElement>('[data-offline]');
-const offlineStatus = $('[data-offline-status]');
-if (offlineBtn && offlineStatus) {
-  const d = offlineBtn.dataset;
-  const saved = (yes: boolean) => {
-    offlineBtn.textContent = yes ? d.remove! : d.save!;
-    offlineBtn.dataset.saved = String(yes);
-    if (yes) offlineStatus.textContent = d.done!;
-  };
-  if (!('serviceWorker' in navigator)) offlineBtn.disabled = true;
-  else {
-    // Some hosts (a preview frame, a file opened from disk) refuse service workers: then the button is off.
-    navigator.serviceWorker.getRegistration().then((reg) => saved(!!reg?.active)).catch(() => (offlineBtn.disabled = true));
-    let saving = false; // a saved copy also updates by itself now and then: that needs no words
-    navigator.serviceWorker.addEventListener('message', (e) => {
-      if (saving && e.data?.type === 'progress') offlineStatus.textContent = fill(d.progress!, { n: e.data.n, total: e.data.total });
-    });
-    offlineBtn.addEventListener('click', async () => {
-      try {
-        if (offlineBtn.dataset.saved === 'true') {
-          const reg = await navigator.serviceWorker.getRegistration();
-          await reg?.unregister();
-          await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
-          saved(false);
-          offlineStatus.textContent = '';
-        } else {
-          offlineBtn.disabled = saving = true;
-          const reg = await navigator.serviceWorker.register('/sw.js');
-          const worker = (reg.installing ?? reg.waiting ?? reg.active)!;
-          // The worker goes active only once every file is in, and turns redundant if any of them failed.
-          await new Promise<void>((done, fail) => {
-            const check = () => (worker.state === 'activated' ? done() : worker.state === 'redundant' && fail());
-            worker.addEventListener('statechange', check);
-            check();
-          });
-          saved(true);
-        }
-      } catch {
-        offlineStatus.textContent = d.fail!;
-      } finally {
-        offlineBtn.disabled = saving = false;
-      }
-    });
-  }
-}
-
 // The small game at the end of the games: loaded only when it comes near.
 const play = $('#play');
 if (play) {
@@ -312,4 +317,4 @@ if (front) import('./front').then((m) => m.start(front));
 
 // Colours that flow behind the page, or behind the end of the smart home only.
 const flow = $<HTMLCanvasElement>('[data-flow]');
-if (flow) import('./flow').then((m) => m.start(flow, $$('[data-colours]')));
+if (flow) import('./flow').then((m) => m.start(flow, $$(':is(main, .end)[data-colours], main [data-colours]')));

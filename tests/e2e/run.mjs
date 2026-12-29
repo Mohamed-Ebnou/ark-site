@@ -43,6 +43,14 @@ async function visit(path, { clock, ...options } = {}, from = browser) {
 }
 const leave = (page) => page.context().close();
 const until = (page, test, arg) => page.waitForFunction(test, arg);
+/** The same for what a page answers only after a moment (async), where `waitForFunction` would not wait. The page may load anew. */
+const comes = async (page, ask) => {
+  for (let i = 0; i < WAIT / 100; i++) {
+    if (await page.evaluate(ask).catch(() => false)) return true;
+    await page.waitForTimeout(100);
+  }
+  return false;
+};
 const is = (page, selector, name, value) => page.$eval(selector, (el, [name, value]) => el.getAttribute(name) === value, [name, value]);
 /** Rolls a section to the middle of the screen. */
 const middle = (page, id) => page.evaluate((id) => {
@@ -58,6 +66,9 @@ const point = async (page, selector) => {
 };
 const press = async (page, selector) => page.mouse.click(...await point(page, selector));
 const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+const themeOf = (page) => page.evaluate(() => document.documentElement.dataset.theme);
+/** The menu of a phone has finished opening or shutting. */
+const settled = (page) => until(page, () => !document.querySelector('.phones').getAnimations({ subtree: true }).some((a) => a instanceof CSSAnimation && a.playState !== 'finished'));
 
 const parts = {
   /* The home page, in every language: what we make, the doors to it, what we want, who we are and how we work. */
@@ -180,7 +191,7 @@ const parts = {
     }));
   },
 
-  /* The bar: five tabs, the globe with its list, the moon; on a phone the menu. */
+  /* The bar: five tabs, the globe with its list, and the moon. */
   async bar(check) {
     const page = await visit('/games/');
     const tabs = await page.$$eval('.tabs a', (all) => all.map((a) => a.getAttribute('href')));
@@ -196,24 +207,14 @@ const parts = {
     check(!(await page.isVisible(list)), 'a press beside it closes it');
     await page.click('[data-theme-toggle]');
     await page.reload({ waitUntil: 'load' });
-    check(await page.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'one tap on the moon makes it night, also after a reload');
+    check(await themeOf(page) === 'dark' && await is(page, '[data-theme-toggle]', 'aria-pressed', 'true'), 'one tap on the moon makes it night, also after a reload');
     await page.click('[data-theme-toggle]');
-    check(await page.evaluate(() => !document.documentElement.dataset.theme), 'another tap brings the day back');
+    check(await themeOf(page) === 'light' && await is(page, '[data-theme-toggle]', 'aria-pressed', 'false'), 'another tap brings the day back');
     await page.click(globe);
     await page.click(`${list} a[lang="fr"]`);
     await page.waitForURL('**/fr/games/');
     check(await page.getAttribute('html', 'lang') === 'fr', 'choosing Français opens this same page in French');
     await leave(page);
-
-    const phone = await visit('/ar/', PHONE);
-    check(!(await phone.isVisible('.tabs a')) && await phone.isVisible('.phones summary'), 'a phone has a menu instead of tabs');
-    await phone.tap('.phones summary');
-    const links = await phone.$$eval('.phones .menu-list a', (all) => all.map((a) => a.getAttribute('href')));
-    check(links.join() === '/ar/smart-home/,/ar/games/,/ar/websites/,/ar/apps/,/ar/experimental/,#contact' && await phone.isVisible('.phones .menu-list a'), 'the menu holds the five pages and the way to talk to us');
-    await phone.tap('.phones .menu-list li:nth-child(2) a');
-    await phone.waitForURL('**/ar/games/');
-    check(await fits(phone), 'and opens them');
-    await leave(phone);
 
     // At every width, in every language: nothing in the bar touches its neighbour, and nothing is pushed off the screen.
     await Promise.all(HOMES.map(async ([path]) => {
@@ -236,6 +237,336 @@ const parts = {
     await french.waitForURL(`${BASE}/`);
     check(await french.getAttribute('html', 'lang') === 'en', 'from an English page, a French device goes home in English');
     await leave(french);
+  },
+
+  /* The menu of a phone: it fills the screen, and everything is in it. */
+  async menu(check) {
+    const button = '.phones > summary';
+    const held = (page) => page.evaluate(() => ({
+      open: document.querySelector('.phones').open, inert: ['main', '.end', '.to-top'].every((s) => document.querySelector(s).inert), y: scrollY,
+      // The middle of the screen and its four corners belong to the menu.
+      covers: [[0.5, 0.5], [0.02, 0.01], [0.98, 0.01], [0.02, 0.99], [0.98, 0.99]].every(([x, y]) => document.elementFromPoint(innerWidth * x, innerHeight * y)?.closest('.bar')),
+    }));
+    await Promise.all(HOMES.map(async ([path, lang]) => {
+      const phone = await visit(`${path}games/`, PHONE), t = copy[lang];
+      check(await phone.isVisible('.brand') && await phone.isVisible(button) && (await phone.$$eval('.bar a, .bar button, .bar summary', (all) => all.filter((el) => el.checkVisibility()).length)) === 2, `${path} the header of a phone is the logo and one button`);
+      await phone.evaluate(() => scrollTo(0, 100));
+      await phone.tap(button);
+      await settled(phone);
+      const now = await held(phone);
+      check(now.open && now.covers && now.inert, `${path} the menu fills the screen, and the page behind is out of reach`);
+      await phone.mouse.move(195, 300);
+      await phone.mouse.wheel(0, 600);
+      await phone.waitForTimeout(150);
+      check((await held(phone)).y === now.y, `${path} and stands still`);
+      const hrefs = await phone.$$eval('.sheet a', (all) => all.map((a) => a.getAttribute('href')));
+      check(hrefs.slice(0, 5).join() === TABS.map((tab) => `${path}${tab}/`).join() && hrefs.slice(5, 8).join() === HOMES.map(([home]) => `${home}games/`).join() && /^https:\/\/wa\.me\/\d+\?text=/.test(hrefs[8]) && /^mailto:/.test(hrefs[9]) && hrefs.length === 10,
+        `${path} in it: the five pages, this page in three languages, WhatsApp and the email`);
+      check((await phone.$$eval('.sheet-names a', (all) => all.map((a) => [a.textContent, getComputedStyle(a, '::after').content !== 'none', a.getAttribute('aria-current')].join()))).join(' ') === TABS.map((tab) => [t.kinds[tab].name, tab === 'games', tab === 'games' ? 'page' : ''].join()).join(' '), `${path} a dot marks the page one is on`);
+      const colours = () => phone.evaluate(() => [document.querySelector('.sheet').dataset.colours, document.querySelector('.sheet').style.backgroundColor].join()), seen = [];
+      for (const n of [1, 2, 3, 4, 5]) {
+        await phone.hover(`.sheet-names li:nth-child(${n}) a`);
+        await phone.waitForTimeout(120);
+        seen.push(await colours());
+      }
+      check(new Set(seen).size === 5, `${path} every name gives the menu the colours of its page`);
+      const bad = [];
+      for (const [width, height] of [[320, 454], [320, 568], [360, 640], [375, 553], [430, 740], [600, 900], [768, 950], [1000, 700], [667, 331], [844, 340], [932, 380]]) {
+        await phone.setViewportSize({ width, height });
+        await phone.waitForTimeout(60);
+        const wrong = await phone.evaluate(() => {
+          const inside = document.querySelector('.sheet-in'), all = [...inside.querySelectorAll('a, button'), document.querySelector('.brand')].map((el) => [el.textContent.trim(), el.getBoundingClientRect()]);
+          return [
+            inside.scrollHeight > inside.clientHeight + 1 && 'scrolls',
+            ...all.filter(([, r]) => r.left < 8 || r.right > innerWidth - 8 || r.top < 0 || r.bottom > innerHeight || r.height < 30).map(([name]) => name),
+            ...all.flatMap(([a, p], i) => all.slice(i + 1).filter(([, q]) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1).map(([b]) => `${a} on ${b}`)),
+          ].filter(Boolean);
+        });
+        if (wrong.length) bad.push(`${width}x${height}: ${wrong.join(', ')}`);
+      }
+      check(!bad.length, `${path} everything fits without scrolling, upright and sideways, on small phones and on tablets ${bad.join(' | ')}`);
+      check(phone.errors.length === 0, `${path} no errors ${phone.errors.join(' | ')}`);
+      await leave(phone);
+    }));
+
+    const phone = await visit('/websites/', PHONE);
+    await phone.tap(button);
+    await settled(phone);
+    await phone.tap(button);
+    await until(phone, () => !document.querySelector('.phones').open);
+    check(!(await held(phone)).inert && !(await phone.evaluate(() => document.documentElement.classList.contains('in-menu'))), 'a second press on the button shuts it, and the page is there again');
+    await phone.focus(button);
+    await phone.keyboard.press('Enter');
+    await settled(phone);
+    await phone.keyboard.press('Tab');
+    check(await phone.evaluate(() => document.activeElement.closest('.sheet-names li:first-child') !== null), 'the keyboard goes from the button to the first name');
+    await phone.keyboard.press('Escape');
+    await until(phone, () => !document.querySelector('.phones').open);
+    check(await phone.evaluate(() => document.activeElement === document.querySelector('.phones > summary')), 'Escape shuts it and leaves the keyboard on the button');
+    await phone.tap(button);
+    await settled(phone);
+    await phone.tap('.sheet [aria-current="page"]');
+    await until(phone, () => !document.querySelector('.phones').open);
+    check(phone.url() === `${BASE}/websites/`, 'the name of the page one is on only shuts it');
+    await phone.tap(button);
+    await settled(phone);
+    await phone.tap('[data-choose="dark"]');
+    const night = await themeOf(phone), pressed = await phone.$$eval('[data-choose]', (all) => all.map((b) => b.getAttribute('aria-pressed')).join());
+    check(night === 'dark' && pressed === 'false,true', 'Night in the menu makes it night');
+    await phone.tap('.sheet a[lang="fr"]');
+    await phone.waitForURL('**/fr/websites/');
+    check(await themeOf(phone) === 'dark' && !(await held(phone)).open, 'Français opens this same page in French, still at night');
+    await phone.tap(button);
+    await settled(phone);
+    await phone.tap('.sheet-names li:nth-child(2) a');
+    await phone.waitForURL('**/fr/games/');
+    await phone.goBack({ waitUntil: 'load' });
+    check(await fits(phone) && !(await held(phone)).open, 'a name opens its page, and on the way back the menu is shut');
+    await phone.tap(button);
+    await settled(phone);
+    await phone.setViewportSize({ width: 1180, height: 820 });
+    await until(phone, () => !document.querySelector('.phones').open);
+    check(!(await held(phone)).inert && await phone.isVisible('.tabs a'), 'a tablet that is turned gets its tabs, and the page is free again');
+    await leave(phone);
+
+    const calm = await visit('/ar/apps/', { ...PHONE, reducedMotion: 'reduce' });
+    await calm.tap(button);
+    check((await held(calm)).covers && !(await calm.$eval('.sheet', (el) => el.getAnimations({ subtree: true }).some((a) => a instanceof CSSAnimation))), 'asked for less motion: it is simply there');
+    await calm.tap(button);
+    await until(calm, () => !document.querySelector('.phones').open);
+    await leave(calm);
+
+    // The 3D house is heavy. While the menu covers it, nothing of it is drawn.
+    const context = await browser.newContext({ ...PHONE });
+    await context.addInitScript(() => {
+      window.drawn = 0;
+      for (const how of ['drawArrays', 'drawElements']) {
+        const own = WebGL2RenderingContext.prototype[how];
+        WebGL2RenderingContext.prototype[how] = function (...args) { window.drawn++; return own.apply(this, args); };
+      }
+    });
+    const home = await context.newPage();
+    await home.goto(`${BASE}/smart-home/`, { waitUntil: 'load' });
+    await until(home, () => window.drawn > 200);
+    await home.tap(button);
+    await settled(home);
+    const before = await home.evaluate(() => window.drawn);
+    await home.waitForTimeout(500);
+    const during = (await home.evaluate(() => window.drawn)) - before;
+    await home.tap(button);
+    await until(home, (n) => window.drawn > n + 20, before);
+    check(during === 0, 'on the smart home the 3D rests while the menu is open, and goes on afterwards');
+    await context.close();
+  },
+
+  /* Day and night: the site is as dark as the device, unless the visitor chose, and no browser recolours it by itself. */
+  async night(check) {
+    const PAGES = ['/', ...TABS.map((tab) => `/${tab}/`), '/credits/', '/nothing-here/'];
+    // What the page was when the first thing in it could be drawn.
+    const first = () => new MutationObserver((_, me) => {
+      if (!document.body) return;
+      window.first = [document.documentElement.dataset.theme, getComputedStyle(document.documentElement).backgroundColor];
+      me.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+    const look = (page) => page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement), flow = document.querySelector('.flow');
+      return { first: window.first, theme: document.documentElement.dataset.theme, scheme: root.colorScheme, ground: root.backgroundColor, flow: flow && getComputedStyle(flow).backgroundColor, ink: root.color, bar: [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content) };
+    });
+    const queue = ['light', 'dark'].flatMap((device) => PAGES.map((path) => [path, device])), wrong = [];
+    await Promise.all([1, 2, 3, 4].map(async () => {
+      for (let job; (job = queue.shift());) {
+        const [path, device] = job, context = await browser.newContext({ ...PHONE, colorScheme: device, reducedMotion: 'reduce' }), page = await context.newPage();
+        await page.addInitScript(first);
+        await page.goto(BASE + path, { waitUntil: 'load' });
+        await page.waitForTimeout(300);
+        const now = await look(page), light = Number(now.ink.match(/[\d.]+/)[0]) > (now.ink.startsWith('rgb') ? 128 : 0.5);
+        const right = now.first[0] === device && (path === '/smart-home/' || now.first[1] === now.ground) && now.theme === device && now.scheme === (device === 'dark' ? 'dark' : 'light only') && (path === '/smart-home/' || light === (device === 'dark')) && (!now.flow || (now.flow === now.ground && now.bar.every((c) => c === now.ground)));
+        if (!right) wrong.push(`${path} ${device}: ${JSON.stringify(now)}`);
+        await context.close();
+      }
+    }));
+    check(!wrong.length, `every page is as dark as the device from its first moment, says so to the browser, and has one ground for the strips of a phone ${wrong.join(' | ')}`);
+
+    const page = await visit('/apps/', { colorScheme: 'dark' }), kept = () => page.evaluate(() => localStorage.getItem('ark-theme'));
+    await page.click('[data-theme-toggle]');
+    await page.reload({ waitUntil: 'load' });
+    const own = await look(page);
+    check(own.theme === 'light' && own.scheme === 'light only' && await kept() === 'light', 'whoever wants the day on a dark device keeps it');
+    await page.click('[data-theme-toggle]');
+    check(await themeOf(page) === 'dark' && await kept() === null, 'what the device says anyway is not kept');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await until(page, () => document.documentElement.dataset.theme === 'light');
+    check(await is(page, '[data-theme-toggle]', 'aria-pressed', 'false'), 'so the open page follows the device from day to night and back');
+    await page.evaluate(() => localStorage.setItem('ark-theme', 'story'));
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.reload({ waitUntil: 'load' });
+    check(await themeOf(page) === 'dark', 'the old word for the day is no choice any more');
+    await leave(page);
+
+    // Safari and others darken light pages by themselves: the header and the lines, but not the colours behind them. Here
+    // Chrome does the same. Every page has to look as it does without that.
+    const judge = await visit('/nothing-here/');
+    const differ = (a, b) => judge.evaluate(async (two) => {
+      const [p, q] = await Promise.all(two.map(async (data) => {
+        const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))])), x = new OffscreenCanvas(picture.width, picture.height).getContext('2d');
+        x.drawImage(picture, 0, 0);
+        return x.getImageData(0, 0, picture.width, picture.height).data;
+      }));
+      let n = 0;
+      for (let i = 0; i < p.length; i += 4) if (Math.max(Math.abs(p[i] - q[i]), Math.abs(p[i + 1] - q[i + 1]), Math.abs(p[i + 2] - q[i + 2])) > 12) n++;
+      return n / (p.length / 4);
+    }, [a.toString('base64'), b.toString('base64')]);
+    const jobs = PAGES.filter((path) => path !== '/smart-home/' && path !== '/nothing-here/').flatMap((path) => [[path, 'light'], [path, 'dark']]), touched = [];
+    jobs.push(['/apps/', 'light', 'careless']);
+    let control = 0;
+    await Promise.all([1, 2, 3].map(async () => {
+      for (let job; (job = jobs.shift());) {
+        const [path, chosen, careless] = job, page = await visit(path, { ...PHONE, colorScheme: 'dark', reducedMotion: 'reduce' }), tools = await page.context().newCDPSession(page);
+        await page.evaluate((chosen) => { document.documentElement.dataset.theme = chosen; scrollTo(0, 1e6); }, chosen);
+        if (careless) await page.addStyleTag({ content: ':root { color-scheme: light !important }' }); // as the site was before
+        await page.waitForTimeout(1700); // the header comes back
+        const shot = async (enabled) => { await tools.send('Emulation.setAutoDarkModeOverride', enabled ? { enabled } : {}); await page.waitForTimeout(250); return page.screenshot(); };
+        const share = await differ(await shot(false), await shot(true));
+        if (careless) control = share;
+        else if (share > 0.0005) touched.push(`${path} ${chosen}: ${(share * 100).toFixed(2)} %`);
+        await leave(page);
+      }
+    }));
+    check(control > 0.02, `a browser that darkens by itself would change the page if we let it (${(control * 100).toFixed(1)} % of the picture)`);
+    check(!touched.length, `but it leaves every page alone, by day and by night ${touched.join(' | ')}`);
+
+    // On a phone the words of the story go up through its picture. White letters behind white words could not be read, so they
+    // make way, and come back behind them.
+    const story = await visit('/smart-home/', { ...PHONE, colorScheme: 'dark' });
+    /** How much of the picture shines in the place where the paragraph is, or was: at first a third down the screen. */
+    const shines = async (further) => {
+      await story.evaluate((further) => {
+        const r = document.querySelector('#connected .head .body').getBoundingClientRect();
+        window.spot ??= scrollY + (r.top + r.bottom) / 2 - innerHeight * 0.32;
+        scrollTo(0, window.spot + further);
+      }, further);
+      await story.waitForTimeout(MAC ? 900 : 9000);
+      const hide = await story.addStyleTag({ content: 'main, .bar, .to-top { opacity: 0 !important; transition: none !important }' }), shot = await story.screenshot();
+      await hide.evaluate((el) => el.remove());
+      return judge.evaluate(async (data) => {
+        const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))])), x = new OffscreenCanvas(picture.width, picture.height).getContext('2d');
+        x.drawImage(picture, 0, 0);
+        const d = x.getImageData(picture.width * 0.1, picture.height * 0.26, picture.width * 0.8, picture.height * 0.12).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 330) n++;
+        return n / (d.length / 4);
+      }, shot.toString('base64'));
+    };
+    await story.evaluate(() => document.getElementById('connected').scrollIntoView());
+    await story.waitForTimeout(MAC ? 1500 : 9000); // the picture is there
+    const behind = await shines(0), after = await shines(330);
+    check(behind < 0.004 && after > 0.03, `on a phone the picture of the story makes way for the words that pass, and comes back behind them (${(behind * 100).toFixed(1)} and ${(after * 100).toFixed(1)} % of it shines)`);
+    await leave(story);
+    await leave(judge);
+  },
+
+  /* Safari on an iPhone fills strips behind the clock and under its own bar with one plain colour. This Chrome takes itself
+     for one, so that the page is laid out as there: whatever lies at the edges of the screen has to end in that colour. */
+  async iphone(check) {
+    const iphone = async (path, options = {}) => {
+      const context = await browser.newContext({ ...PHONE, colorScheme: 'light', ...options }), page = await context.newPage();
+      page.setDefaultTimeout(WAIT);
+      page.errors = [];
+      page.on('pageerror', (e) => page.errors.push(e.message));
+      await page.addInitScript(() => {
+        const own = CSS.supports.bind(CSS), name = WebGLRenderingContext.prototype.getUniformLocation, set = WebGLRenderingContext.prototype.uniform1f;
+        CSS.supports = (...a) => a[0] === '-webkit-touch-callout' || own(...a);
+        delete Element.prototype.requestFullscreen; // it has none for websites
+        window.screens = new Set();
+        const named = new WeakMap();
+        WebGLRenderingContext.prototype.getUniformLocation = function (program, what) { const at = name.call(this, program, what); if (at) named.set(at, what); return at; };
+        WebGLRenderingContext.prototype.uniform1f = function (at, v) { if (at && named.get(at) === 'uScreen') window.screens.add(v); return set.call(this, at, v); };
+      });
+      await page.goto(BASE + path, { waitUntil: 'load' });
+      return page;
+    };
+    const judge = await visit('/nothing-here/');
+    /** The mean colour of the first and of the last row of the screen, away from the round button. */
+    const rows = async (page) => {
+      const { width, height } = page.viewportSize();
+      return Promise.all([0, height - 1].map(async (y) => judge.evaluate(async (data) => {
+        const picture = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))])), x = new OffscreenCanvas(picture.width, 1).getContext('2d');
+        x.drawImage(picture, 0, 0);
+        const all = x.getImageData(0, 0, picture.width, 1).data;
+        return [0, 1, 2].map((c) => { let sum = 0; for (let i = c; i < all.length; i += 4) sum += all[i]; return sum / picture.width; });
+      }, (await page.screenshot({ clip: { x: 0, y, width, height: 1 } })).toString('base64'))));
+    };
+    const ground = (page) => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), numbers = (c) => c.match(/[\d.]+/g).slice(0, 3).map((v) => (c.startsWith('color') ? v * 255 : Number(v)));
+    const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 6), bars = (page) => page.$$eval('meta[name="theme-color"]', (all) => all.map((m) => m.content));
+    const shown = (page, selector) => page.$$eval(selector, (all) => all.map((el) => el.checkVisibility({ visibilityProperty: true })).join());
+
+    const page = await iphone('/games/');
+    await page.waitForTimeout(1500);
+    check(await page.evaluate(() => { const flow = document.querySelector('.flow'); return Math.abs(flow.clientHeight - document.body.scrollHeight) < 2 && getComputedStyle(flow).position === 'absolute' && !!document.querySelector('.grain'); }), 'the colours are as long as the page, with their grain over them');
+    check(near((await rows(page))[0], numbers(await ground(page))), 'at the top they melt into the ground');
+    check(await page.evaluate(() => window.screens.size === 1), `and their pattern doesn't tremble (${await page.evaluate(() => [...window.screens].join())})`);
+    await page.evaluate(() => scrollTo(0, 1200));
+    await page.waitForTimeout(700);
+    check(await page.$eval('.bar', (el) => el.matches('.is-hidden') && el.getBoundingClientRect().top > 0), 'the header fades where it is, and never crosses the edge of the screen');
+    await page.waitForTimeout(2500);
+    const own = await bars(page);
+    await page.tap('.phones > summary');
+    await settled(page);
+    await page.hover('.sheet-names li:nth-child(5) a');
+    await page.waitForTimeout(1800);
+    const [menu, colour] = [await rows(page), await page.$eval('.sheet', (el) => el.style.backgroundColor)], open = await bars(page);
+    check(menu.every((row) => near(row, numbers(colour))) && open.join() !== own.join(), `the menu melts into its ground above and below (${colour})`);
+    await page.evaluate(() => { window.panes = 0; new MutationObserver((all) => all.forEach((m) => { window.panes += [...m.addedNodes].filter((n) => n.className === 'pane').length; })).observe(document.body, { childList: true }); });
+    await page.tap('.phones > summary');
+    await until(page, () => !document.querySelector('.phones').open && window.panes === 1 && !document.querySelector('.pane'));
+    await page.waitForTimeout(1500);
+    check(await page.$eval('.sheet', (el) => getComputedStyle(el).display) === 'none' && (await bars(page)).join() === own.join(), 'shut, it is gone entirely, and the bar of the browser has the colour of the page again');
+    await page.$eval('[data-film]', (el) => el.click());
+    await until(page, () => document.querySelector('.film-box').open);
+    check(await ground(page) === 'rgb(0, 0, 0)', 'around a film it is black');
+    await page.click('[data-film-close]');
+    await until(page, () => getComputedStyle(document.documentElement).backgroundColor !== 'rgb(0, 0, 0)');
+    await page.$eval('#play', (el) => el.scrollIntoView({ block: 'end' }));
+    check(await comes(page, () => { document.querySelector('.play-start').click(); return document.documentElement.classList.contains('playing'); }), 'the small game opens');
+    await page.waitForTimeout(400);
+    const sky = await page.$$eval('.play > .edge', (all) => all.map((el) => [el.style.backgroundColor, el.offsetHeight].join('/')));
+    check(/^rgb\(5\d, 11\d, 1[89]\d\)\/12 rgb\(2[12]\d, 1[78]\d, 1[12]\d\)\/12$/.test(sky.join(' ')), `above the small game its sky goes on, below it its sand (${sky.join(' ')})`);
+    await page.click('.play-close');
+    check(await shown(page, '.play > .edge') === 'false,false' && await page.evaluate(() => window.panes === 2), 'and both go when it is shut');
+    await page.evaluate(() => scrollTo(0, 1e6));
+    await page.waitForTimeout(2500);
+    const [last, under] = [(await rows(page))[1], await ground(page)];
+    check(near(last, numbers(under)), `at the end of the page they melt into the ground as well (${last.map(Math.round)} · ${under})`);
+    check(page.errors.length === 0, `no errors ${page.errors.join(' | ')}`);
+    await leave(page);
+
+    // The picture of the smart home stands still behind the page, so there Safari's strips are plain.
+    for (const colorScheme of ['light', 'dark']) {
+      // By day on the largest iPhone, where the end of the page is hardly longer than the screen.
+      const smart = await iphone('/smart-home/', { colorScheme, ...(colorScheme === 'light' && { viewport: { width: 440, height: 860 } }) }), low = ['.edge.low', '#stage'];
+      await until(smart, () => Number(getComputedStyle(document.querySelector('#stage')).opacity) === 1);
+      await smart.waitForTimeout(2500);
+      check(await shown(smart, '.edge') === 'true,true' && (await rows(smart)).every((row) => near(row, [6, 19, 34])), `${colorScheme}: the night over the house melts into the plain night above and below`);
+      const to = (share) => smart.evaluate((share) => scrollTo(0, document.querySelector('.end').getBoundingClientRect().top + scrollY - innerHeight * share), share);
+      await to(0.6);
+      await smart.waitForTimeout(2500);
+      check(await shown(smart, '.edge') === 'true,false' && await shown(smart, low.join()) === 'false,false', `${colorScheme}: where the colours of the end arrive nothing is fixed below`);
+      // Straight from the top to the end: day and night have to go on although the 3D rests.
+      await smart.reload({ waitUntil: 'load' });
+      await until(smart, () => document.querySelector('[data-flow]').width > 300);
+      await smart.waitForTimeout(1500);
+      await smart.evaluate(() => scrollTo(0, 1e6));
+      await until(smart, () => document.documentElement.classList.contains('ended'));
+      await smart.waitForTimeout(2500);
+      const end = await smart.evaluate(() => [Number(getComputedStyle(document.documentElement).getPropertyValue('--night')), document.querySelectorAll('.edge, #stage').length]);
+      check(end[0] === (colorScheme === 'dark' ? 1 : 0) && await shown(smart, '.edge, #stage') === 'false,false,false', `${colorScheme}: at the end only the page is left, by its own light (${end})`);
+      check(near((await rows(smart))[1], numbers(await ground(smart))), `${colorScheme}: and its colours melt into the ground`);
+      await smart.evaluate(() => scrollTo(0, 0));
+      await until(smart, () => !document.documentElement.classList.contains('ended'));
+      check(await shown(smart, '.edge, #stage') === 'true,true,true' && smart.errors.length === 0, `${colorScheme}: back at the top the house is there again ${smart.errors.join(' | ')}`);
+      await leave(smart);
+    }
+    await leave(judge);
   },
 
   /* The three pages of projects, in every language, on a phone. */
@@ -419,10 +750,10 @@ const parts = {
       await page.mouse.move(640, 5);
       await page.$eval(`#${id}`, (el) => el.scrollIntoView({ block: 'center' }));
       await page.waitForTimeout(2500);
-      const ground = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--ground'));
-      const own = await page.$eval(`#${id}`, (el) => { // the mean of its three colours
-        const three = el.dataset.colours.split(',').slice(0, 3);
-        return `rgb(${[1, 3, 5].map((i) => Math.round(three.reduce((sum, hex) => sum + parseInt(hex.slice(i, i + 2), 16), 0) / 3)).join(', ')})`;
+      const ground = () => page.evaluate(() => document.documentElement.style.backgroundColor);
+      const own = await page.$eval(`#${id}`, (el) => { // its first colour with some of its second
+        const [one, two] = el.dataset.colours.split(',');
+        return `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(one.slice(i, i + 2), 16) * 0.6 + parseInt(two.slice(i, i + 2), 16) * 0.4)).join(', ')})`;
       }), here = await ground(), one = await mean(page);
       await page.evaluate(() => scrollTo(0, 0));
       await page.waitForTimeout(2500);
@@ -432,7 +763,7 @@ const parts = {
     }
     // The smart home has them only at its end, on a canvas of their own.
     const smart = await visit('/ar/smart-home/');
-    check(await smart.$$eval('[data-flow]', (all) => all.length === 1 && !!all[0].closest('.end')) && !(await smart.evaluate(() => document.documentElement.style.getPropertyValue('--ground'))), 'the smart home keeps its own sky, with colours only at its end');
+    check(await smart.$$eval('[data-flow]', (all) => all.length === 1 && !!all[0].closest('.end')) && !(await smart.evaluate(() => document.documentElement.style.backgroundColor)), 'the smart home keeps its own sky, with colours only at its end');
     await smart.evaluate(() => scrollTo(0, document.body.scrollHeight));
     await smart.waitForTimeout(1200);
     const end = await mean(smart);
@@ -945,29 +1276,24 @@ const parts = {
     await leave(phone);
   },
 
-  /* The offline copy, only when asked for. */
-  async offline(check) {
-    const page = await visit('/smart-home/');
-    check(!(await page.evaluate(() => navigator.serviceWorker.getRegistration())), 'nothing is kept on the device before the visitor asks');
-    await page.locator('footer').scrollIntoViewIfNeeded();
-    await page.click('[data-offline]');
-    await until(page, () => document.querySelector('[data-offline]').dataset.saved === 'true');
-    await page.context().setOffline(true);
-    await page.reload({ waitUntil: 'load' });
-    await middle(page, 'control');
-    await until(page, () => getComputedStyle(document.querySelector('.spot')).visibility === 'visible');
-    check(true, 'without the internet the saved copy opens, villa included');
-    await page.goto(`${BASE}/`, { waitUntil: 'load' });
-    check(await page.$$eval('.door', (all) => all.length) === 5 && await page.$eval('.door .view img', async (i) => { i.loading = 'eager'; await i.decode(); return i.naturalWidth > 0; }), 'the home page too, with a picture on its first door');
-    for (const path of ['/games/', '/ar/apps/', '/websites/', '/fr/experimental/']) {
-      await page.goto(BASE + path, { waitUntil: 'load' });
-      // The tall pages of the websites are not kept: their sites can't be opened without the internet either.
-      check(await page.isVisible('.piece h2') && (path === '/websites/' || await page.$eval('.piece img', (i) => i.naturalWidth > 0)), `without the internet ${path} opens`);
-    }
-    await page.context().setOffline(false);
-    await page.click('[data-offline]');
-    await until(page, () => document.querySelector('[data-offline]').dataset.saved === 'false');
-    check((await page.evaluate(() => caches.keys())).length === 0, 'a second press removes it all');
+  /* The credits have a page of their own, and what could be saved on a device until 29 December 2026 goes. */
+  async credits(check) {
+    await Promise.all(HOMES.map(async ([path, lang]) => {
+      const page = await visit(`${path}games/`, PHONE), t = copy[lang].credits;
+      check(!(await page.$('.small-print')) && (await page.$$eval('.end a', (all) => all.at(-1).closest('.langs') !== null)), `${path} the page ends with the languages and our name, without small print`);
+      await page.click(`.end a[href="${path}credits/"]`);
+      await page.waitForURL(`${BASE}${path}credits/`);
+      check((await page.$$eval('.credits li', (all) => all.map((li) => li.textContent))).join() === t.items.join() && await fits(page) && page.errors.length === 0, `${path} one word leads to the ${t.items.length} credits ${page.errors.join(' | ')}`);
+      await leave(page);
+    }));
+    const page = await visit('/apps/');
+    check(!(await page.evaluate(() => navigator.serviceWorker.getRegistration())), 'nothing is kept on the device');
+    await page.evaluate(async () => {
+      await (await caches.open('ark-offline')).put('/apps/', new Response('the old page'));
+      await navigator.serviceWorker.register('/sw.js');
+    });
+    const gone = await comes(page, async () => !(await caches.keys()).length && !(await navigator.serviceWorker.getRegistration()));
+    check(gone, 'and a copy from before is emptied');
     await leave(page);
   },
 
@@ -979,6 +1305,13 @@ const parts = {
     await page.click('.menu:not(.phones) summary');
     check(await page.isVisible('.menu:not(.phones) .menu-list a'), 'without JavaScript the globe still opens its list');
     await leave(page);
+    const phone = await visit('/fr/games/', { ...PHONE, ...nojs, colorScheme: 'dark' });
+    await phone.tap('.phones > summary');
+    await phone.waitForTimeout(1200);
+    check((await phone.$$eval('.sheet-names a', (all) => all.filter((a) => a.checkVisibility()).length)) === 5 && !(await phone.isVisible('.choose')) && await phone.evaluate(() => getComputedStyle(document.querySelector('.sheet')).color === getComputedStyle(document.documentElement).color && getComputedStyle(document.documentElement).colorScheme === 'dark'), 'the menu of a phone fills the screen too, as dark as the device');
+    await phone.tap('.sheet-names li:first-child a');
+    await phone.waitForURL('**/fr/smart-home/');
+    await leave(phone);
     const home = await visit('/ar/', nojs);
     check(await home.isVisible('h1 .whole') && (await home.$$eval('.door h3, .founders li, .lit span, .steps-words, .end h2', (all) => all.filter((el) => el.checkVisibility() && getComputedStyle(el).opacity === '1').length)) === TABS.length + founders.length + copy.ar.home.goals.text.split(' ').length + 4, 'without JavaScript the home page still says it all');
     await leave(home);
@@ -998,11 +1331,6 @@ const parts = {
     await until(old, () => /measured/.test(document.querySelector('[data-status]').textContent));
     check(true, 'and its buttons still work');
     await flat.close();
-
-    for (const lang of ['en', 'fr', 'ar']) {
-      const edition = await (await fetch(`${BASE}/edition/${lang}/`)).text();
-      check(edition.length > 10_000 && !/<script|<link[^>]+stylesheet|src=/i.test(edition), `the one-file edition (${lang}) has no scripts and no outside files`);
-    }
   },
 };
 

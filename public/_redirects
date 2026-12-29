@@ -5,3 +5,10 @@
 /fr/projects/ /fr/games/ 301
 /ar/projects /ar/games/ 301
 /ar/projects/ /ar/games/ 301
+# The one-file edition, until 29 December 2026.
+/edition/en / 301
+/edition/en/ / 301
+/edition/fr /fr/ 301
+/edition/fr/ /fr/ 301
+/edition/ar /ar/ 301
+/edition/ar/ /ar/ 301

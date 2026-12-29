@@ -52,6 +52,16 @@ test('nothing is left of the chapter Cinema and its covers', () => {
   assert.ok(!existsSync('public/media') && !existsSync('src/scripts/gl/cinema.ts'));
 });
 
+test('the credits name everyone whose licence asks for it, in every language', () => {
+  const makers = ['DGG', 'Cesium', 'Khronos', 'Reom', 'ComplexAce', 'Hope', 'Jakub W', 'ESO/S. Brunier', 'OpenStreetMap', 'Blender Foundation', 'ICT-FaceKit', 'Olaf Frohn', 'ESA/Gaia/DPAC', 'mocap.cs.cmu.edu', 'King Fahd|Roi Fahd|الملك فهد'];
+  for (const [lang, c] of Object.entries(copy)) for (const maker of makers) assert.match(c.credits.items.join('\n'), new RegExp(maker), `${lang}: ${maker}`);
+});
+
+test('nothing is left of the small print', () => {
+  for (const c of Object.values(copy)) assert.ok(!('footer' in c));
+  assert.ok(!existsSync('src/pages/edition'));
+});
+
 test('every page ends with a question of its own', () => {
   for (const [lang, c] of Object.entries(copy)) {
     const all = Object.values(c.contact.ask);

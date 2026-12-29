@@ -1,0 +1,18 @@
+---
+// The two ways to answer us, in the closing scene of every page with the number and the address written out, and in the
+// menu of a phone. The first sentence on WhatsApp is already written, and it fits the page.
+import { copy, type Lang, type Tab } from '../i18n';
+import { contact } from '../site';
+
+interface Props { lang: Lang; page: Tab | 'home'; written?: boolean; class?: string }
+const { lang, page, written, class: className } = Astro.props;
+const t = copy[lang].contact, number = contact.whatsapp.replace(/\D/g, '');
+---
+{/* Cloudflare rewrites every email address it finds, for a script of its own to undo. The two comments are its way to leave
+    a part alone. */}
+<!--email_off-->
+<div class:list={['reach', className]}>
+  {number && <p><a class="btn primary" href={`https://wa.me/${number}?text=${encodeURIComponent(t.hello[page])}`} rel="noreferrer noopener" data-glass="blue">{t.whatsapp}</a>{written && <bdi dir="ltr">{contact.whatsapp}</bdi>}</p>}
+  {contact.email && <p><a class="btn" href={`mailto:${contact.email}`} data-glass>{t.email}</a>{written && <bdi>{contact.email}</bdi>}</p>}
+</div>
+<!--/email_off-->

@@ -16,6 +16,7 @@ const define = { 'import.meta.env.DEV': 'false' }; // Astro fills this in by its
 const bundle = await rolldown({ input: 'src/scripts/main.ts', platform: 'browser', logLevel: 'warn', transform: { define } });
 const { output } = await bundle.generate({ format: 'iife', codeSplitting: false, minify: true });
 const js = output[0].code.replace(/<\/script/gi, '<\\/script');
+const theme = readFileSync('src/scripts/theme.js', 'utf8'); // day or night, before anything is drawn
 
 // 2. 3D models, base64, handed to the scenes through a global.
 const models = Object.fromEntries(readdirSync('public/models').map((f) => [f.replace(/\.glb$/, ''), readFileSync(`public/models/${f}`).toString('base64')]));
@@ -33,10 +34,8 @@ for (const [lang, file] of Object.entries(paths).map(([lang, path]) => [lang, `d
   html = html
     .replace(/<script(?: type="module"[^>]*)?>[^]*?<\/script>/g, '') // the page's own scripts; its data (type="application/json") stays
     .replace(/<link rel="(icon|apple-touch-icon|canonical|alternate)"[^>]*>/g, '')
-    // A downloaded copy of the edition makes no sense where the page is a preview.
-    .replace(/<a class="link" href="\/edition\/[^"]*"[^>]*>[^<]*<\/a>/g, '')
-    // Nor do links to the project pages, which are not in the file. Around more than a name, only the words stay.
-    .replace(/<a [^>]*href="[^"]*\/(games|websites|apps)\/"[^>]*>[^<]*<\/a>/g, '')
+    // Links to the other pages make no sense, which are not in the file. Around more than a name, only the words stay.
+    .replace(/<a [^>]*href="[^"]*\/(games|websites|apps|experimental|credits)\/"[^>]*>[^<]*<\/a>/g, '')
     .replace(/<a [^>]*href="[^"]*\/apps\/#[^"]*"[^>]*>([^<]*)<span[^>]*><\/span><\/a>/g, '$1')
     .replace(/<meta (charset|name="viewport")[^>]*>/g, '')
     .replace(/<!DOCTYPE html>|<\/?html[^>]*>|<\/?head>|<\/?body>/gi, '');
@@ -48,7 +47,7 @@ for (const [lang, file] of Object.entries(paths).map(([lang, path]) => [lang, `d
   const setRoot = Object.entries(attrs).map(([k, v]) => `r.setAttribute(${JSON.stringify(k)},${JSON.stringify(v)});`).join('');
   html =
     '<meta charset="utf-8">' + // for a copy opened from the disk; a host that adds its own does not mind a second one
-    `<script>(function(r){${setRoot}})(document.documentElement);window.__arkModels=${JSON.stringify(models)};</script>` +
+    `<script>(function(r){${setRoot}})(document.documentElement);window.__arkModels=${JSON.stringify(models)};${theme}</script>` +
     // The host's frame sets a small system font on body; the site's type lives on :root.
     `<style>body{font:inherit;color:inherit;background:var(--bg)}</style>` +
     html +

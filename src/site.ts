@@ -34,6 +34,3 @@ export const quiet = ['untitled'];
 
 // The founders, on the home page. In Latin letters on the Arabic page too.
 export const founders = ['Hafed Bah', 'Mohamed Ebnou', 'Mohamed Moutali', 'Mohamed Miske'];
-
-// The footer's quiet easter egg: the centre of the Richat rings, Adrar.
-export const coordinates = '21.12° N · 11.40° W';

@@ -2,6 +2,8 @@
 // screen. And the films of the games, with sound. On the home page: the pictures behind its doors. On the page of the
 // experiments: the hands.
 
+import { tint } from './tint';
+
 const $ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode) => scope.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode) => [...scope.querySelectorAll<T>(sel)];
 
@@ -216,6 +218,7 @@ function films(links: HTMLAnchorElement[], box: HTMLDialogElement) {
     const { signal } = (stop = new AbortController());
     box.setAttribute('aria-label', link.textContent!.trim());
     box.showModal();
+    tint('#000');
     others();
     const here = ready.get(link.href);
     if (here) video.src = here;

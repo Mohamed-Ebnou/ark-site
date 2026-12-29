@@ -8,6 +8,7 @@
  */
 import { begin, tick, steer, runs, dangers, wind, LAND, WATER, STORM, CAMEL, FLAGS, MAN, BOX, GATE, HOME, LENGTH, TALL, type Game, type Sound } from './game-core';
 import { inside, OUTLINE, WINDOW, WIDTH, HEIGHT, type Point } from '../mark';
+import { refresh, tint } from './tint';
 
 type Ctx = CanvasRenderingContext2D;
 type RGB = readonly [number, number, number];
@@ -334,6 +335,8 @@ export function start(section: HTMLElement) {
   const mirrored = root.dir === 'rtl', { words = '[]', stars: tally = '', best: recordWord = '' } = section.dataset;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const audio = speaker(), camel = camels(), home = places(begin().stars.length);
+  /** An iPhone leaves a strip of plain colour above and below the game (site.css, .edge). */
+  const edges = root.classList.contains('under') ? ['edge', 'edge low'].map((name) => { const el = document.createElement('i'); el.className = name; section.append(el); return el; }) : [];
 
   let g: Game = begin(), land: ReturnType<typeof country> | undefined;
   /** W × H dots are seen. The world's own 160 begin at `sky`: a phone held upright sees more sky, and more sand below. */
@@ -458,6 +461,7 @@ export function start(section: HTMLElement) {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     audio.rest();
     fresh();
+    refresh();
     section.scrollIntoView({ block: 'end', behavior: 'instant' });
     go.focus({ preventScroll: true });
   };
@@ -680,6 +684,12 @@ export function start(section: HTMLElement) {
         ctx.fillStyle = css([255, 226, 176], blow * (0.16 + far * 0.4));
         ctx.fillRect(Math.round(x), Math.round(y), 6 + Math.round(far * 18), 1);
       }
+    }
+    // Beyond the picture the sky goes on above and the sand below, each in one colour that turns to evening along with them.
+    if (playing) {
+      const beyond = [hour('top', p), blend([226, 183, 126], hour('veil', p), 0.16 + 0.52 * dark)].map((c) => css(blend(c, [226, 178, 118], 0.3 * blow)));
+      edges.forEach((el, i) => { if (el.dataset.is !== beyond[i]) el.style.backgroundColor = el.dataset.is = beyond[i]; });
+      tint(beyond[0]);
     }
 
     // The end: every star he found flies to its place in our logo, which is never mirrored.

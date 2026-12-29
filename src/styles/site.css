@@ -4,11 +4,12 @@
    can't draw the 3D (data-plain).
 
    Day and night: --night runs from 0 (day) to 1 (night). The stage moves it with the
-   story (the house chapters happen at night); the theme button pins it
-   to 1. Every colour below is a blend of its day and night value. */
+   story (the house chapters happen at night); on a device set to dark, or after a press
+   on the moon, it stays at 1 (scripts/theme.js). Every colour below is a blend of its day
+   and night value. */
 
 :root {
-  --night: 0;
+  --night: 0; --by-day: block; --by-night: none; --ground: var(--day-0); --ink: #0e2439;
   /* Fallback for browsers without color-mix: the night palette, as before. */
   --bg: #000; --surface: #0d0d0e;
   --line: rgb(245 245 247 / 0.1); --line-strong: rgb(245 245 247 / 0.2);
@@ -36,9 +37,18 @@
   scroll-behavior: smooth;
   scrollbar-color: var(--muted) var(--bg);
 }
-:root[data-theme='dark'] { --night: 1; color-scheme: dark; }
+/* Safari, on a phone set to dark, recolours by itself what doesn't say that it has thought of the dark: the header and the
+   lines, but not the colours that flow behind them. `only` tells it that this is meant to be light. */
+@supports (color-scheme: light only) { :root { color-scheme: light only; } }
+:root[data-theme='dark'] { --night: 1; --by-day: none; --by-night: block; --ground: var(--dark-0); --ink: #f5f5f7; color-scheme: dark; }
+/* The same where scripts/theme.js can't run. */
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) { --night: 1; --by-day: none; --by-night: block; --ground: var(--dark-0); --ink: #f5f5f7; color-scheme: dark; } }
+/* The menu of a phone is day or night as the visitor has it, also where the story has its own (the smart home). */
+.sheet { --night: 0; }
+:root[data-theme='dark'] .sheet { --night: 1; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .sheet { --night: 1; } }
 @supports (color: color-mix(in srgb, red, blue)) {
-  :root {
+  :root, .sheet {
     /* Ink flips quickly around dusk, so text never sits grey on grey. */
     --flip: clamp(0, (var(--night) - 0.34) * 6.25, 1);
     --n: calc(var(--night) * 100%);
@@ -129,18 +139,23 @@ main, .bar, .end { position: relative; z-index: 1; }
 .icon svg, .to-top svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Header: the mark, the tabs, and at the end the language, day or night, and the way to talk to us. Where the tabs don't
-   fit (in French they need the most room) they move into a menu of their own. Both lists are plain <details>, so they open without the script too. */
+   fit (in French they need the most room) all of that moves into a menu that fills the screen (PhoneMenu.astro). Both are
+   plain <details>, so they open without the script too. */
 .bar {
   position: fixed; inset-inline: 0; inset-block-start: 0; z-index: 10;
   height: 56px; padding-inline: var(--pad);
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
-  background: var(--veil); border-block-end: 1px solid var(--line);
-  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  border-block-end: 1px solid var(--line);
   transition: transform var(--mid) var(--ease), opacity var(--fast) var(--ease);
 }
+/* The glass is a layer of its own: on the header itself the blur would hold the menu inside it, instead of on the screen. */
+.bar::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--veil); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 .bar.is-hidden:not(:has(:focus-visible, [open])) { opacity: 0; pointer-events: none; transform: translateY(calc(-100% - 28px)); }
+/* On an iPhone it fades where it is. Coming back over the edge of the screen, it would make Safari lay a flat strip behind the
+   clock, and leave it there. */
+:root.under .bar.is-hidden:not(:has(:focus-visible, [open])) { transform: scale(0.94); }
 @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
-.brand { justify-self: start; display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 500; font-size: 18px; letter-spacing: -0.01em; }
+.brand { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; gap: 10px; text-decoration: none; font-weight: 500; font-size: 18px; letter-spacing: -0.01em; }
 .tabs { display: flex; gap: 2px; }
 .tabs a {
   display: inline-flex; align-items: center; height: 34px; padding-inline: 13px; border-radius: 17px;
@@ -153,13 +168,15 @@ main, .bar, .end { position: relative; z-index: 1; }
 .bar-end > .btn { margin-inline-start: 8px; }
 .icon {
   width: 38px; height: 38px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 19px;
-  background: none; color: var(--text-2); cursor: pointer; transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+  background: none; color: var(--text-2); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease);
 }
-.icon:hover, [open] > .icon { color: var(--text); background: var(--wash); }
+[open] > .icon { color: var(--text); background: var(--wash); }
+@media (hover: hover) { .icon:hover { color: var(--text); background: var(--wash); } } /* on a touch screen it would stay after the tap */
 .icon svg { width: 21px; height: 21px; }
-/* The moon turns the night on for the whole site; the sun gives the story its own day and night back. */
-.sun, :root[data-theme='dark'] .moon { display: none; }
-:root[data-theme='dark'] .sun { display: block; }
+/* The moon turns the night on for the whole site; the sun gives the day back, and the story its own day and night.
+   Overcode's logo also has a version for each. */
+.moon, .partners .day { display: var(--by-day); }
+.sun, .partners .night { display: var(--by-night); }
 @media (scripting: none) { [data-theme-toggle] { display: none; } }
 .menu { position: relative; }
 .menu summary { list-style: none; }
@@ -169,24 +186,72 @@ main, .bar, .end { position: relative; z-index: 1; }
   margin: 0; padding: 6px; list-style: none; border-radius: 20px;
   background: var(--panel); border: 1px solid var(--line-strong); box-shadow: 0 24px 60px rgb(3 22 44 / 0.24);
 }
-.menu-list a:not(.btn) { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 44px; padding-inline: 14px; border-radius: 14px; text-decoration: none; font-size: 16px; }
-.menu-list a:not(.btn):hover { background: var(--wash); }
+.menu-list a { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 44px; padding-inline: 14px; border-radius: 14px; text-decoration: none; font-size: 16px; }
+.menu-list a:hover { background: var(--wash); }
 .menu-list a[aria-current] { font-weight: 500; }
 .menu-list a[aria-current]::after { content: ''; flex: none; width: 7px; height: 12px; margin-inline-end: 4px; border: solid var(--blue); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
-.menu-list .btn { display: flex; margin-block-start: 6px; }
 @media (prefers-reduced-motion: no-preference) { [open] > .menu-list { animation: menu-in var(--mid) var(--ease); } }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }
 .phones { display: none; }
 @media (max-width: 1000px) {
-  .tabs, .bar-end > .btn { display: none; }
+  .tabs, .bar-end > :not(.phones) { display: none; }
   .bar { grid-template-columns: 1fr auto; }
   .icon { width: 44px; height: 44px; border-radius: 22px; }
   .bar-end { gap: 0; margin-inline-end: -8px; }
   .phones { display: block; position: static; }
-  .phones .menu-list { inset-inline: 0; inset-block-start: calc(100% + 10px); border-radius: 26px; padding: 8px; }
-  .phones a:not(.btn) { height: 52px; font-size: 19px; }
-  .phones .btn { height: 50px; font-size: 17px; }
 }
+
+/* The menu of a phone. The colours spread out from its button until they fill the screen, over the header's glass too: only
+   the logo and the button float on them, and take their ink as the colours reach them. Then the names rise, one after the
+   other. It shuts the same way back (main.ts). */
+.brand { transition: color 100ms linear 220ms; }
+.phones > summary { transition: color 80ms linear 280ms; }
+.bar.open { transition: none; }
+.bar.open .brand { color: var(--ink); transition-delay: 150ms; }
+.bar.open .phones > summary { color: var(--ink); transition: none; }
+.phones summary path { transform-box: fill-box; transform-origin: center; transition: transform var(--mid) var(--ease); }
+.phones[open] > summary { background: none; }
+.phones[open]:not(.shutting) summary path:first-child { transform: translateY(3.5px) rotate(45deg); }
+.phones[open]:not(.shutting) summary path:last-child { transform: translateY(-3.5px) rotate(-45deg); }
+:root:has(.phones[open]) { overflow: hidden; scrollbar-gutter: stable; }
+.sheet { --from: calc(100% - 44px) 36px; --side: 31px; --text-2: var(--text); --muted: var(--text); color: var(--text); position: fixed; inset: 0; z-index: -1; overflow: hidden; background-color: var(--ground); }
+.phones:not([open]) > .sheet { display: none; } /* only hidden, Safari would go on taking its colour for the strips */
+:root[dir='rtl'] .sheet { --from: 44px 36px; }
+.sheet canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.sheet-in {
+  height: 100%; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-rows: 1fr auto; gap: 24px;
+  padding: 80px max(var(--side), env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left)); /* in line with the logo */
+}
+.sheet ul { list-style: none; margin: 0; padding: 0; }
+.sheet nav:first-child { align-self: center; }
+/* As large as the longest name and the height of the screen let them be: 238px is what everything else takes. */
+.sheet-names { font-size: min((100vw - 2 * var(--side)) / var(--long), (100svh - 238px) / 6, 92px); font-weight: 700; letter-spacing: -0.045em; line-height: 1.2; }
+.sheet-names a { display: inline-flex; align-items: center; min-height: 42px; gap: 0.24em; text-decoration: none; white-space: nowrap; }
+.sheet-names a[aria-current]::after { content: ''; flex: none; width: 0.2em; height: 0.2em; margin-block-start: 0.16em; border-radius: 50%; background: currentColor; }
+.sheet-more { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: clamp(14.5px, 4.1vw, 17px); }
+.sheet-more :is(ul, .choose) { display: flex; gap: clamp(11px, 3.8vw, 20px); }
+.sheet-more :is(ul a, .choose button) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font-size: 1em; font-weight: 500; text-decoration: none; cursor: pointer; }
+.sheet-more :is(ul a[aria-current], .choose [aria-pressed='true']) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.sheet .reach { flex-basis: 100%; gap: 10px; margin-block-start: 10px; }
+.sheet .reach p { flex: 1 1 0; justify-items: stretch; }
+.sheet .reach .btn { padding-inline: 8px; font-size: 17px; }
+.sheet :focus-visible { outline-color: var(--text); }
+@media (scripting: none) { .choose { display: none !important; } }
+/* A phone held sideways: the names on one side, the rest on the other. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .sheet-in { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 320px); align-items: center; padding-block: 60px 16px; }
+  .sheet-names { font-size: min((100vw - 2 * var(--side) - 350px) / var(--long), (100svh - 76px) / 6); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [open] > .sheet { animation: spread 620ms cubic-bezier(0.4, 0, 0.16, 1); }
+  .shutting > .sheet { animation: gather 380ms cubic-bezier(0.6, 0, 0.7, 0.4) forwards; }
+  [open]:not(.shutting) .sheet-names li { animation: rise 640ms var(--ease) calc(160ms + var(--i) * 50ms) backwards; }
+  [open]:not(.shutting) .sheet-more { animation: appear 520ms linear 420ms backwards; }
+}
+@keyframes spread { from { clip-path: circle(0 at var(--from)); } to { clip-path: circle(128vmax at var(--from)); } }
+@keyframes gather { from { clip-path: circle(110vmax at var(--from)); } to { clip-path: circle(0 at var(--from)); } }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+@keyframes appear { from { opacity: 0; } }
 
 /* Back to the top: there from the third screen on (main.ts), in the corner where a thumb is. */
 .to-top {
@@ -363,18 +428,28 @@ main, .bar, .end { position: relative; z-index: 1; }
 .of-apps .stores { position: relative; z-index: 2; gap: 0 20px; }
 .stores a { display: grid; place-items: center; height: 44px; color: var(--text); font-weight: 500; text-decoration-thickness: 1px; text-underline-offset: 5px; }
 .stores a:hover { text-decoration-thickness: 2px; }
-/* The colours behind the pages (flow.ts), and the still ones that stand in for them. On them only full ink reads. */
-.flow-still { background: radial-gradient(90% 80% at 12% 8%, #ff7f7a, transparent 70%), radial-gradient(80% 90% at 92% 30%, #ffe9c9, transparent 70%), radial-gradient(110% 90% at 60% 100%, #ffc04a, transparent 72%), #ff9d5c; }
-:root[data-theme='dark'] .flow-still { background: radial-gradient(90% 80% at 12% 8%, #7a1f3a, transparent 70%), radial-gradient(80% 90% at 92% 30%, #180a06, transparent 70%), #6d2a10; }
-:root:has(.flow) { background: var(--ground, #5cb8ff); transition: background-color 900ms linear; }
-:root[data-theme='dark']:has(.flow) { background: var(--ground, #0a3a86); }
+/* The colours behind the pages (flow.ts), and the same ones standing still until they flow, or where they can't. Each page
+   brings its own (pieces.ts, `asStyle`). On them only full ink reads. Behind the phones on the home page it is always warm. */
+.flow-still { --one: color-mix(in srgb, var(--day-1), var(--dark-1) var(--n)); --two: color-mix(in srgb, var(--day-2), var(--dark-2) var(--n)); --three: color-mix(in srgb, var(--day-3), var(--dark-3) var(--n)); --four: transparent; }
+.warm { --one: color-mix(in srgb, #ff9d5c, #6d2a10 var(--n)); --two: color-mix(in srgb, #ffe9c9, #180a06 var(--n)); --three: color-mix(in srgb, #ff7f7a, #7a1f3a var(--n)); --four: color-mix(in srgb, #ffc04a, transparent var(--n)); }
+.flow-still, .warm { background: radial-gradient(90% 80% at 12% 8%, var(--three), transparent 70%), radial-gradient(80% 90% at 92% 30%, var(--two), transparent 70%), radial-gradient(110% 90% at 60% 100%, var(--four), transparent 72%), var(--one); }
+/* The ground under them. Safari shows it behind the clock and under its own bar, and takes it from what is fixed to the
+   edges of the screen: so the canvas has it too, though nobody sees it there. The page itself says that it has them (the
+   class `flows`): seen only once the canvas is there, the ground would first be white and then fade. */
+:root.flows, .flow { background-color: var(--ground); }
 .flow { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100lvh; pointer-events: none; }
-:root:has(.flow), .end { --text-2: var(--text); --muted: var(--text); }
-:root:has(.flow) :is(main, .end) :focus-visible { outline-color: var(--text); }
-:root:has(.flow) .piece:has(a[target]) .piece-label { color: var(--text); }
-:root:has(.flow) :is(.go, .kn) { color: inherit; }
-:root:has(.flow) .piece-note svg { fill: currentColor; }
-:root:has(.flow) .key::after { background: var(--text); }
+/* Safari on an iPhone cuts off what is fixed to the screen at its own bars, and fills the strips there with that one flat
+   colour. What belongs to the page runs on under them. So there the colours lie on the page itself, all the way down, and
+   their grain lies over them (theme.js, flow.ts). */
+:root.under.flows body { position: relative; min-height: 100lvh; }
+:root.under .flow { position: absolute; height: 100%; }
+.grain { position: absolute; inset: 0; z-index: 0; pointer-events: none; background-size: 128px; opacity: calc(1 - var(--night) * 0.23); }
+:root.flows, .end { --text-2: var(--text); --muted: var(--text); }
+:root.flows :is(main, .end) :focus-visible { outline-color: var(--text); }
+:root.flows .piece:has(a[target]) .piece-label { color: var(--text); }
+:root.flows :is(.go, .kn) { color: inherit; }
+:root.flows .piece-note svg { fill: currentColor; }
+:root.flows .key::after { background: var(--text); }
 .with a { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-size: 15px; text-decoration: none; }
 .with a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
 .with img { width: auto; height: 17px; }
@@ -448,7 +523,7 @@ main, .bar, .end { position: relative; z-index: 1; }
 .film-box video:not([src]) { visibility: hidden; }
 .film-box p { position: absolute; inset-inline: 24px; inset-block-start: 38%; text-align: center; font-size: 14px; pointer-events: none; }
 .film-box .btn { justify-self: end; margin: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left)); background: rgb(28 28 30 / 0.8); border-color: rgb(245 245 247 / 0.2); color: #f5f5f7; }
-:root:has(.film-box[open]) { overflow: hidden; }
+:root:has(.film-box[open]) { overflow: hidden; background-color: #000 !important; } /* also in Safari's strips, above and below the film */
 
 /* The home page. A door for every tab: a large picture each, on the page itself, that moves while it is seen (projects.ts).
    They stand two and two; one that is left over has a row to itself. */
@@ -529,8 +604,6 @@ main, .bar, .end { position: relative; z-index: 1; }
 :lang(ar) .partners { justify-content: flex-end; }
 .partners a { display: block; border-radius: 8px; }
 .partners img { width: auto; height: 37px; }
-.partners .night, :root[data-theme='dark'] .partners .day { display: none; }
-:root[data-theme='dark'] .partners .night { display: block; }
 .ark-logo { display: flex; align-items: center; gap: 13px; height: 37px; font-size: 34px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; }
 @media (min-width: 900px) { .who { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -563,14 +636,23 @@ main, .bar, .end { position: relative; z-index: 1; }
 .ways a { display: inline-flex; align-items: center; min-height: 44px; font-size: clamp(20px, 1.9vw, 26px); font-weight: 500; letter-spacing: -0.02em; text-decoration: none; }
 .ways a:is(:hover, [aria-current]) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .ways .small-title { font-size: 15px; }
-.small-print { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 26px; margin-block-start: 64px; font-size: 14px; }
-.credits summary { cursor: pointer; }
-.small-print .credits[open] { flex-basis: 100%; }
-.credits ul { margin: 12px 0 0; padding-inline-start: 18px; font-size: 13px; display: grid; gap: 4px; }
-.saved:empty { display: none; }
-.link { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }
-.link:hover { text-decoration-thickness: 2px; }
+/* The page of the credits. */
+.credits { list-style: none; margin: 56px 0 0; padding: 0; display: grid; gap: 18px; max-width: 46rem; overflow-wrap: anywhere; }
 .giant { pointer-events: none; display: flex; align-items: flex-end; justify-content: center; gap: 0.2em; margin-block-start: clamp(40px, 7vh, 80px); font-size: 17.6vw; font-weight: 700; line-height: 0.71; letter-spacing: -0.065em; white-space: nowrap; user-select: none; -webkit-user-select: none; }
+:root.under .end { padding-block-end: 22px; } /* above Safari's bar, not cut off by it */
+/* The colours of the smart home's end fill the screen now (flow.ts): nobody sees the 3D behind them. */
+:root.ended:not([data-plain]) :is(#stage, .markers) { display: none; }
+/* Safari on an iPhone fills the strips at the edges of the screen with the colour of what is fixed there. For a picture it
+   guesses, and keeps its guess: a grey one, when it looks just as night turns into day. So the smart home has an edge of the
+   page's plain colour, above and below, into which its picture melts (glyphs.ts). Where the colours of the end arrive
+   there is none, and nothing fixed under it: there the page runs on under Safari's bars, as everywhere else. */
+.edge { display: none; position: fixed; inset-inline: 0; inset-block: 0 auto; z-index: 3; height: 12px; background-color: var(--bg); } /* below 11px Safari takes no notice */
+.edge.low { inset-block: auto 0; }
+:root.under:not([data-plain], .ended) body > .edge, .playing .play > .edge { display: block; }
+.pane { position: fixed; inset: 0; z-index: 99; background-color: rgb(255 255 255 / 0.01); } /* tint.ts, refresh */
+:root.under .end-flow { -webkit-mask-image: linear-gradient(transparent, #000 130px); mask-image: linear-gradient(transparent, #000 130px); }
+:root.under.ending body { background-color: var(--bg); } /* over the ground, which is that of the colours by now */
+:root.under.ending:not([data-plain]) :is(#stage, .edge.low) { visibility: hidden; opacity: 0; transition: opacity var(--mid) var(--ease), visibility var(--mid); }
 .giant svg { flex: none; width: auto; height: 0.7em; }
 .giant span { display: block; }
 /* On the smart home the colours rise out of its own night or day. */
@@ -679,9 +761,9 @@ main, .bar, .end { position: relative; z-index: 1; }
      Drawing glass on the 3D canvas instead made it trail behind the page while scrolling. */
   :root:not([data-plain]) .bar {
     inset-inline: 12px; inset-block-start: 10px; height: 52px; border-radius: 26px; padding-inline: 18px;
-    background: var(--card); border: 1px solid var(--line-strong);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 12px 40px rgb(17 92 142 / 0.1);
+    border: 1px solid var(--line-strong); box-shadow: 0 12px 40px rgb(17 92 142 / 0.1);
   }
+  :root:not([data-plain]) .bar::before { background: var(--card); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35); }
   :root:not([data-plain]) [data-glass]:not(.bar) {
     background: var(--card); border: 1px solid var(--line-strong);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 24px rgb(17 92 142 / 0.08);
@@ -786,9 +868,9 @@ main, .bar, .end { position: relative; z-index: 1; }
   /* The night's blue squares drift behind the plain chapters too. When the night is pinned, a soft patch of plain night
      keeps them off the small print; by day they are too pale to matter. */
   :root[data-theme='dark']:not([data-plain]) :is(.plain .head, .offers li) { position: relative; }
-  :root[data-theme='dark']:not([data-plain], :has(.flow)) :is(.plain .head, .offers li)::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #010b1c; box-shadow: 0 0 20px 14px #010b1c; }
+  :root[data-theme='dark']:not([data-plain], .flows) :is(.plain .head, .offers li)::before { content: ''; position: absolute; z-index: -1; inset: 0; background: #010b1c; box-shadow: 0 0 20px 14px #010b1c; }
   /* A phone held sideways has no height to spare: there the header stays at the top of the page. */
-  @media (max-height: 480px) { :root:not([data-plain]) .bar { position: absolute; } }
+  @media (max-height: 480px) { :root:not([data-plain]) .bar:not(:has(.phones[open])) { position: absolute; } } /* with the menu open its X has to stay */
 
   @media (max-width: 899px) {
     /* Phones: the scene sits above, the text sits low on the screen. */
@@ -798,6 +880,7 @@ main, .bar, .end { position: relative; z-index: 1; }
     :root:not([data-plain]) .pinned { position: sticky; top: auto; bottom: 16px; margin-block: auto 16px; }
     /* The words pass right over the lit rooms here: full ink and a darker halo keep them readable. */
     :root:not([data-plain]) #control .pinned :is(p, .kn) { color: var(--text); text-shadow: 0 0 3px rgb(0 0 0 / 0.8), 0 0 10px rgb(0 0 0 / 0.8), 0 0 26px rgb(0 0 0 / 0.8); }
+    :root:not([data-plain]) #offline .kicker, :root:not([data-plain]) #offline .kn { color: var(--text); }
     :root:not([data-plain]) #control h2 { filter: drop-shadow(0 0 10px rgb(0 0 0 / 0.65)); }
     :root:not([data-plain]) .rail { display: none; }
     /* The setup's place stands in the top half; its words start below it. The hero's small line moves out of the letters. */

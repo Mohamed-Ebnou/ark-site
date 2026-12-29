@@ -1,0 +1,6 @@
+---
+// Settles day or night before the page is drawn: see src/scripts/theme.js. Written into the page like LangScript.astro,
+// because a file would come too late.
+import code from '../scripts/theme.js?raw';
+---
+<script is:inline set:html={code.replace(/^\/\/.*\n/gm, '').trim()}></script>

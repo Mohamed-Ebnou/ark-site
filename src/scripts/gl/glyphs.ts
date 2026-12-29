@@ -164,6 +164,8 @@ export function baseMaterial(set: GlyphSet) {
       uTime: { value: 0 },
       uScrim: { value: new THREE.Vector2(1, 0) },
       uWords: { value: 0.56 },
+      uPass: { value: new THREE.Vector4(2, 2, 2, 2) },
+      uEdge: { value: 0.01 },
       uScroll: { value: 0 },
       uNight: { value: 0 },
       uSky: { value: 1 },
@@ -179,6 +181,8 @@ export function baseMaterial(set: GlyphSet) {
       uniform vec2 uCells, uRes, uGrid;
       uniform vec2 uScrim;    // text side: (1,0) left, (-1,0) right, (0,1) bottom
       uniform float uWords;   // on phones: how far up the screen the words reach
+      uniform vec4 uPass;     // on phones: from where to where words are passing now, one block above the other
+      uniform float uEdge;    // how far from the top and the bottom the picture melts into the page's plain colour
       uniform float uCount, uGlyphMix, uPx, uFade, uFall, uTime, uScroll, uNight;
       varying vec2 vUv;
       ${COMMON}
@@ -254,13 +258,17 @@ export function baseMaterial(set: GlyphSet) {
         return vec4(col, body * twinkle * smoothstep(0.4, 0.7, side));
       }
 
+      float under(vec2 words) { return smoothstep(words.x - 0.08, words.x, vUv.y) * (1.0 - smoothstep(words.y, words.y + 0.08, vUv.y)); }
+
       void main() {
         vec2 p = vUv * uRes;
         float nf = smoothstep(0.34, 0.5, uNight); // ink flips to light a little before the paper is dark
         // 0 on the side where the words are, 1 on the scene's side.
         float side = uScrim.y > 0.5 ? vUv.y : (uScrim.x > 0.0 ? vUv.x : 1.0 - vUv.x);
-        // On phones the words sit low on the screen: letters stay clear of that half.
-        float open = uScrim.y > 0.5 ? smoothstep(uWords - 0.1, uWords + 0.1, side) : smoothstep(0.0, 0.56, side);
+        // On phones the words sit low on the screen: letters stay clear of that half. They make way as well while words
+        // go up through the picture: white letters behind white words, at night, could not be read.
+        float clear = uScrim.y > 0.5 ? 1.0 - max(under(uPass.xy), under(uPass.zw)) : 1.0;
+        float open = uScrim.y > 0.5 ? smoothstep(uWords - 0.1, uWords + 0.1, side) * clear : smoothstep(0.0, 0.56, side);
 
         // Paper: by day a pale sky, deeper toward the top, with slow lighter drifts; by night, black.
         float up = smoothstep(0.2, 1.0, vUv.y);
@@ -281,7 +289,7 @@ export function baseMaterial(set: GlyphSet) {
           float top = max(halo.r, max(halo.g, halo.b));
           bloom = halo * max(0.0, 1.0 - 0.55 / max(top, 0.001)) * 0.8; // what is over the limit, in its own colour
         }
-        vec4 tiles = mosaic(p, side);
+        vec4 tiles = mosaic(p, side * clear);
 
         // Night: letters and image give light on black.
         // Flash: a band of light sweeps across the letters now and then, and the pointer carries a glow.
@@ -305,7 +313,7 @@ export function baseMaterial(set: GlyphSet) {
         lit += vec3(0.35, 0.8, 1.0) * g.a * tone * flash * 1.4;
         vec3 c = mix(real + bloom, lit, uGlyphMix);
         vec2 v = vUv - 0.5;
-        c *= (1.0 - dot(v, v) * 0.55) * uFade * (uScrim.y > 0.5 ? mix(0.1, 1.0, open) : mix(0.22, 1.0, open));
+        c *= (1.0 - dot(v, v) * 0.55) * uFade * (uScrim.y > 0.5 ? mix(0.1, 1.0, open) * mix(0.3, 1.0, clear) : mix(0.22, 1.0, open));
         float room = max(uGlyphMix, 1.0 - uFade); // mosaics stay off a real 3D image
         c += tiles.rgb * tiles.a * 0.28 * room * (1.0 - smoothstep(0.02, 0.12, luma(c)));
         vec3 nightCol = paper + aces(c);
@@ -323,7 +331,9 @@ export function baseMaterial(set: GlyphSet) {
         dayCol += aces(bloom) * rk * 0.9;
         dayCol = mix(dayCol, mix(tiles.rgb, vec3(1.0), 0.25), tiles.a * 0.42 * room * (1.0 - ink));
 
-        gl_FragColor = vec4(mix(dayCol, nightCol, nf), 1.0);
+        vec3 plain = sRGBTransferEOTF(vec4(mix(white, vec3(6.0, 19.0, 34.0) / 255.0, uNight), 1.0)).rgb; // --bg, to the digit
+        float away = smoothstep(0.0, uEdge, min(p.y, uRes.y - p.y));
+        gl_FragColor = vec4(mix(plain, mix(dayCol, nightCol, nf), away), 1.0);
         #include <colorspace_fragment>
       }
     `,

@@ -43,13 +43,11 @@ test('the tab says which version it is and how much a visitor downloads, as it r
   for (const lang of langs) assert.ok(copy[lang].lab.next.body.includes(String(hands.version + 1)), `${lang}: what comes next is the version after this one`);
 });
 
-test('in the built site the hands are compressed, unpack to the originals, and stay out of the offline copy (when dist exists)', { skip: !existsSync('dist/hands') }, () => {
+test('in the built site the hands are compressed, unpack to the originals, and have their two links (when dist exists)', { skip: !existsSync('dist/hands') }, () => {
   for (const f of walk(folder)) {
     const built = readFileSync(f.replace('public', 'dist'));
     assert.deepEqual(f.endsWith('.bin') ? gunzipSync(built) : built, readFileSync(f), f);
   }
-  const list = JSON.parse(readFileSync('dist/sw.js', 'utf8').match(/__PRECACHE__ = (\[.*?\]);/)[1]);
-  assert.ok(list.includes('/experimental/') && !list.some((f) => /^\/(hands|film)\//.test(f)));
   for (const lang of langs) {
     const html = readFileSync(`dist${pageFor(lang, 'experimental')}index.html`, 'utf8');
     assert.equal(html.split(`href="/hands/${at(lang)}"`).length - 1, 2, `${lang}: the picture and the button lead to the hands`);

@@ -1,34 +1,22 @@
 ---
-// The end of every page: a question, the two ways to answer it, where else to go, the small print, and our name along the
-// bottom edge. The first sentence on WhatsApp is already written, and it fits the page.
+// The end of every page: a question, the two ways to answer it, where else to go, and our name along the bottom edge.
 import Mark from './Mark.astro';
+import Reach from './Reach.astro';
 import { copy, langLabels, langs, pageFor, pathFor, tabs, type Lang, type Tab } from '../i18n';
 import { colours } from '../pieces';
-import { contact, coordinates, links } from '../site';
+import { contact, links } from '../site';
 
 interface Props { lang: Lang; page: Tab | 'home'; path: (lang: Lang) => string }
 const { lang, page, path } = Astro.props;
-const { contact: t, footer, credits, home, kinds } = copy[lang];
-const number = contact.whatsapp.replace(/\D/g, '');
-const own = colours[{ home: 'untitled', 'smart-home': 'ark-home', games: 'ichir', websites: 'overcode', apps: 'seken', experimental: 'hands' }[page as string] ?? 'ark-home'].join();
+const { contact: t, credits, home, kinds } = copy[lang];
+const own = colours[{ home: 'untitled', 'smart-home': 'ark-home', games: 'ichir', websites: 'overcode', apps: 'seken', experimental: 'hands' }[page]].join();
 ---
 <footer class="end" id="contact" data-colours={own}>
   {/* The other pages have these colours behind all of them. */}
   {page === 'smart-home' && <canvas class="end-flow flow-still" data-flow aria-hidden="true"></canvas>}
   <div class="wrap">
     <h2 class="reveal">{t.ask[page]}</h2>
-    {/* Cloudflare rewrites every email address it finds, for a script of its own to undo: the offline copy and the
-        one-file edition don't have that script. The two comments below are its way to leave a part alone. */}
-    <!--email_off-->
-    {contact.email || number ? (
-      <div class="reach reveal">
-        {number && <p><a class="btn primary" href={`https://wa.me/${number}?text=${encodeURIComponent(t.hello[page])}`} rel="noreferrer noopener" data-glass="blue">{t.whatsapp}</a><bdi dir="ltr">{contact.whatsapp}</bdi></p>}
-        {contact.email && <p><a class="btn" href={`mailto:${contact.email}`} data-glass>{t.email}</a><bdi>{contact.email}</bdi></p>}
-      </div>
-    ) : (
-      <p class="body">{t.soon}</p>
-    )}
-    <!--/email_off-->
+    {contact.email || contact.whatsapp ? <Reach class="reveal" lang={lang} page={page} written /> : <p class="body">{t.soon}</p>}
     <div class="ways">
       <nav aria-labelledby="ways-work">
         <h3 class="small-title" id="ways-work">{t.columns.work}</h3>
@@ -40,24 +28,13 @@ const own = colours[{ home: 'untitled', 'smart-home': 'ark-home', games: 'ichir'
           <li><a href={`${pathFor(lang)}#who`} hreflang={lang}>{home.who.title}</a></li>
           <li><a href={`${pathFor(lang)}#steps`} hreflang={lang}>{home.steps.title}</a></li>
           <li><a href={links.overcode} target="_blank" rel="noreferrer noopener">Overcode</a></li>
+          <li><a href={pageFor(lang, 'credits')}>{credits.title}</a></li>
         </ul>
       </nav>
       <nav class="langs" aria-labelledby="ways-language">
         <h3 class="small-title" id="ways-language">{t.columns.language}</h3>
         <ul>{langs.map((l) => <li><a href={path(l)} hreflang={l} lang={l} aria-current={l === lang ? 'page' : undefined}>{langLabels[l]}</a></li>)}</ul>
       </nav>
-    </div>
-    <div class="small-print">
-      <p>{footer.tagline}</p>
-      <p>{footer.privacy}</p>
-      <p><bdi class="mono" dir="ltr">{coordinates}</bdi></p>
-      <p><button class="link" type="button" data-offline data-progress={footer.offlineProgress} data-done={footer.offlineDone} data-remove={footer.offlineRemove} data-save={footer.offline} data-fail={footer.offlineFail}>{footer.offline}</button></p>
-      <p><a class="link" href={`/edition/${lang}/`} download={`ark-labs-${lang}.html`}>{footer.edition}</a></p>
-      <details class="credits">
-        <summary>{footer.credits}</summary>
-        <ul>{credits.map((c) => <li>{c}</li>)}</ul>
-      </details>
-      <p class="saved" data-offline-status aria-live="polite"></p>
     </div>
   </div>
   <p class="giant" lang="en" dir="ltr" aria-hidden="true"><Mark /><span>Ark Labs</span></p>
