@@ -1,36 +1,51 @@
 // The projects of one kind, with their pictures, films and addresses, for the three project pages.
-// To add one: an entry in work.items (src/i18n.ts, all three languages) and three pictures in src/assets/work/ named
-// after its id: <id>-1.webp stands in the middle, -2 slides out before it and -3 after it. Then its address in
-// src/site.ts, once it has one. A game also has its film: public/film/<id>.mp4, and <id>-loop.mp4 for its card.
+// To add one: an entry in work.items (src/i18n.ts, all three languages), its address in src/site.ts once it has one, and
+// its pictures in src/assets/work/, named after its id:
+//   an app      <id>-1.webp stands in the middle, -2 slides out before it and -3 after it. All in the shape of a phone.
+//   a game      <id>-1.webp to -4, one still for each strip, with its point below in `focus`. What moves is in public/film/:
+//               a short silent clip for each strip (<id>-1.mp4 to -4), and the whole film (<id>.mp4).
+//   a website   each page as one tall picture, the way a computer shows it and the way a phone does:
+//               page-<id>-<n>-<language>.webp and …-phone.webp. A site in one language leaves the language out.
 import { existsSync, readFileSync } from 'node:fs';
-import sharp from 'sharp';
 import { copy, type Kind, type Lang } from './i18n';
 import { links, quiet } from './site';
 
-const pictures = import.meta.glob<{ default: ImageMetadata }>('./assets/work/*.webp', { eager: true });
+const files = import.meta.glob<{ default: ImageMetadata }>('./assets/work/*.webp', { eager: true });
+const picture = (name: string) => files[`./assets/work/${name}.webp`]?.default;
 
-const bright = ['ichir', 'sarag']; // films with sudden flashes: said before they are opened
+const bright = ['ichir', 'untitled']; // films with sudden flashes: said before they are opened
+
+/** A closed strip shows only a sliver of its still. This point is in it, counted from the left and from the top (0 to 1). */
+const focus: Record<string, [x: number, y: number][]> = {
+  ichir: [[0.285, 0.33], [0.545, 0.62], [0.525, 0.45], [0.5, 0.14]],
+  untitled: [[0.54, 0.66], [0.27, 0.42], [0.55, 0.6], [0.445, 0.55]],
+  belote: [[0.5, 0.28], [0.15, 0.36], [0.505, 0.86], [0.87, 0.34]],
+};
 
 /** The length of a film, from the header every mp4 carries, and its size. */
 function film(id: string) {
   const file = `public/film/${id}.mp4`;
   if (!existsSync(file)) return;
   const b = readFileSync(file), at = b.indexOf('mvhd') + 16; // past the name, the version and two dates
-  return { src: `/film/${id}.mp4`, loop: `/film/${id}-loop.mp4`, seconds: Math.round(b.readUInt32BE(at + 4) / b.readUInt32BE(at)), bytes: b.length, bright: bright.includes(id) };
+  return { src: `/film/${id}.mp4`, seconds: Math.round(b.readUInt32BE(at + 4) / b.readUInt32BE(at)), bytes: b.length, bright: bright.includes(id) };
 }
 
-/** The colours at the two sides of a picture, a little stronger: the card it stands on is painted with them. */
-async function tints(id: string) {
-  const [r, g, b, r2, g2, b2] = await sharp(`src/assets/work/${id}-1.webp`).removeAlpha().resize(2, 1, { fit: 'fill' }).modulate({ saturation: 1.5 }).raw().toBuffer();
-  return `--a:rgb(${r} ${g} ${b});--b:rgb(${r2} ${g2} ${b2})`;
-}
+const scenes = (id: string, names: string[] = []) =>
+  names.map((name, i) => ({ name, still: picture(`${id}-${i + 1}`), clip: `/film/${id}-${i + 1}.mp4`, focus: focus[id][i] }));
+
+const pages = (id: string, lang: Lang, names = ['']) =>
+  names.map((name, i) => {
+    const own = `page-${id}-${i + 1}-${lang}`, file = picture(own) ? own : `page-${id}-${i + 1}`;
+    return { name, wide: picture(file), phone: picture(`${file}-phone`) };
+  });
 
 export const pieces = (lang: Lang, kind: Kind) =>
-  Promise.all(copy[lang].work.items.filter((it) => it.kind === kind).map(async (it) => ({
+  copy[lang].work.items.filter((it) => it.kind === kind).map((it) => ({
     ...it,
-    pictures: [1, 2, 3].map((n) => pictures[`./assets/work/${it.id}-${n}.webp`].default),
-    tints: await tints(it.id),
+    screens: kind === 'apps' && [1, 2, 3].map((n) => picture(`${it.id}-${n}`)),
+    scenes: kind === 'games' && scenes(it.id, it.parts),
+    pages: kind === 'websites' && pages(it.id, lang, it.parts),
     film: film(it.id),
     link: links[it.id] as string | undefined,
     quiet: quiet.includes(it.id),
-  })));
+  }));

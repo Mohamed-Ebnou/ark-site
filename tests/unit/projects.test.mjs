@@ -2,32 +2,80 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { copy, fill, kindFor, kinds, langs, megabytes, pathFor } from '../../src/i18n.ts';
 import { links, quiet } from '../../src/site.ts';
 
-const items = copy.en.work.items;
+const items = copy.en.work.items, of = (kind) => items.filter((it) => it.kind === kind);
 const page = (lang, kind) => readFileSync(`dist${kindFor(lang, kind)}index.html`, 'utf8').replaceAll('&#39;', "'");
 const card = (html, id) => html.split('data-piece="').find((part) => part.startsWith(`${id}"`));
+const work = 'src/assets/work', seen = (dir) => readdirSync(dir).filter((f) => !f.startsWith('.')).sort();
+
+/** Width and height of a webp, from its header. */
+function size(name) {
+  const b = readFileSync(join(work, name)), kind = b.toString('latin1', 12, 16);
+  if (kind === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+  if (kind === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  assert.equal(kind, 'VP8L', name);
+  return [(b.readUInt32LE(21) & 0x3fff) + 1, ((b.readUInt32LE(21) >> 14) & 0x3fff) + 1];
+}
+const shape = (name) => { const [w, h] = size(name); return h / w; };
+
+const screens = of('apps').flatMap((it) => [1, 2, 3].map((n) => `${it.id}-${n}.webp`));
+const stills = of('games').flatMap((it) => [1, 2, 3, 4].map((n) => `${it.id}-${n}.webp`));
+/** Every page of every website: one picture for each language, or one for all if the site has only one language. */
+const tall = of('websites').flatMap((it) => (it.parts ?? ['']).flatMap((_, i) => {
+  const all = `page-${it.id}-${i + 1}`;
+  return existsSync(join(work, `${all}.webp`)) ? [all] : langs.map((lang) => `${all}-${lang}`);
+}));
 
 test('the same projects, of the same kind and in the same order, in every language', () => {
   const list = (lang) => copy[lang].work.items.map((it) => [it.id, it.kind]);
   assert.deepEqual(list('fr'), list('en'));
   assert.deepEqual(list('ar'), list('en'));
-  for (const kind of kinds) assert.ok(items.some((it) => it.kind === kind), kind);
+  for (const kind of kinds) assert.ok(of(kind).length, kind);
   assert.ok(items.every((it) => kinds.includes(it.kind)));
 });
 
-test('every project has its three pictures, and there is no picture without a project', () => {
-  const wanted = items.flatMap((it) => [1, 2, 3].map((n) => `${it.id}-${n}.webp`)).sort();
-  assert.deepEqual(readdirSync('src/assets/work').filter((f) => !f.startsWith('.')).sort(), wanted);
+test('every project has its pictures, and there is no picture without a project', () => {
+  assert.deepEqual(seen(work), [...screens, ...stills, ...tall.flatMap((name) => [`${name}.webp`, `${name}-phone.webp`])].sort());
 });
 
-test('every game has its film and the short piece its card plays, small enough to send', () => {
-  const games = items.filter((it) => it.kind === 'games').map((it) => it.id);
-  assert.deepEqual(readdirSync('public/film').filter((f) => !f.startsWith('.')).sort(), games.flatMap((id) => [`${id}-loop.mp4`, `${id}.mp4`]).sort());
-  for (const id of games) {
-    assert.ok(statSync(`public/film/${id}.mp4`).size < 8e6, `${id}.mp4`);
-    assert.ok(statSync(`public/film/${id}-loop.mp4`).size < 1.6e6, `${id}-loop.mp4`);
+test('all pictures of the apps have the shape of the same phone, so that they stand equally tall', () => {
+  for (const name of screens) assert.ok(Math.abs(shape(name) - 1305 / 600) < 0.01, `${name}: ${size(name).join(' × ')}`);
+});
+
+test('the pages of the websites are tall enough to scroll, on a computer and on a phone', () => {
+  for (const name of tall) {
+    assert.ok(size(`${name}.webp`)[0] === 1920 && shape(`${name}.webp`) > 1.5, name);
+    assert.ok(size(`${name}-phone.webp`)[0] === 780 && shape(`${name}-phone.webp`) > 4, `${name}-phone`);
+  }
+});
+
+test('every game has its film, and four strips with a name, a still and a short clip each', () => {
+  const games = of('games').map((it) => it.id);
+  for (const lang of langs) for (const it of copy[lang].work.items.filter((it) => it.kind === 'games')) assert.equal(new Set(it.parts).size, 4, `${lang}: ${it.id}`);
+  for (const name of stills) assert.ok(Math.abs(shape(name) - 9 / 16) < 0.01, name);
+  assert.deepEqual(seen('public/film'), games.flatMap((id) => [`${id}.mp4`, ...[1, 2, 3, 4].map((n) => `${id}-${n}.mp4`)]).sort());
+  for (const id of games) assert.ok(statSync(`public/film/${id}.mp4`).size < 8e6, `${id}.mp4`);
+  const clips = seen('public/film').filter((f) => /-\d\.mp4$/.test(f)).map((f) => statSync(join('public/film', f)).size);
+  assert.ok(Math.max(...clips) < 7e5 && clips.reduce((a, b) => a + b) < 5e6, 'the clips play by themselves: they must stay small');
+});
+
+test('a page of websites asks only for pictures in its own language (when dist exists)', { skip: !existsSync('dist/websites') }, () => {
+  for (const lang of langs) {
+    const found = [...page(lang, 'websites').matchAll(/\/_astro\/page-([\w-]+?)-(\d)(?:-(en|fr|ar))?(-phone)?\.[\w-]+\.webp/g)];
+    assert.equal(found.length, 2 * of('websites').flatMap((it) => it.parts ?? ['']).length, lang);
+    for (const [, id, , of] of found) assert.ok(of === lang || (id === 'clean-team' && !of), `${lang}: ${id} in ${of}`);
+  }
+});
+
+test('the first name of the untitled game is nowhere on the site', () => {
+  const old = new RegExp(['sar', 'ag'].join(''), 'i'); // written apart, so that this file doesn't bring it back
+  const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
+  for (const f of ['src', 'public', 'dist'].filter((d) => existsSync(d)).flatMap(walk)) {
+    assert.doesNotMatch(f, old);
+    if (/\.(html|js|css|ts|astro|json|txt|xml|svg)$/.test(f)) assert.doesNotMatch(readFileSync(f, 'utf8'), old, f);
   }
 });
 
@@ -36,14 +84,15 @@ test('addresses belong to a project that exists, and every website has one', () 
   for (const it of items.filter((it) => it.kind === 'websites')) assert.match(links[it.id], /^https:\/\//, it.id);
 });
 
-test('Ark Home has no label, and the others say what they are (when dist exists)', { skip: !existsSync('dist/apps') }, () => {
+test('Ark Home and the untitled game have no label, and the others say what they are (when dist exists)', { skip: !existsSync('dist/apps') }, () => {
   for (const lang of langs) {
     const { soon, store, visit } = copy[lang].work;
     const apps = page(lang, 'apps');
     assert.ok(card(apps, 'ark-home') && !card(apps, 'ark-home').includes('piece-label'), `${lang}: Ark Home`);
     assert.ok(card(apps, 'films').includes(soon) && card(apps, 'diwan').includes(store), `${lang}: films, Diwan`);
     assert.ok(card(page(lang, 'websites'), 'sqs').includes(visit), `${lang}: SQS`);
-    assert.ok(card(page(lang, 'games'), 'sarag').includes(soon), `${lang}: Sarag`);
+    const games = page(lang, 'games');
+    assert.ok(card(games, 'ichir').includes(soon) && !card(games, 'untitled').includes('piece-label'), `${lang}: the games`);
   }
 });
 

@@ -4,6 +4,8 @@
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { begin, tick, LAND } from '../../src/scripts/game-core.ts';
+import { copy } from '../../src/i18n.ts';
+import { links } from '../../src/site.ts';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = 4329, BASE = `http://127.0.0.1:${PORT}`;
@@ -17,9 +19,10 @@ const launch = (...args) => chromium.launch({ args: ['--autoplay-policy=user-ges
 
 let browser, failures = 0;
 
-/** A fresh visitor on one page, and everything that went wrong there. */
-async function visit(path, options = {}, from = browser) {
+/** A fresh visitor on one page, and everything that went wrong there. With `clock` the time of the page can be run forward. */
+async function visit(path, { clock, ...options } = {}, from = browser) {
   const context = await from.newContext({ viewport: { width: 1280, height: 800 }, ...options });
+  if (clock) await context.clock.install();
   const page = await context.newPage();
   page.setDefaultTimeout(WAIT);
   page.errors = [];
@@ -44,12 +47,14 @@ const middle = (page, id) => page.evaluate((id) => {
   const r = document.getElementById(id).getBoundingClientRect();
   scrollTo(0, r.top + scrollY + (r.height - innerHeight) / 2);
 }, id);
-/** A press right in the middle of something, on whatever lies on top there: as a hand does it. */
-const press = async (page, selector) => {
+/** The pointer goes right to the middle of something, on whatever lies on top there: as a hand does it. */
+const point = async (page, selector) => {
   await page.locator(selector).scrollIntoViewIfNeeded();
-  const r = await page.locator(selector).boundingBox();
-  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+  const r = await page.locator(selector).boundingBox(), at = [r.x + r.width / 2, r.y + r.height / 2];
+  await page.mouse.move(...at);
+  return at;
 };
+const press = async (page, selector) => page.mouse.click(...await point(page, selector));
 const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 const parts = {
@@ -112,91 +117,281 @@ const parts = {
 
   /* The three pages of projects, in every language, on a phone. */
   async pages(check) {
-    const names = { games: 'Ichir,Sarag,Belote', websites: 'K-world,SQS,Clean Team' };
     await Promise.all(HOMES.map(async ([path, lang]) => {
       for (const kind of ['games', 'websites', 'apps']) {
-        const at = `${path}${kind}/`, page = await visit(at, PHONE);
+        const at = `${path}${kind}/`, page = await visit(at, PHONE), own = copy[lang].work.items.filter((it) => it.kind === kind);
         const found = await page.$$eval('.piece h2', (all) => all.map((h) => h.textContent.trim()));
-        check(kind === 'apps' ? found.length === 7 && found[0] === 'Ark Home' : found.join() === names[kind], `${at} shows ${found.join(', ')}`);
+        check(found.join() === own.map((it) => it.name).join(), `${at} shows ${found.join(', ')}`);
         const height = await page.evaluate(() => document.body.scrollHeight);
-        for (let y = 0; y < height; y += 600) { await page.evaluate((y) => scrollTo(0, y), y); await page.waitForTimeout(60); }
-        await until(page, () => [...document.querySelectorAll('.piece img')].every((i) => i.complete && i.naturalWidth > 0));
-        check((await page.$$('.piece img')).length === found.length * 3, `${at} three pictures for each, and all of them load`);
+        for (let y = 0; y < height; y += 400) { await page.evaluate((y) => scrollTo(0, y), y); await page.waitForTimeout(60); }
+        // A page of a website that waits for its turn is fetched only when the one before it runs.
+        const shown = () => [...document.querySelectorAll('.piece img')].filter((i) => i.checkVisibility({ visibilityProperty: true }));
+        await until(page, `(${shown})().every((i) => i.complete && i.naturalWidth > 0)`);
+        const pictures = await page.evaluate(`(${shown})().map((i) => i.currentSrc.split('/').pop())`);
+        check(pictures.length === { games: 12, websites: 3, apps: 21 }[kind], `${at} all ${pictures.length} pictures load`);
+        if (kind === 'websites') check(pictures.every((src) => src.includes('-phone.') && (src.includes('clean-team') || src.includes(`-${lang}-`))), `${at} they are the sites as a phone shows them, in the language of the page`);
         check(await fits(page) && !(await page.$('#stage')) && page.errors.length === 0 && page.foreign.length === 0, `${at} fits a phone, no 3D, no errors ${[...page.errors, ...page.foreign].join(' | ')}`);
-        if (kind === 'apps') check(!(await page.$('[data-piece="ark-home"] .piece-label')) && (await page.$$('.piece-label')).length === 6, `${at} Ark Home has no label, the other six do`);
+        const bar = await page.locator('.bar').boundingBox();
+        check(bar.x >= 0 && bar.x + bar.width <= 390, `${at} nothing pushes the header off the screen`);
+        const bare = await page.$$eval('.piece:not(:has(.piece-label))', (all) => all.map((c) => c.dataset.piece));
+        check(bare.join() === { games: 'untitled', websites: '', apps: 'ark-home' }[kind], `${at} without a label: ${bare.join() || 'none'}`);
         await leave(page);
       }
     }));
   },
 
-  /* The fan of cards: with the pointer, the keyboard and a finger. */
-  async fan(check) {
-    const page = await visit('/apps/');
-    /** How far the two side pictures of a card reach, as shares of the one in the middle. */
-    const spread = (page, id) => page.$eval(`[data-piece="${id}"] .fan`, (fan) => {
-      const [a, b, front] = [...fan.children].map((el) => el.getBoundingClientRect());
-      return (Math.max(a.right, b.right) - Math.min(a.left, b.left)) / front.width;
+  /* The apps: two phones slide out beside the one in the middle, for the pointer, the keyboard and a finger. */
+  async apps(check) {
+    /** The three phones of a card, from left to right: how far they reach, and whether they are straight and equally tall. */
+    const look = (page, id) => page.$eval(`[data-piece="${id}"] .trio`, (trio) => {
+      const all = [...trio.children].map((el) => ({ r: el.getBoundingClientRect(), m: new DOMMatrix(getComputedStyle(el).transform) })).sort((a, b) => a.r.left - b.r.left);
+      const [a, b, c] = all.map(({ r }) => r);
+      return {
+        reach: (c.right - a.left) / b.width,
+        apart: b.left - a.right > 4 && c.left - b.right > 4,
+        straight: all.every(({ m }) => Math.abs(m.b) < 1e-6 && Math.abs(m.c) < 1e-6),
+        even: Math.max(a.height, b.height, c.height) - Math.min(a.height, b.height, c.height) < 1 && Math.abs(a.top - c.top) < 1 && Math.abs(a.top - b.top) < 1,
+        height: b.height,
+      };
     });
-    await page.locator('[data-piece="films"] .fan').scrollIntoViewIfNeeded();
+    const page = await visit('/apps/'), heights = [];
     await page.mouse.move(5, 400);
-    await page.waitForTimeout(700);
-    const shut = await spread(page, 'films');
-    await page.hover('[data-piece="films"] .fan');
-    await page.waitForTimeout(900);
-    const open = await spread(page, 'films');
-    check(open > shut + 0.5, `pointing at a project slides its two pictures out (${shut.toFixed(2)} → ${open.toFixed(2)})`);
-    check(await page.$eval('[data-piece="music"] .fan', (el) => Number(getComputedStyle(el).opacity)) < 0.6, 'and the other projects dim');
-    await page.mouse.move(5, 5);
-    await page.focus('[data-piece="music"] .fan');
-    await page.waitForTimeout(900);
-    check(await spread(page, 'music') > shut + 0.5, 'the keyboard opens it too, also without a link');
+    for (const id of copy.en.work.items.filter((it) => it.kind === 'apps').map((it) => it.id)) {
+      const trio = `[data-piece="${id}"] .trio`;
+      await page.locator(trio).scrollIntoViewIfNeeded();
+      const shut = await look(page, id);
+      await point(page, trio);
+      await page.waitForTimeout(800);
+      const open = await look(page, id);
+      if (id !== 'ark-home') heights.push(open.height);
+      check(shut.reach < 1.5 && open.reach > 3 && open.apart && open.straight && open.even, `${id}: pointed at, two phones slide out and stand beside it, straight and equally tall (${shut.reach.toFixed(2)} → ${open.reach.toFixed(2)})`);
+      if (id === 'films') check(await page.$eval('[data-piece="music"] .trio', (el) => Number(getComputedStyle(el).opacity)) < 0.6, 'the other apps dim meanwhile');
+      if (id === 'diwan') check(await page.$eval(trio, (el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('a')?.href; }) === links.diwan, 'a press on the phones of Diwan opens its page in the App Store');
+      await page.mouse.move(5, 5);
+    }
+    check(Math.max(...heights) - Math.min(...heights) < 2, `Seken's phone is as tall as all the others (${heights.map(Math.round).join(', ')} px)`);
+    await page.focus('[data-piece="music"] .trio');
+    await page.waitForTimeout(800);
+    check((await look(page, 'music')).apart, 'the keyboard opens them too, also without a link');
     await leave(page);
 
-    const phone = await visit('/apps/', PHONE);
+    const phone = await visit('/ar/apps/', PHONE);
     const centre = (id) => phone.$eval(`[data-piece="${id}"]`, (el) => el.scrollIntoView({ block: 'center' }));
     await centre('music');
     await until(phone, () => document.querySelector('[data-piece="music"]').classList.contains('open'));
     await centre('seken');
     await until(phone, () => document.querySelector('[data-piece="seken"]').classList.contains('open') && !document.querySelector('[data-piece="music"]').classList.contains('open'));
-    check(true, 'on a phone the project in the middle of the screen opens, and the last one closes');
+    await phone.waitForTimeout(800);
+    const open = await look(phone, 'seken');
+    check(open.apart && open.straight && open.even && await fits(phone), 'on a phone the app in the middle of the screen opens, and the last one closes');
     await leave(phone);
 
-    const calm = await visit('/games/', { reducedMotion: 'reduce' });
-    check(await spread(calm, 'sarag') > 1.4 && !(await calm.$eval('[data-loop]', (v) => v.src)), 'asked for less motion: the fans lie open and no film starts by itself');
+    const calm = await visit('/apps/', { reducedMotion: 'reduce' });
+    check((await look(calm, 'seken')).apart, 'asked for less motion: the phones stand side by side from the start');
     await leave(calm);
   },
 
-  /* The games: a silent piece of the film on the card, the whole film with sound in a press. */
+  /* The websites: a window in which the pages scroll by, one after the other. */
+  async windows(check) {
+    const card = (id, inside = '') => `[data-piece="${id}"] ${inside}`;
+    const centre = (page, id) => page.$eval(card(id, '.window'), (el) => el.scrollIntoView({ block: 'center' }));
+    /** The page now in the window (counted from 1), and how far it has scrolled. */
+    const now = (page, id) => page.$eval(card(id), (c) => {
+      const all = [...c.querySelectorAll('.page')], on = all.findIndex((p) => p.classList.contains('now'));
+      return { page: on + 1, y: -new DOMMatrix(getComputedStyle(all[on].querySelector('img')).transform).f, key: [...c.querySelectorAll('[data-key]')].findIndex((k) => k.ariaPressed === 'true') + 1 };
+    });
+    const scrolls = (page, id) => until(page, (s) => document.querySelector(s) && new DOMMatrix(getComputedStyle(document.querySelector(s)).transform).f < -40, card(id, '.page.now img'));
+    const reaches = (page, id, n) => until(page, ([s, n]) => [...document.querySelectorAll(s)].findIndex((p) => p.classList.contains('now')) === n - 1, [card(id, '.page'), n]);
+    /** Lets the time pass in an instant that even the longest page needs. */
+    const finish = (page) => page.clock.runFor(16_000);
+
+    const page = await visit('/websites/', { clock: true });
+    await centre(page, 'k-world');
+    await scrolls(page, 'k-world');
+    check((await now(page, 'k-world')).page === 1, 'K-world: its first page scrolls down by itself');
+    check(await page.$eval(card('k-world', '.page.now img'), (img) => img.getAnimations().length) === 0, 'moved by the script: Safari shows a page moved by a CSS animation only down to where it was at the start');
+    await page.click(card('k-world', '[data-pause]'));
+    await page.waitForTimeout(100);
+    const before = await now(page, 'k-world');
+    await page.waitForTimeout(500);
+    check((await now(page, 'k-world')).y === before.y, 'its button stops it');
+    await page.click(card('k-world', '[data-pause]'));
+    await until(page, ([s, y]) => -new DOMMatrix(getComputedStyle(document.querySelector(s)).transform).f > y, [card('k-world', '.page.now img'), before.y + 5]);
+    check(true, 'and lets it go on');
+    for (const n of [2, 3, 1]) {
+      await finish(page);
+      await reaches(page, 'k-world', n);
+      const at = await now(page, 'k-world');
+      check(at.key === n && at.y < 40, `at the end of a page the next one slides in, from its top, and its name lights up (${n})`);
+    }
+    await page.click(card('k-world', '[data-key]:nth-child(3)'));
+    await reaches(page, 'k-world', 3);
+    await scrolls(page, 'k-world');
+    check((await now(page, 'k-world')).key === 3, 'a press on a name goes to that page');
+    await page.click(card('k-world', '[data-key]:nth-child(2)'));
+    await page.click(card('k-world', '[data-key]:nth-child(1)'));
+    await page.waitForTimeout(900);
+    const last = await now(page, 'k-world');
+    check(last.page === 1 && last.key === 1, 'two quick presses end where the second one went');
+    const hit = await page.evaluate(([w, k]) => {
+      const at = (el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); };
+      return [at(document.querySelector(w)).closest('a')?.href, !!at(document.querySelector(k)).closest('[data-key]')];
+    }, [card('k-world', '.window'), card('k-world', '[data-key]')]);
+    check(hit[0] === 'https://k-world.beauty/' && hit[1], 'a press on the window opens the site, a press on a name doesn\'t');
+    await centre(page, 'clean-team');
+    await scrolls(page, 'clean-team');
+    const ways = []; // where the page is after half its time, and three halves more
+    for (let i = 0; i < 4; i++) { await page.clock.runFor(6_600); ways.push(Math.round((await now(page, 'clean-team')).y)); }
+    check(!(await page.$(card('clean-team', '[data-key]'))) && ways[0] > 300 && ways[1] > ways[0] + 300 && ways[2] < ways[1] - 300 && ways[3] < ways[2] - 300, `Clean Team: its one page scrolls down, then up again (${ways.join(', ')} px)`);
+    check(page.errors.length === 0 && page.foreign.length === 0, `no errors ${[...page.errors, ...page.foreign].join(' | ')}`);
+    await leave(page);
+
+    const phone = await visit('/ar/websites/', { ...PHONE, clock: true });
+    await centre(phone, 'sqs');
+    await scrolls(phone, 'sqs');
+    const side = await phone.$eval(card('sqs', '.page:not(.now)'), (p) => new DOMMatrix(getComputedStyle(p).transform).e);
+    await finish(phone);
+    await reaches(phone, 'sqs', 2);
+    const box = await phone.locator(card('sqs', '.window')).boundingBox();
+    check(side < 0 && box.height > box.width && (await phone.$eval(card('sqs', '.page.now img'), (i) => i.currentSrc)).includes('page-sqs-2-ar-phone'), 'on a phone, right to left: an upright window, and the next page comes from the left');
+    await leave(phone);
+
+    const calm = await visit('/websites/', { reducedMotion: 'reduce', clock: true });
+    await centre(calm, 'k-world');
+    await calm.waitForTimeout(400);
+    await calm.clock.runFor(5_000);
+    check((await now(calm, 'k-world')).y === 0, 'asked for less motion: nothing scrolls by itself');
+    await calm.click(card('k-world', '[data-key]:nth-child(2)'));
+    await reaches(calm, 'k-world', 2);
+    check((await now(calm, 'k-world')).y === 0, 'but a press on a name still changes the page');
+    await calm.click(card('k-world', '[data-pause]'));
+    await scrolls(calm, 'k-world');
+    check(true, 'and its button starts it');
+    await leave(calm);
+
+    const thrifty = await browser.newContext({ viewport: { width: 1280, height: 800 } }), saver = await thrifty.newPage(), got = [];
+    saver.setDefaultTimeout(WAIT);
+    await saver.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+    saver.on('request', (r) => got.push(r.url().split('/').pop()));
+    for (const kind of ['websites', 'games']) {
+      await saver.goto(`${BASE}/${kind}/`, { waitUntil: 'load' });
+      await saver.locator('.piece').first().scrollIntoViewIfNeeded();
+      await saver.waitForTimeout(500);
+    }
+    check(got.some((f) => f.startsWith('page-k-world-1')) && !got.some((f) => /^page-k-world-2|\.mp4/.test(f)), 'with a data saver no second page and no clip is downloaded');
+    await thrifty.close();
+  },
+
+  /* The games: four strips. The open one plays a silent scene, a press on it opens the whole film with sound. */
+  async games(check) {
+    const page = await visit('/games/'), ids = copy.en.work.items.filter((it) => it.kind === 'games').map((it) => it.id);
+    if (!(await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"')))) {
+      console.log('skip games: this browser has no H.264');
+      return leave(page);
+    }
+    const strip = (id, n) => `[data-piece="${id}"] .strip:nth-child(${n})`;
+    const centre = (page, id) => page.$eval(`[data-piece="${id}"] .strips`, (el) => el.scrollIntoView({ block: 'center' }));
+    const runs = (page, selector, from = 0.2) => until(page, ([s, from]) => { const v = document.querySelector(s); return !v.paused && v.currentTime > from; }, [selector, from]);
+    const isOpen = (page, id, n) => until(page, (s) => { const el = document.querySelector(s); return el.classList.contains('open') && el.ariaPressed === 'true' && el.parentElement.querySelectorAll('.open').length === 1; }, strip(id, n));
+    /** Jumps to the last moment of a clip instead of waiting for it. */
+    const finish = (page, selector) => page.$eval(selector, (v) => { v.currentTime = v.duration - 0.15; });
+
+    for (const id of ids) {
+      await centre(page, id);
+      for (const n of [1, 2, 3, 4]) {
+        await isOpen(page, id, n);
+        await runs(page, `${strip(id, n)} video`);
+        const clip = await page.$eval(`${strip(id, n)} video`, (v) => ({ quiet: v.muted, long: v.duration }));
+        if (!clip.quiet || clip.long > 5) check(false, `${id}: strip ${n} plays ${clip.long} s, muted: ${clip.quiet}`);
+        await finish(page, `${strip(id, n)} video`);
+      }
+      await isOpen(page, id, 1);
+      check(true, `${id}: its four strips open and play by themselves, one after the other, and start again`);
+    }
+    await centre(page, 'belote');
+    await page.hover(strip('belote', 3));
+    await isOpen(page, 'belote', 3);
+    await runs(page, `${strip('belote', 3)} video`);
+    await finish(page, `${strip('belote', 3)} video`);
+    await until(page, (s) => { const v = document.querySelector(s); return !v.paused && v.currentTime > 0.1 && v.currentTime < 2; }, `${strip('belote', 3)} video`);
+    check(await is(page, strip('belote', 3), 'aria-pressed', 'true'), 'a strip opens when it is pointed at, and plays again as long as the pointer stays');
+    const wide = await page.$$eval('[data-piece="belote"] .strip', (all) => all.map((s) => Math.round(s.getBoundingClientRect().width)));
+    check(wide[2] > 5 * wide[0] && wide[0] === wide[1], `the open one is wide, the others narrow (${wide.join(', ')} px)`);
+    await page.mouse.move(5, 5);
+    await page.click('[data-piece="belote"] [data-pause]');
+    await page.waitForTimeout(200);
+    check(await page.$$eval('[data-piece="belote"] video', (all) => all.every((v) => v.paused)), 'its button stops it');
+    await page.click('[data-piece="belote"] [data-pause]');
+    await runs(page, '[data-piece="belote"] .strip.open video');
+    await page.focus(strip('belote', 1));
+    await page.keyboard.press('Tab');
+    await isOpen(page, 'belote', 2);
+    await page.keyboard.press('Tab');
+    await isOpen(page, 'belote', 3);
+    check(true, 'the keyboard goes from strip to strip and opens each');
+    check(page.errors.length === 0, `no errors ${page.errors.join(' | ')}`);
+    await leave(page);
+
+    const phone = await visit('/fr/games/', PHONE);
+    await centre(phone, 'untitled');
+    await isOpen(phone, 'untitled', 1);
+    const tall = () => phone.$eval('[data-piece="untitled"] .strips', (el) => el.getBoundingClientRect().height);
+    const height = await tall();
+    await phone.tap(strip('untitled', 3));
+    await isOpen(phone, 'untitled', 3);
+    await runs(phone, `${strip('untitled', 3)} video`);
+    await phone.waitForTimeout(500); // until the strips have come to rest
+    const flat = await phone.$$eval('[data-piece="untitled"] .strip', (all) => all.map((s) => Math.round(s.getBoundingClientRect().height)));
+    check(!(await phone.$('dialog[open]')) && Math.abs(await tall() - height) < 1.5 && flat[2] > 3 * flat[0], `on a phone the strips lie one above the other, a tap opens one, and nothing below them moves (${flat.join(', ')} px)`);
+    await finish(phone, `${strip('untitled', 3)} video`);
+    await isOpen(phone, 'untitled', 4);
+    await phone.$eval(strip('untitled', 4), (el) => el.click()); // a finger that comes down just as the strip opens by itself
+    check(!(await phone.$('dialog[open]')), 'a finger that comes down just as a strip opens by itself does not start the film');
+    await phone.waitForTimeout(800);
+    await phone.tap(strip('untitled', 4));
+    await runs(phone, '[data-film-box] video');
+    check(await phone.$eval('[data-film-box] video', (v) => !v.muted), 'a tap on the open one starts the film, with sound');
+    await leave(phone);
+
+    const calm = await visit('/games/', { reducedMotion: 'reduce' });
+    await centre(calm, 'ichir');
+    await calm.waitForTimeout(500);
+    check(await calm.$$eval('.strip video', (all) => all.every((v) => !v.src)), 'asked for less motion: no clip starts, none is even fetched');
+    await calm.hover(strip('ichir', 4));
+    await isOpen(calm, 'ichir', 4);
+    check(!(await calm.$('dialog[open]')) && await calm.$eval(`${strip('ichir', 4)} video`, (v) => !v.src), 'but a strip still opens, with its still picture');
+    await leave(calm);
+  },
+
+  /* The films of the games: whole, with sound, one after another. */
   async films(check) {
     const page = await visit('/games/');
     if (!(await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"')))) {
       console.log('skip films: this browser has no H.264');
       return leave(page);
     }
-    const loop = (id) => `[data-piece="${id}"] [data-loop]`;
     const runs = (selector) => until(page, (s) => { const v = document.querySelector(s); return !v.paused && v.currentTime > 0.3; }, selector);
-    for (const id of ['ichir', 'sarag', 'belote']) {
-      await page.locator(`[data-piece="${id}"]`).scrollIntoViewIfNeeded();
-      await runs(loop(id));
-      check(await page.$eval(loop(id), (v) => v.muted && v.duration < 15), `${id}: a short silent piece plays by itself`);
-    }
-    await page.click('[data-piece="belote"] [data-pause]');
-    check(await page.$eval(loop('belote'), (v) => v.paused), 'its button stops it');
-    await page.click('[data-piece="belote"] [data-pause]');
-    await runs(loop('belote'));
-    for (const id of ['ichir', 'sarag', 'belote']) {
-      await press(page, `[data-piece="${id}"] .fan`);
+    for (const [id, way] of [['ichir', '.strips'], ['untitled', '.piece-words'], ['belote', '.strips']]) {
+      const card = `[data-piece="${id}"]`;
+      await page.$eval(card, (el) => el.scrollIntoView({ block: 'center' }));
+      await runs(`${card} .strip.open video`);
+      if (way === '.strips') { // the pointer opens the strip it lands on; the press then starts the film
+        await page.hover(`${card} .strip:nth-child(2)`);
+        await page.locator(`${card} .strip:nth-child(2).open`).waitFor();
+        await page.waitForTimeout(600);
+        await press(page, `${card} .strip:nth-child(2)`);
+      } else await press(page, `${card} ${way}`);
       const before = await page.$eval('[data-film-box] video', (v) => v.readyState);
       await runs('[data-film-box] video');
       const film = await page.$eval('[data-film-box] video', (v) => ({ sound: !v.muted && v.volume > 0, long: Math.round(v.duration) }));
       const said = Number((await page.textContent(`#${id}-note`)).match(/\d+/)[0]);
-      check(before === 0 && film.sound && film.long === said && await page.$eval('[data-film-box]', (d) => d.open), `${id}: a press opens its whole film (${film.long} s, as its card says) with sound`);
-      check(await page.$$eval('[data-loop]', (all) => all.every((v) => v.paused)), `${id}: the cards wait meanwhile`);
-      if (id === 'sarag') await page.keyboard.press('Escape');
+      check(before === 0 && film.sound && film.long === said && await page.$eval('[data-film-box]', (d) => d.open), `${id}: a press on its ${way === '.strips' ? 'open strip' : 'words'} opens its whole film (${film.long} s, as its card says) with sound`);
+      check(await page.$$eval('.strip video', (all) => all.every((v) => v.paused)), `${id}: the strips wait meanwhile`);
+      if (id === 'untitled') await page.keyboard.press('Escape');
       else await page.click('[data-film-close]');
       await until(page, () => { const d = document.querySelector('[data-film-box]'); return !d.open && d.querySelector('video').paused; });
-      await until(page, () => [...document.querySelectorAll('[data-loop]')].some((v) => !v.paused));
-      check(true, `${id}: closing it stops it, and the cards go on`);
+      await until(page, () => [...document.querySelectorAll('.strip video')].some((v) => !v.paused));
+      check(true, `${id}: closing it stops it, and the strips go on`);
     }
     check(page.errors.length === 0, `no errors ${page.errors.join(' | ')}`);
     await leave(page);
@@ -388,9 +583,10 @@ const parts = {
     await middle(page, 'control');
     await until(page, () => getComputedStyle(document.querySelector('.spot')).visibility === 'visible');
     check(true, 'without the internet the saved copy opens, villa included');
-    for (const path of ['/games/', '/ar/apps/']) {
+    for (const path of ['/games/', '/ar/apps/', '/websites/']) {
       await page.goto(BASE + path, { waitUntil: 'load' });
-      check(await page.isVisible('.piece h2') && await page.$eval('.piece img', (i) => i.naturalWidth > 0), `without the internet ${path} opens with its pictures`);
+      // The tall pages of the websites are not kept: their sites can't be opened without the internet either.
+      check(await page.isVisible('.piece h2') && (path === '/websites/' || await page.$eval('.piece img', (i) => i.naturalWidth > 0)), `without the internet ${path} opens`);
     }
     await page.context().setOffline(false);
     await page.click('[data-offline]');
@@ -408,8 +604,11 @@ const parts = {
     check(await page.isVisible('.menu:not(.phones) .menu-list a'), 'without JavaScript the globe still opens its list');
     await leave(page);
     const apps = await visit('/fr/apps/', nojs);
-    check((await apps.$$eval('.piece h2', (all) => all.filter((h) => h.checkVisibility()).length)) === 7 && await apps.isVisible('.front img'), 'without JavaScript the projects still show');
+    check((await apps.$$eval('.piece h2', (all) => all.filter((h) => h.checkVisibility()).length)) === 7 && await apps.isVisible('.trio img'), 'without JavaScript the projects still show');
     await leave(apps);
+    const games = await visit('/games/', nojs);
+    check(await games.isVisible('.strip.open img') && !(await games.isVisible('.keys')) && await games.getAttribute('[data-piece="ichir"] h2 a', 'href') === '/film/ichir.mp4', 'and no button that would do nothing: the name of a game leads to its film');
+    await leave(games);
 
     const flat = await launch('--disable-3d-apis');
     const old = await visit('/', {}, flat);

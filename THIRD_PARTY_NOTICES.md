@@ -116,7 +116,7 @@ their geometry (textures and other attributes removed, simplified, quantized) fo
 
 All three are recordings of the owner's own games. None of the files the games are made of is on this site.
 
-**Ichir** (`ichir.mp4`, `ichir-loop.mp4`):
+**Ichir** (`ichir.mp4`, `ichir-1.mp4` to `-4`):
 
 - **Face:** [ICT-FaceKit](https://github.com/ICT-VGL/ICT-FaceKit), © 2020 USC Institute for Creative Technologies, MIT License (same terms as printed above).
 - **Body:** [MakeHuman](http://www.makehumancommunity.org/), CC0.
@@ -124,7 +124,7 @@ All three are recordings of the owner's own games. None of the files the games a
 - **Stars:** [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn, BSD 3-Clause License. Only its star catalogue was used, to draw the sky in the film; none of its code is on this site.
 - **Milky Way:** NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.
 
-**Sarag** (`sarag.mp4`, `sarag-loop.mp4`):
+**The untitled game** (`untitled.mp4`, `untitled-1.mp4` to `-4`):
 
 - **Bodies:** "Reom", from [CharMorph-db](https://github.com/Upliner/CharMorph-db), mesh by ComplexAce, morphs and textures by Hope, licensed under [Creative Commons Attribution](https://creativecommons.org/licenses/by/4.0/). Modified: face and build shaped anew, skin repainted, clothes and gear made for the game.
 - **Movement:** [AGLS](https://www.patreon.com/JakubW) (Adventure Game Locomotion System) by Jakub W (Jakub Wos), used with his permission.
@@ -132,7 +132,7 @@ All three are recordings of the owner's own games. None of the files the games a
 - **Town plan:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, Open Database License 1.0.
 - **Models and textures:** [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0.
 
-**Belote** (`belote.mp4`, `belote-loop.mp4`): its characters began as **Ellie Rig**, **Rain Rig** and **Snow Rig**, © Blender Foundation, [studio.blender.org](https://studio.blender.org), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Modified: proportions, clothes, hair, colours, fewer triangles.
+**Belote** (`belote.mp4`, `belote-1.mp4` to `-4`): its characters began as **Ellie Rig**, **Rain Rig** and **Snow Rig**, © Blender Foundation, [studio.blender.org](https://studio.blender.org), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Modified: proportions, clothes, hair, colours, fewer triangles.
 
 ## The pictures of the apps (`src/assets/work/`)
 
@@ -140,6 +140,7 @@ Screenshots of the owner's own apps.
 
 - **Warsh Mushaf:** the text and the font on its pages are © King Fahd Glorious Quran Printing Complex, used with its written authorization.
 - **Seken:** the homes are samples, not real offers. Their photos are from [Unsplash](https://unsplash.com/license).
+- **The three Tasufra apps:** the posters, album covers and book covers in the pictures belong to their owners (studios, labels and publishers). They are not covered by any licence of this repository. Nothing here suggests that their owners know or support this site.
 
 ## The villa (`public/models/villa.glb`)
 

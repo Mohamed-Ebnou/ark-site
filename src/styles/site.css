@@ -282,100 +282,133 @@ main, .bar, .foot { position: relative; z-index: 1; }
 .app-icon { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line-strong); }
 .app-icon svg { width: 22px; height: 22px; fill: var(--text); }
 
-/* The three project pages: wide quiet cards, two in a row, with the words under them. An odd number gives the first one
-   the whole row. */
-.projects { padding-block: 136px 120px; }
+/* The three project pages. The pictures stand on the page itself, without a box or a frame: only a soft shadow, and a line
+   as thin as a hair, so that a white screen doesn't melt into a white page. Each kind moves in its own way (projects.ts). */
+.projects { padding-block: 136px 120px; overflow-x: clip; }
 /* The sky of the home page, without its 3D. */
 :root:has(.projects) { --paper: color-mix(in srgb, #fdfdfe, #010b1c var(--n)); background: linear-gradient(color-mix(in srgb, #cfeaff, #010b1c var(--n)), var(--paper) 720px) no-repeat var(--paper); }
 .projects .head { max-width: 52rem; gap: 14px; }
 .projects h1 { font-size: clamp(44px, 6.6vw, 92px); }
-.pieces { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px clamp(16px, 2.2vw, 28px); }
-.piece { position: relative; display: grid; gap: 18px; align-content: start; grid-template: 'fan' auto 'words' auto / minmax(0, 1fr); }
+.pieces {
+  list-style: none; margin: 52px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 92px;
+  --edge: 0 0 0 1px var(--line), 0 1.5px 5px rgb(3 18 38 / 0.07), 0 26px 50px -22px rgb(3 18 38 / calc(0.36 + 0.5 * var(--night)));
+}
+.piece { position: relative; display: grid; gap: 20px 32px; grid-template: 'show show' auto 'words keys' auto / minmax(0, 1fr) auto; }
 .piece > * { transition: opacity var(--mid) var(--ease); }
 
-/* The fan: --open goes from 0 to 1, and everything in it moves with that one number. Widths are shares of the card (cqi). */
-.fan {
-  grid-area: fan; container-type: inline-size; position: relative; display: grid; place-items: center; overflow: clip;
-  aspect-ratio: 16 / 11; border-radius: 28px;
-  --take: calc(82% - 36% * var(--night)); /* at night a pale picture doesn't light up the whole page */
-  background: linear-gradient(115deg, color-mix(in oklab, var(--a) var(--take), var(--surface)), color-mix(in oklab, var(--b) var(--take), var(--surface)));
-}
-.fan > * { grid-area: 1 / 1; height: auto; object-fit: cover; transition: transform var(--slow) var(--ease), box-shadow var(--slow) var(--ease); }
-.side {
-  --d: calc(var(--dir) * var(--way, 1));
-  box-shadow: 0 1.4cqi 4cqi -1.4cqi rgb(3 18 38 / 0.5);
-  transform: translateX(calc(var(--d) * (var(--rest) + var(--open, 0) * var(--out)))) rotate(calc(var(--d) * (1.5deg + var(--open, 0) * var(--tilt)))) scale(var(--back));
-}
-:dir(rtl) .side { --way: -1; }
-.front {
-  position: relative; overflow: clip; box-shadow: 0 2cqi 5cqi -1.6cqi rgb(3 18 38 / 0.55);
-  transform: translateY(calc(var(--open, 0) * -0.6cqi)) scale(calc(1 + var(--open, 0) * 0.035));
-}
-.front > * { width: 100%; height: 100%; object-fit: cover; }
-.front video { position: absolute; inset: 0; opacity: 0; transition: opacity var(--slow) var(--ease); }
-.front video.on { opacity: 1; }
-/* Pointed at, reached with the keyboard, or (projects.ts) in the middle of a touch screen. */
-.piece:is(:focus-within, .open) { --open: 1; }
-@media (hover: hover) {
-  .piece:hover { --open: 1; }
-  .pieces:has(.piece:hover) .piece:not(:hover) > * { opacity: 0.42; }
-}
-/* Asked for less motion: every fan simply lies open. */
-@media (prefers-reduced-motion: reduce) { .piece { --open: 1; } .fan > *, .front video { transition: none; } }
-
-.of-games .fan { --rest: 4cqi; --out: 17cqi; --tilt: 5deg; --back: 0.88; }
-.of-games .fan > * { width: 60cqi; aspect-ratio: 16 / 9; border-radius: 2.4cqi; }
-/* A computer, with a phone at each side of it. */
-.of-websites .fan { --rest: 25cqi; --out: 12.5cqi; --tilt: 4deg; --back: 1; }
-.of-websites .front { width: 62cqi; aspect-ratio: 16 / 10; border-radius: 1.8cqi; }
-.of-websites .side { width: 19cqi; }
-.of-apps .fan { --rest: 7cqi; --out: 19cqi; --tilt: 6.5deg; --back: 0.9; }
-.of-apps .fan > * { width: 25.5cqi; }
-:is(.of-apps, .of-websites) .fan > * { border: 0.7cqi solid #0a0c10; background: #0a0c10; } /* the dark rim of a screen */
-:is(.of-apps .fan > *, .of-websites .side) { border-radius: 4.2cqi; }
-.of-apps .front > * { border-radius: 3.4cqi; }
-@media (min-width: 761px) {
-  .piece:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
-  .piece:first-child:nth-last-child(odd) .fan { aspect-ratio: 21 / 9; }
-  .of-games .piece:first-child:nth-last-child(odd) .fan { --rest: 5cqi; --out: 20cqi; }
-  .of-games .piece:first-child:nth-last-child(odd) .fan > * { width: 50cqi; border-radius: 1.6cqi; }
-  .of-websites .piece:first-child:nth-last-child(odd) .fan { --rest: 19cqi; --out: 13cqi; }
-  .of-websites .piece:first-child:nth-last-child(odd) .front { width: 50cqi; border-width: 0.5cqi; border-radius: 1.4cqi; }
-  .of-websites .piece:first-child:nth-last-child(odd) .side { width: 14cqi; border-width: 0.5cqi; border-radius: 2.8cqi; }
-  .of-apps .piece:first-child:nth-last-child(odd) .fan { --rest: 4cqi; --out: 14cqi; }
-  .of-apps .piece:first-child:nth-last-child(odd) .fan > * { width: 15.6cqi; border-width: 0.45cqi; border-radius: 2.6cqi; }
-  .of-apps .piece:first-child:nth-last-child(odd) .front > * { border-radius: 2.1cqi; }
-}
-
-.piece-words { grid-area: words; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 20px; padding-inline: 4px; }
+.piece-words { grid-area: words; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 4px 20px; padding-inline: 4px; }
 .piece-words h2 { font-size: clamp(22px, 2.2vw, 30px); line-height: 1.2; letter-spacing: -0.025em; }
 .piece-words p { grid-column: 1 / -1; color: var(--text-2); font-size: clamp(16px, 1.3vw, 18px); line-height: 1.45; }
 .piece-words .piece-label { grid-area: 1 / 2; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); white-space: nowrap; }
 .piece:has(a[target]) .piece-label { color: var(--blue); }
 .piece-words .piece-note { display: flex; align-items: flex-start; gap: 6px; font-size: 14px; line-height: 20px; color: var(--muted); }
 .piece-note svg { flex: none; width: 18px; height: 20px; margin-inline-start: -4px; fill: var(--blue); }
-/* The whole card is the link. */
+/* The whole card is the link, so what lies in a picture must stay under it (isolation). For a game only its words are the
+   link, because its strips are buttons. */
 .piece a { text-decoration: none; }
-.piece a::after { content: ''; position: absolute; inset: 0; border-radius: 28px; }
+.piece a::after { content: ''; position: absolute; inset: 0; border-radius: 24px; }
 .piece a:focus-visible { outline: none; }
 .piece a:focus-visible::after { outline: 2px solid var(--blue); outline-offset: 4px; }
-.pause { grid-area: fan; place-self: end; z-index: 2; margin: 14px; }
+.of-games .piece-words { position: relative; }
+
+/* Under the picture: the names of a website's pages, and the button that stops what moves. */
+.keys { grid-area: keys; position: relative; z-index: 2; display: flex; align-items: center; align-self: start; gap: 22px; }
+.key { position: relative; height: 44px; padding: 0; border: 0; background: none; font-size: 15px; font-weight: 500; white-space: nowrap; color: var(--text-2); cursor: pointer; transition: color var(--fast) var(--ease); }
+.key:hover, .key[aria-pressed='true'] { color: var(--text); }
+.key::before, .key::after { content: ''; position: absolute; inset-inline: 0; inset-block-end: 6px; height: 2px; border-radius: 1px; background: var(--line-strong); }
+.key::after { background: var(--blue); transform: scaleX(0); transform-origin: left; }
+:dir(rtl) .key::after { transform-origin: right; }
+.key[aria-pressed='true']::after { transform: scaleX(var(--done, 0)); }
 .pause svg { fill: currentColor; }
 .i-play, [data-stopped='true'] .i-pause { display: none; }
 [data-stopped='true'] .i-play { display: block; }
+@media (scripting: none) { .keys, .strip-play { display: none !important; } }
+
+/* A game: four strips, one of them open. Its picture is as tall as the strip from the start (as wide, where the strips lie
+   one above the other), so opening a strip uncovers it instead of making it grow. */
+.strips { grid-area: show; display: flex; gap: 10px; aspect-ratio: 2.6; }
+.strip {
+  --x: var(--at-x); --y: var(--at-y);
+  position: relative; isolation: isolate; flex: 1 1 0; min-width: 0; overflow: clip; padding: 0; border: 0; border-radius: 20px;
+  background: var(--surface); box-shadow: var(--edge); color: #fff; text-align: start; cursor: pointer;
+  transition: flex-grow var(--slow) var(--ease), height var(--slow) var(--ease);
+}
+.strip.open { --x: 0.5; --y: 0.5; flex-grow: 7; }
+.strip:focus-visible { border-radius: 20px; }
+.scene { position: absolute; inset-block: 0; left: 50%; min-width: 100%; aspect-ratio: 16 / 9; transform: translateX(calc(var(--x) * -100%)); transition: transform var(--slow) var(--ease); }
+.scene > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scene video { opacity: 0; transition: opacity var(--slow) var(--ease); }
+.scene video.on { opacity: 1; }
+.strip::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(4 12 24 / 0.12) 45%, rgb(4 12 24 / 0.72)); transition: opacity var(--slow) var(--ease); }
+.strip.open::after { opacity: 0.5; }
+.strip:not(.open):hover::after { opacity: 0.7; }
+.strip-name { position: absolute; z-index: 1; inset-inline: 14px; inset-block-end: 14px; font-size: 15px; line-height: 19px; font-weight: 500; text-wrap: balance; text-shadow: 0 1px 8px rgb(4 12 24 / 0.6); }
+/* A press on the open strip starts the film. */
+.strip-play { position: absolute; z-index: 1; inset-inline-end: 14px; inset-block-end: 14px; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: rgb(24 36 54 / 0.62); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); opacity: 0; visibility: hidden; transition: opacity var(--mid) var(--ease), background-color var(--fast) var(--ease); }
+.strip.open .strip-play { opacity: 1; visibility: visible; }
+.strip.open:hover .strip-play { background: var(--blue-fill); }
+.strip-play svg { width: 22px; height: 22px; fill: currentColor; }
+@media (max-width: 900px) {
+  .strips { flex-direction: column; gap: 8px; aspect-ratio: auto; container-type: inline-size; }
+  .strip, .strip.open { flex: none; }
+  .strip { height: 52px; border-radius: 16px; }
+  .strip:focus-visible { border-radius: 16px; }
+  .strip.open { height: 56.25cqi; }
+  .scene { inset: 50% 0 auto; transform: translateY(calc(var(--y) * -100%)); }
+  .strip-name { inset-block-end: 16px; }
+  /* A bar is too low for the shade that comes up from the foot of a strip: here it comes from the side of the name. */
+  .strip::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(to right, rgb(4 12 24 / 0.78), rgb(4 12 24 / 0.5) 34%, transparent 70%); transition: opacity var(--slow) var(--ease); }
+  :dir(rtl) .strip::before { transform: scaleX(-1); }
+  .strip.open::before, .strip:not(.open)::after { opacity: 0; }
+}
+
+/* A website: a window in which its pages scroll by. Each page is one tall picture; when it has reached its end the next one
+   slides over it. On a phone the window stands upright and shows the site the way a phone does. */
+.window { grid-area: show; container-type: size; position: relative; isolation: isolate; overflow: clip; width: 100%; aspect-ratio: 16 / 10; min-height: 260px; max-height: calc(100svh - 176px); border-radius: 22px; background: var(--surface); box-shadow: var(--edge); }
+.page { position: absolute; inset: 0; visibility: hidden; transform: translateX(calc(var(--way, 1) * 100%)); }
+:dir(rtl) .page, :dir(rtl) .side { --way: -1; }
+.page:is(.now, .gone) { transition: transform 760ms var(--ease), visibility 760ms; }
+.page.now { z-index: 1; visibility: visible; transform: none; box-shadow: 0 0 40px rgb(3 18 38 / 0.3); }
+.page.gone { transform: translateX(calc(var(--way, 1) * -24%)); }
+.page img { width: 100%; height: auto; }
+.page:is(.now, .gone) img { will-change: transform; } /* moved by projects.ts */
+
+/* An app: one phone, and two more behind it that slide out, one to each side. Straight, and all the same size. */
+.of-apps { gap: 84px 28px; }
+.of-apps .piece { grid-template: 'show' auto 'words' auto / minmax(0, 1fr); align-content: start; }
+.of-apps .piece-words { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+.of-apps .piece-label { grid-area: auto; order: 1; }
+.trio { grid-area: show; container-type: inline-size; isolation: isolate; display: grid; place-items: center; --w: 25cqi; --gap: 3.4cqi; }
+.trio:focus-visible { border-radius: 24px; }
+.trio img { grid-area: 1 / 1; position: relative; z-index: 1; width: var(--w); height: auto; border-radius: calc(var(--w) * 0.135); box-shadow: var(--edge); transition: transform var(--slow) var(--ease); }
+.trio .side { z-index: 0; transform: translateX(calc(var(--dir) * var(--way, 1) * (0.14 + 0.86 * var(--open, 0)) * (var(--w) + var(--gap)))) scale(calc(0.88 + 0.12 * var(--open, 0))); }
+/* Pointed at, reached with the keyboard, or (projects.ts) in the middle of a touch screen. */
+.of-apps .piece:is(:focus-within, .open) { --open: 1; }
+@media (hover: hover) {
+  .of-apps .piece:hover { --open: 1; }
+  .of-apps:has(.piece:hover) .piece:not(:hover) > * { opacity: 0.42; }
+}
+/* Side by side where there is room for six phones in a row. An odd number gives the first app the whole row. */
+@media (min-width: 1000px) {
+  .of-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trio { --w: 29cqi; --gap: 3.6cqi; }
+  .of-apps .piece:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+  .of-apps .piece:first-child:nth-last-child(odd) .trio { --w: 18.6cqi; --gap: 2.4cqi; }
+}
 @media (max-width: 760px) {
   .projects { padding-block: 104px 96px; }
-  .pieces { grid-template-columns: minmax(0, 1fr); gap: 52px; margin-block-start: 36px; }
-  .fan { aspect-ratio: 4 / 3; border-radius: 24px; }
-  .of-apps .fan { aspect-ratio: 1 / 1.02; }
-  .of-games .fan { --rest: 3cqi; --out: 11cqi; }
-  .of-games .fan > * { width: 74cqi; border-radius: 3cqi; }
-  .of-websites .fan { --rest: 27cqi; --out: 8cqi; }
-  .of-websites .front { width: 70cqi; border-radius: 2.4cqi; }
-  .of-websites .side { width: 23cqi; border-width: 0.8cqi; border-radius: 4.6cqi; }
-  .of-apps .fan { --rest: 8cqi; --out: 18cqi; }
-  .of-apps .fan > * { width: 40cqi; border-width: 1cqi; border-radius: 6.4cqi; }
-  .of-apps .front > * { border-radius: 5.2cqi; }
+  .pieces { gap: 64px; margin-block-start: 36px; }
+  .piece { column-gap: 16px; }
+  .of-websites .piece:has(.key) { grid-template: 'show' auto 'keys' auto 'words' auto / minmax(0, 1fr); row-gap: 10px; }
+  .of-websites .keys { justify-content: space-between; }
+  .window { aspect-ratio: 390 / 760; max-height: calc(100svh - 150px); border-radius: 20px; }
+  .trio { --w: 46cqi; --gap: 4cqi; }
+}
+/* Asked for less motion: the phones stand side by side from the start, and strips and pages change at once. */
+@media (prefers-reduced-motion: reduce) {
+  .of-apps .piece { --open: 1; }
+  .strip, .strip *, .strip::before, .strip::after, .page:is(.now, .gone), .trio img { transition: none; }
+  .key[aria-pressed='true']::after { transform: none; }
 }
 
 /* The room a game's film is shown in: the whole screen, black. */

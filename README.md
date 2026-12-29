@@ -96,13 +96,21 @@ Each chapter is a `<section>` in `src/components/Page.astro`. Its text lives in 
 
 `/games/`, `/websites/` and `/apps/`, and the same three under `/fr/` and `/ar/`. The tabs in the top bar and links in the footer lead there. They have no 3D and work without JavaScript.
 
-- **A fan of cards.** Each project is a wide tile with one picture. Point at it, or reach it with the keyboard, and two more slide out from behind it, tilted, one to each side, while the other projects step back. On a touch screen a fan opens when it reaches the middle of the screen. For visitors who asked for less motion every fan simply lies open.
-- **Games play by themselves.** While a card is on screen it plays a short silent piece of its film, with a pause button. A press opens the whole film, with sound. With a data saver or reduced motion nothing plays until its button is pressed.
-- **Websites** show the real site on a computer, with a phone at each side. A press opens the site.
-- **Mobile apps** show three real screens each.
-- **Labels.** A game or an app says *Coming soon* until it has an address. Ark Home has neither label nor link on purpose (`quiet` in `src/site.ts`): Ark installs it itself.
+The pictures stand on the page itself, without a box or a frame. Each page moves in its own way:
 
-**To add a project:** its words in `work.items` (`src/i18n.ts`, all three languages), three pictures in `src/assets/work/` named after its id (`<id>-1.webp` stands in the middle, `-2` slides out before it, `-3` after it), and its address in `src/site.ts` once it has one. A game also needs its film, `public/film/<id>.mp4`, and the silent piece for its card, `<id>-loop.mp4`. The length and size written on the card are read from the film when the site is built. A unit test fails if a picture, a film or a translation is missing.
+- **Games: strips that open.** One wide band per game, cut into four strips, each a different side of it. One is open and plays a silent scene of about four seconds; then the next one opens. Pointing at a strip, reaching it with the keyboard or tapping it opens it, and it plays again as long as the pointer or the keyboard stays. A press on the open strip starts the whole film, with sound. On a phone the strips lie one above the other.
+- **Websites: a window that scrolls.** The real pages of each site scroll by from top to bottom, one page after the other. Their names under the window light up and can be pressed. A press on the window opens the site. The script moves the pages itself, on every frame: with a CSS animation Safari paints only the part of a tall picture that was in view at the start, and the rest of the window stays empty. On a phone the window stands upright and shows the site as a phone does. Each language shows the site in its own language; Clean Team exists only in French.
+- **Mobile apps: three phones side by side.** One stands in the middle. Point at it, or reach it with the keyboard, and two more slide out from behind it, straight and equally tall. On a touch screen that happens in the middle of the screen.
+- **Nothing runs unseen.** A strip or a window moves only while it is on screen, never behind an open film, and each has a button that stops it. With reduced motion or a data saver nothing starts by itself; strips and pages still open with a press.
+- **Labels.** A game or an app says *Coming soon* until it has an address. Two have neither label nor link (`quiet` in `src/site.ts`): Ark installs Ark Home itself, and the untitled game says in its name that it isn't finished.
+
+**To add a project:** its words in `work.items` (`src/i18n.ts`, all three languages), its address in `src/site.ts` once it has one, and its pictures in `src/assets/work/`. Unit tests fail if one is missing or has the wrong shape.
+
+| Kind | Pictures, named after the project's id | Also |
+|---|---|---|
+| App | `<id>-1.webp` stands in the middle, `-2` slides out before it, `-3` after it; all 600 × 1305, a whole iPhone screen | |
+| Game | four stills, `<id>-1.webp` to `-4`, 16:9; the point a closed strip should show is in `focus` (`src/pieces.ts`) | four names in `parts`; in `public/film/` a silent clip for each strip (`<id>-1.mp4` to `-4`) and the film (`<id>.mp4`), whose length and size the build reads and writes on the page |
+| Website | each page as one tall picture: `page-<id>-<n>-<language>.webp`, 1920 px wide, and `…-phone.webp`, 780 px wide; without the language if the site has only one | the names of its pages in `parts` |
 
 ### Where there is no 3D
 
@@ -198,7 +206,7 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
 ## Privacy, offline, security
 
 - **No third parties.** No CDNs, no Google Fonts, no analytics, no cookies. Fonts, scripts and everything else are served from the site itself. The counter on the first screen shows this live, from the browser's own record.
-- **Offline copy, only on request.** "Keep this site on this device" (a footer link) registers `public/sw.js`, which downloads the file list written at build time by `scripts/postbuild.mjs` (101 files, about 3.5 MB to download, at the last build). From then on the copy answers first. A second press removes it all.
+- **Offline copy, only on request.** "Keep this site on this device" (a footer link) registers `public/sw.js`, which downloads the file list written at build time by `scripts/postbuild.mjs` (95 files, about 3 MB to download, at the last build). The films and the tall pictures of the websites stay out of it. From then on the copy answers first. A second press removes it all.
   - **All or nothing:** if a file still fails on the second try, nothing is kept and the visitor is told.
   - **Updates:** every build puts a new fingerprint in `sw.js`, so a saved copy notices a newer site, downloads it behind the page and shows it on the next visit. An update that fails leaves the old copy whole.
 - **One-file edition.** `/edition/en/`, `/edition/fr/` and `/edition/ar/` are complete, self-contained HTML files: inline CSS, system fonts, no scripts, no requests. They download as `ark-en.html` and so on.
@@ -246,10 +254,11 @@ The four services are named on the receipt, each linked to its source.
 - No claims that couldn't be checked (no "no subscription", no device counts).
 - The cloud latency is labelled *simulated*; the local one is *measured*.
 - The three media apps are all called *Tasufra* on the phone. The site tells them apart as Tasufra films, music and books.
-- **Pictures of the apps** are the real apps. Ark Home and the three Tasufra apps run with a made-up house and a made-up library: only covers the owner has cleared or the site generates, no other company's posters, no real home and nothing private. Diwan, Warsh Mushaf and Seken use the owner's own store pictures; Seken's show sample listings. Take new ones the same way.
-- **Pictures of the websites** are screenshots of the live sites.
-- The project pages link only to what is out. The rest says *Coming soon* until its address is added in `src/site.ts`; Ark Home says nothing.
-- ***Sarag* is shown with the owner's own recording.** Shots in which the name or the emblem of a real hotel can be read well were left out, and the piece that plays by itself has no close-up violence. The film flashes, so its card says so, like *Ichir*'s. Before the game itself is released, the origin of some of its animations has to be checked.
+- **Pictures of the apps** are the real apps, on an iPhone's screen, so that all phones stand equally tall. Ark Home runs with a made-up house, the three Tasufra apps with a made-up library; no real home and nothing private. Diwan and Warsh Mushaf use the owner's own store pictures. Seken's show its sample homes, read as a guest. Take new ones the same way.
+- **Covers in the three Tasufra apps** are real: world-famous films, series, albums and books. They belong to studios, labels and publishers. On 29 December 2026 the owner of this site accepted the risk that one of them asks for a cover to be taken down; the footer says whose they are. To drop them, take new pictures of the apps. **Don't send these pictures to an app store:** developers [report](https://developer.apple.com/forums/thread/751452) that Apple [turned down](https://developer.apple.com/forums/thread/21550) pictures with other people's covers. The description of the book on one of them was written for this site.
+- **Pictures of the websites** are screenshots of the live sites, taken on 29 December 2026. Take new ones when a site changes.
+- The project pages link only to what is out. The rest says *Coming soon* until its address is added in `src/site.ts`; Ark Home and the untitled game say nothing.
+- **The untitled game is shown with the owner's own recording.** Shots in which the name or the emblem of a real hotel can be read were left out, and the scenes that play by themselves have no close-up violence and no flashes. The film flashes, so its page says so, like *Ichir*'s. Before the game itself is released, the origin of some of its animations has to be checked.
 - The cinema shows real artwork for eight titles; the owner states they hold the rights. Other titles get generated covers.
 
 ---
@@ -270,9 +279,10 @@ The four services are named on the receipt, each linked to its source.
 | **Studio Hosqo** (Gumroad) | Free packs: 40 gradient maps, 20 glass-distortion textures, a displacement map, a MacBook mockup. Paid (US$5 each): Gradient Maps Vol. 1/2, Mixed Texture Pack, Mockup Pack 1. | **Not added yet.** Free Gumroad products still need a checkout with your email, which wasn't done on your behalf. Only Mockup Pack 1 states commercial use. To add them, download the packs and export what's needed as PNGs (the glass and displacement packs are Photoshop files), for example the gradients as small PNG strips. Natural uses are colour grading per scene, the glass refraction and the crumble. |
 | **reactdrop.dev** | Couldn't be reached | Dropped at the owner's request. |
 | **Ichir, the film** (`public/film/`) | The owner's own game film | Cut and compressed from `media/videos/hafid-teaser.mp4` in the game's repository. The sources it was made with ask for the credits in the footer; notices in `THIRD_PARTY_NOTICES.md`. Checked for flashing: no part of the picture flashes more than three times a second. |
-| **Sarag, the film** | The owner's own screen recording of the game | The best 29 seconds, and a silent piece of about 10. Its sources ask for the credits in the footer; notices in `THIRD_PARTY_NOTICES.md`. |
+| **The untitled game, the film** | The owner's own screen recording of the game | The best 29 seconds, and four silent scenes. Its sources ask for the credits in the footer; notices in `THIRD_PARTY_NOTICES.md`. |
 | **Belote, the film and pictures** | Recorded from the owner's own game, four computer players at the table | Its three characters started as Blender Studio's Ellie, Rain and Snow rigs (CC BY 4.0), changed. Credited in the footer. |
 | **Pictures of the apps and websites** (`src/assets/work/`) | The owner's own apps and sites | See [Content and claims](#content-and-claims). |
+| **Covers inside the Tasufra pictures** | Real covers of world-famous films, series, albums and books, found through Apple's public search (music, books), TVmaze (series), Wikipedia (films) and Open Library | They belong to their owners; used at the owner's risk, see [Content and claims](#content-and-claims). Said in the footer and in `THIRD_PARTY_NOTICES.md`. |
 | **Blender 4.5** | GPL tool; what is made with it is the maker's own | Made the villa and its light. Nothing of Blender is in the site. |
 | IBM Plex fonts | SIL Open Font License | Self-hosted through `@fontsource`. |
 | three.js | MIT | The 3D engine and its add-ons (RoundedBoxGeometry, MeshSurfaceSampler, RoomEnvironment, BufferGeometryUtils). |
@@ -289,7 +299,7 @@ THIRD_PARTY_NOTICES.md  licence notices for what was adapted from others
 public/
   media/                cover artwork for the cinema
   models/               3D models: the villa, and shapes for the timeline and Connected
-  film/                 for each game, the film with sound and the silent piece its card plays
+  film/                 for each game, the film with sound and the four silent scenes of its strips
   _headers              CSP, privacy headers and caching (Netlify / Cloudflare format)
   _redirects            the old address of the projects
   sw.js                 offline copy, installed only on request
@@ -300,8 +310,8 @@ scripts/villa/build.py  models, furnishes and lights the villa, in Blender
 src/
   i18n.ts               every word, in en / fr / ar
   site.ts               contact details, addresses of the projects, footer coordinates
-  pieces.ts             the projects of one kind with their pictures, films and colours
-  assets/work/          three pictures per project, resized by the build
+  pieces.ts             the projects of one kind with their pictures, films and addresses
+  assets/work/          the pictures of the projects
   mark.ts               the logo's points (single source of truth)
   components/
     Layout.astro        what every page shares: head, top bar, back to top, footer
@@ -321,7 +331,7 @@ src/
     fonts.css           the eleven font files the site needs
   scripts/
     main.ts             top bar, theme, focus pull, rail, cloud demo, Control, offline copy
-    projects.ts         the fans on touch screens, and the films
+    projects.ts         the strips, the windows, the phones on touch screens, and the films
     game-core.ts, game.ts   the small game at the end
     lang.js             opens the main address in the visitor's language
     repair.js           fetches code again that an update left missing
@@ -336,41 +346,47 @@ src/
 tests/
   unit/logic.test.mjs   the logo, the count, glyph maths
   unit/copy.test.mjs    translations complete, no empty strings, no banned names, no headline periods, chapters numbered, built output clean, models compressed
-  unit/projects.test.mjs   three pictures each, films, addresses, labels, the old address
+  unit/projects.test.mjs   pictures and their shapes, clips and films, languages, addresses, labels, the old address and the old name
   unit/game.test.mjs    plays the small game to its end, in both directions
   unit/lang.test.mjs    the language the main address opens in
   unit/offline.test.mjs the offline copy: all or nothing, safe updates, answers without the internet
   e2e/run.mjs           browser checks against the build
 ```
 
-About 6,000 lines of source, 850 for the villa's script and 800 of tests.
+About 6,200 lines of source, 850 for the villa's script and 1,070 of tests.
 
 ---
 
 ## Tests and checks
 
-- **Unit tests** (`npm test`): 30 tests, **all passing** at the last run.
+- **Unit tests** (`npm test`): 34 tests, **all passing** at the last run.
   - The logo is the owner's drawing, point for point, in the page, in 3D and in the tab icon.
   - The count on the first screen counts other companies only. It ignores `data:` URLs, and files that a visitor's own browser extensions add to every page: those had made the counter show 2 to someone with two of them.
   - The glyph shape vectors pick the right letter for darkness, edges and brightness.
   - All three languages have every key, with no empty strings, no banned names and no headline periods; the chapters are numbered 01 to 08.
-  - Every project has its three pictures, every game its film, every website its address. Ark Home has no label. The old address of the projects leads to a page that exists.
+  - Every project has its pictures and nothing lies around without a project. All pictures of the apps have the shape of the same phone. Every game has its film, and four strips with a name, a still and a short clip each. Every website has its address, and its pages in both sizes and in the language of the page. Ark Home and the untitled game have no label. The old address of the projects leads to a page that exists, and the first name of the untitled game is nowhere on the site.
   - The small game can be finished in both directions, a fall costs only the way back to the last box, and the gate stays shut while a box is closed.
   - The built site is clean, and its 3D models are compressed and unpack to the originals.
   - The offline copy, run outside a browser: a first save is all or nothing, an update that fails leaves the old copy whole, a finished one drops files nobody needs, and saved pages answer without the internet.
   - The main address opens in the language of the device; a language chosen on the site wins; shared links stay as shared.
 - **Build check:** `npm run build` fails on banned names.
-- **Browser tests** (`npm run test:e2e`): **122 checks, all passing** on 29 December 2026, in 12 parts that run four at a time; about 40 seconds on a Mac. `npm run test:e2e -- films game` runs only those two. The parts:
+- **Browser tests** (`npm run test:e2e`): **176 checks, all passing** on 29 December 2026, in 14 parts that run four at a time; about 20 seconds on a Mac. `npm run test:e2e -- films game` runs only those two. The parts:
   - `languages`: every screen of the home page in each language, no errors, no request to another company, the right `lang` and `dir`;
   - `bar`: the tabs, the globe, the moon and the phone menu, by mouse, touch and keys;
-  - `pages`: the nine project pages, their pictures, links and labels, fitting a phone;
-  - `fan`: opening by pointer, by keyboard and in the middle of a phone's screen;
-  - `films`: the silent pieces, the pause button, the film with sound, one film after another;
+  - `pages`: the nine project pages, their pictures, languages and labels, fitting a phone;
+  - `apps`: the phones slide out straight and equally tall, by pointer, by keyboard and in the middle of a phone's screen;
+  - `windows`: the websites scroll, move on to the next page, stop with their button and follow a press on a name; from right to left in Arabic;
+  - `games`: the strips open by themselves, by pointer, keyboard and finger, and stop with their button; a finger that comes down just as a strip opens by itself doesn't start the film;
+  - `films`: the whole film with sound, one after another, while the strips wait;
   - `villa`: the cloud demo, pressing rooms and the gate, the dots, the three buttons;
   - `rail`: the chapter names at the edge, out of the way until their line is pointed at;
   - `setup`, `top`, `game` (played through from start to end), `offline` (the saved copy with the network off) and `plain` (no JavaScript, and no WebGL).
 
   On a Mac the runner uses the real graphics chip. Elsewhere the processor draws the 3D, a few pictures a second, and every wait is six times as long. It looks after its own server.
+- **Round of 29 December 2026 (the three project pages).**
+  - **By eye:** all nine pages, in light and dark, on a computer, a tablet and a phone width, and on a low laptop screen.
+  - **Safari,** on the iPhone simulator (iOS 27), filmed and with real touches: the strips and two films with sound, the pages of K-world from top to bottom and parts of SQS and Clean Team, the phones of the apps. The windows also on an iPad simulator. That is where the empty windows showed up (history, 18). Chrome never showed them, so **look at the windows in Safari after every change to them.** Not tried on a real iPhone or iPad.
+  - **Speed:** 60 pictures a second on the three pages, in Chrome with the processor slowed four times.
 - **Round of 28 December 2026.**
   - **By eye:** the home page screen by screen and the nine project pages, in light and dark, on a computer and a phone width. No text cut off, no sideways scrolling, no broken picture, no errors. The villa also at widths from 820 to 2560 px.
   - **Safari:** on the iPhone simulator (iOS 27) only the home page, because the Mac had no memory left for more. It showed a dark square under the villa. Phones have used the plain kind of shadow since; that could not be looked at again on the simulator. Then in Safari's own engine on the Mac (a phone-sized WebKit window, pressed with real mouse events): the cloud demo, the dots, the three buttons, the silent pieces, two films with sound one after the other, the lists of the top bar, the small game and the way back up.
@@ -392,14 +408,15 @@ About 6,000 lines of source, 850 for the villa's script and 800 of tests.
 
 | File | Size |
 |---|---|
-| HTML per language (CSS inlined) | 77–80 KB, ~20 KB compressed |
+| HTML per page (CSS inlined) | home 78–82 KB, project pages 55–62 KB; 13–18 KB compressed |
 | Main script | 9 KB, 4 KB compressed |
 | 3D engine incl. three.js (`stage` and `util`, loaded in the background) | ~650 KB, ~165 KB compressed |
 | Scenes, each loaded when reached | rented 18 KB, house 11 KB, night 8 KB, device 8 KB, cinema 6 KB, hero 4 KB, network 3 KB, places 3 KB, dawn 2 KB; the 46 KB model loader is shared |
 | Villa | 646 KB, 369 KB as sent, once for all four scenes |
 | Small game | 17 KB, 8 KB compressed |
-| Project pages: script | 2.4 KB |
-| Films | with sound: *Ichir* 4.4 MB, *Sarag* 7.6 MB, *Belote* 5.6 MB, only when asked; silent pieces 1.1, 1.4 and 0.7 MB, when their card comes near |
+| Project pages: script | 4 KB, 2 KB compressed |
+| Films | with sound: *Ichir* 4.4 MB, the untitled game 7.6 MB, *Belote* 5.6 MB, only when asked; the twelve silent scenes 4.5 MB together (0.25 to 0.65 MB each), one by one as their strips open |
+| Pages of the websites | 1.2 to 1.4 MB for a computer, 0.9 to 1.0 MB for a phone; only in the visitor's own language and size, each fetched just before its turn |
 | Fonts | 11 files, ~300 KB; a visitor gets 170 KB of them (en, fr) or 235 KB (ar) |
 | Covers, and the other 3D models | 200 KB and 180 KB (the build compresses the models: Cloudflare doesn't) |
 | One-file edition | 14–17 KB |
@@ -410,11 +427,11 @@ What a phone downloads, measured in Chrome from a server that compresses what Cl
 |---|---|---|
 | Home (en) | 420 KB | 1.2 MB |
 | Home (ar) | 530 KB | 1.2 MB |
-| `/games/` | 3.3 MB | 4.0 MB |
-| `/websites/` | | 0.6 MB |
-| `/apps/` | | 1.0 MB |
+| `/games/` | 1.3 MB | 3.3 MB; 5.8 MB if every scene has played |
+| `/websites/` | 0.7 MB | 0.9 MB; 1.2 MB if every page has scrolled by |
+| `/apps/` | 1.2 MB | 1.2 MB |
 
-Before the projects moved to their own pages, the home page came to 1.7 MB on a phone and 2.0 MB on a computer. `/games/` is heavy because its clips play by themselves; with a data saver they don't.
+Before the projects moved to their own pages, the home page came to 1.7 MB on a phone and 2.0 MB on a computer. `/games/` is the heaviest because its scenes play by themselves; with a data saver they don't.
 
 ---
 
@@ -504,13 +521,19 @@ Before the projects moved to their own pages, the home page came to 1.7 MB on a 
    - **Added:** Clean Team on the wheel, the projects page in three languages, and links to it from the header, the footer and the wheel. The group *Apps* is now called *Mobile*.
    - **Shared:** the head, header and footer moved from `Page.astro` to `Layout.astro`; the pictures and addresses of the pieces to `pieces.ts`. The home page itself changed only where the wheel and the links did.
    - **Then:** "Mobile apps: add Ark Home and show screenshots from the apps, not these app icons." Ark Home joined the group, and the four apps show their real screens.
-17. **Three tabs, a villa and a real little game (28 December 2026).** "Remove the coming soon label from Ark Home. I want 3 tabs, one for games, one for websites and one for mobile apps. When you hover over a project 3 images show, one on the right and one on the left. Remove the project section from home. A video of a game should be playing by itself; when clicked you watch the video. You haven't added Sarag. Fix the logo, you changed it. Remove the phone and the tree, improve the 3D model of the house, remove the 10 Proof section and Text mode. I don't like the place of language and dark mode. Add a button to go to the top. Improve this game."
+17. **Three tabs, a villa and a real little game (28 December 2026).** "Remove the coming soon label from Ark Home. I want 3 tabs, one for games, one for websites and one for mobile apps. When you hover over a project 3 images show, one on the right and one on the left. Remove the project section from home. A video of a game should be playing by itself; when clicked you watch the video. You haven't added [the shooter]. Fix the logo, you changed it. Remove the phone and the tree, improve the 3D model of the house, remove the 10 Proof section and Text mode. I don't like the place of language and dark mode. Add a button to go to the top. Improve this game."
    - **Logo:** the earlier one had been redrawn from the app icon, with slightly different corners and a second shade. It is now the owner's master drawing.
-   - **Top bar:** tabs, a globe, a moon. **Pages:** three instead of one, with a fan of cards; Belote, Sarag, Diwan, Warsh Mushaf and Seken joined; the old address forwards.
+   - **Top bar:** tabs, a globe, a moon. **Pages:** three instead of one, with a fan of cards; Belote, the shooter, Diwan, Warsh Mushaf and Seken joined; the old address forwards.
    - **Home:** *Our work*, *Proof*, the phone and *Text mode* went, and the chapters are numbered 01 to 08. *Control* is now the house itself.
    - **House:** a modern villa instead of the courtyard house, lit in advance in Blender.
    - **Game:** from three boxes on flat sand to a level with a beginning, a fall and a homecoming.
    - **Found on the way, and fixed:** the house looked jagged in browsers that limit their own frame rate, because the page took that for a slow graphics chip, lowered the sharpness to 55% and never raised it again. Apple's simulator showed a dark square under the villa. The film player showed the film before for a moment. The one-file preview stopped with an error in English when opened from the disk. The hidden chapter names at the edge of the screen caught presses, so one meant for the villa's gate could jump to another chapter.
+18. **Three pages, three ways to move (29 December 2026).** "Change its name to *Untitled game (work in progress)*. I don't like the grey container in the background, and the Seken app has a very small phone. The images coming from the right and left I only want in the app page, and I don't want them rotated, make it straight. The website pages need a different animation for showing pages. The harsh black line border, the same thing. The game page needs another animation to show the different aspects of it. And I want to show real media in the Tasufra apps, the most popular." The owner chose the scrolling window, the opening strips, real covers and world hits from the ideas offered.
+   - **No boxes, no frames:** the tinted tiles and the black rims went. Pictures stand on the page with a soft shadow and a hair-thin line.
+   - **Apps** kept the two pictures that slide out, now straight and equally tall. Seken's pictures were short Android screens; new ones were taken on an iPhone's. The three Tasufra apps show famous films, series, albums and books.
+   - **Websites:** tall pictures of each page, in three languages and two sizes, scroll through one large window per site. They replace a computer with two phones.
+   - **Games:** twelve silent scenes replace the three loops. *Belote*'s are cut so that none of the game's own buttons gets in the way of ours.
+   - **Found on the way, and fixed:** the phones pushed the header off a phone's screen; a press on a window or on Diwan's phones didn't reach the link, because the pictures lay above it (new tests hold both). In Safari on the iPhone the windows of the websites went blank after the first screenful, and a finger that came down just as a strip opened by itself started the film, with sound.
 
 ---
 

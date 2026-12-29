@@ -12,8 +12,9 @@ export const links: Record<string, string> = {
   'clean-team': 'https://clean-team.mohamedebnou.workers.dev/',
   diwan: 'https://apps.apple.com/us/app/diwan-%D8%AF%D9%8A%D9%88%D8%A7%D9%86/id6714480469',
 };
-// Shown without a label and without a link: Ark installs this one itself.
-export const quiet = ['ark-home'];
+// Shown without a label and without a link: Ark installs the first one itself, and the name of the second already says
+// that it isn't finished.
+export const quiet = ['ark-home', 'untitled'];
 
 // The footer's quiet easter egg: the centre of the Richat rings, Adrar.
 export const coordinates = '21.12° N · 11.40° W';

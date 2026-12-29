@@ -19,13 +19,14 @@ async function walk(dir) {
 const files = (await walk(dist)).sort();
 // Cloudflare compresses text and code on its own, but not 3D models. src/scripts/gl/util.ts unpacks these.
 for (const f of files.filter((f) => f.endsWith('.glb'))) await writeFile(f, gzipSync(await readFile(f), { level: 9 }));
-// Left out of the offline copy: files for hosts, search engines and link previews, which no page loads, and the films,
-// which are several times the size of everything else. Without the internet their still picture stands in.
+// Left out of the offline copy: files for hosts, search engines and link previews, which no page loads; the films, which
+// are several times the size of everything else (without the internet their still pictures stand in); and the tall
+// pictures of the websites, which can't be visited without the internet either.
 const notNeeded = new Set(['/sw.js', '/_headers', '/_redirects', '/404.html', '/robots.txt', '/sitemap.xml', '/og.png']);
 const urls = [], build = createHash('sha256');
 for (const f of files) {
   const url = '/' + relative(dist, f).split(sep).join('/');
-  if (notNeeded.has(url) || url.startsWith('/film/')) continue;
+  if (notNeeded.has(url) || url.startsWith('/film/') || /^\/_astro\/page-.+\.webp$/.test(url)) continue;
   urls.push(url.replace(/index\.html$/, ''));
   build.update(url).update(await readFile(f));
 }

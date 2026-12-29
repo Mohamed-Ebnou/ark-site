@@ -1,8 +1,11 @@
 ---
 // One kind of project on a page of its own: the games, the websites or the mobile apps (src/pieces.ts).
-// Each project is a card with three pictures. The one in the middle is always there; the other two wait behind it, and
-// slide out like a fan when the card is pointed at, reached with the keyboard, or in the middle of a phone's screen.
-// A game's card plays a silent piece of its film, and opens the whole film with sound (src/scripts/projects.ts).
+// Each kind shows itself in its own way, set in motion by src/scripts/projects.ts:
+//   a game      four strips, one of them open. It plays a silent scene, then the next one opens. A press on the open strip
+//               starts the whole film, with sound.
+//   a website   a window in which its pages scroll by, one after the other. A press opens the site.
+//   an app      one phone. Two more slide out from behind it when it is pointed at, reached with the keyboard, or in the
+//               middle of a phone's screen.
 import Layout from './Layout.astro';
 import Words from './Words.astro';
 import { copy, fill, kindFor, megabytes, type Kind, type Lang } from '../i18n';
@@ -11,7 +14,7 @@ import { pieces } from '../pieces';
 interface Props { lang: Lang; kind: Kind }
 const { lang, kind } = Astro.props;
 const t = copy[lang].kinds[kind], work = copy[lang].work;
-const list = await pieces(lang, kind);
+const list = pieces(lang, kind);
 ---
 <Layout lang={lang} title={`${t.title} · Ark`} description={t.body} path={(l) => kindFor(l, kind)} kind={kind}>
     <main id="main" class="projects">
@@ -22,19 +25,41 @@ const list = await pieces(lang, kind);
         </header>
         <ul class={`pieces of-${kind}`}>
           {list.map((p, i) => {
-            const [front, before, after] = p.pictures;
-            const eager = i === 0 ? 'eager' : 'lazy';
+            const loading = i === 0 ? 'eager' : 'lazy';
             return (
               <li class="piece reveal" data-piece={p.id}>
-                {/* Without a link of its own the card can still be reached with the keyboard, so its fan opens there too. */}
-                <div class="fan" style={p.tints} role={p.link || p.film ? undefined : 'group'} aria-label={p.link || p.film ? undefined : p.name} tabindex={p.link || p.film ? undefined : 0}>
-                  <img class="side" style="--dir:-1" src={before.src} width={before.width} height={before.height} alt="" loading={eager} decoding="async" />
-                  <img class="side" style="--dir:1" src={after.src} width={after.width} height={after.height} alt="" loading={eager} decoding="async" />
-                  <div class="front">
-                    <img src={front.src} width={front.width} height={front.height} alt="" loading={eager} decoding="async" />
-                    {p.film && <video data-loop={p.film.loop} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>}
+                {p.scenes && (
+                  <div class="strips" role="group" aria-label={p.name}>
+                    {p.scenes.map((s, n) => (
+                      <button class:list={['strip', { open: n === 0 }]} type="button" aria-pressed={String(n === 0)} style={`--at-x:${s.focus[0]};--at-y:${s.focus[1]}`}>
+                        <span class="scene">
+                          <img src={s.still.src} width={s.still.width} height={s.still.height} alt="" loading={loading} decoding="async" />
+                          <video data-clip={s.clip} muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+                        </span>
+                        <span class="strip-name">{s.name}</span>
+                        <span class="strip-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg><span class="sr-only">{work.watch}</span></span>
+                      </button>
+                    ))}
                   </div>
-                </div>
+                )}
+                {p.pages && (
+                  <div class="window">
+                    {p.pages.map((page, n) => (
+                      <picture class:list={['page', { now: n === 0 }]}>
+                        <source media="(max-width: 760px)" srcset={page.phone.src} width={page.phone.width} height={page.phone.height} />
+                        <img src={page.wide.src} width={page.wide.width} height={page.wide.height} alt={[p.name, page.name].filter(Boolean).join(', ')} loading={n === 0 ? loading : 'lazy'} decoding="async" />
+                      </picture>
+                    ))}
+                  </div>
+                )}
+                {p.screens && (
+                  /* Without a link of its own the card can still be reached with the keyboard, so its phones slide out there too. */
+                  <div class="trio" role={p.link ? undefined : 'group'} aria-label={p.link ? undefined : p.name} tabindex={p.link ? undefined : 0}>
+                    {[1, 2, 0].map((n) => (
+                      <img class={n ? 'side' : undefined} style={n ? `--dir:${n === 1 ? -1 : 1}` : undefined} src={p.screens[n].src} width={p.screens[n].width} height={p.screens[n].height} alt="" loading={loading} decoding="async" />
+                    ))}
+                  </div>
+                )}
                 <div class="piece-words">
                   <h2>
                     {p.film ? <a href={p.film.src} data-film aria-describedby={`${p.id}-note`}>{p.name}</a>
@@ -50,10 +75,15 @@ const list = await pieces(lang, kind);
                     </p>
                   )}
                 </div>
-                {p.film && (
-                  <button class="btn round pause" type="button" data-pause data-glass hidden aria-label={work.pause} data-off={work.pause} data-on={work.resume}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5h3v14H8zM13 5h3v14h-3z" /><path class="i-play" d="M8 5.5v13l10.5-6.5z" /></svg>
-                  </button>
+                {!p.screens && (
+                  <div class="keys" role="group" aria-label={p.name}>
+                    {p.pages && p.pages.length > 1 && p.pages.map((page, n) => (
+                      <button class="key" type="button" data-key aria-pressed={String(n === 0)}>{page.name}</button>
+                    ))}
+                    <button class="btn round pause" type="button" data-pause hidden aria-label={work.pause} data-off={work.pause} data-on={work.resume}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5h3v14H8zM13 5h3v14h-3z" /><path class="i-play" d="M8 5.5v13l10.5-6.5z" /></svg>
+                    </button>
+                  </div>
                 )}
               </li>
             );
