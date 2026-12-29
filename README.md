@@ -431,7 +431,7 @@ About 6,800 lines of source, 1,100 for the two Blender scripts and 1,400 of test
   - The main address opens in the language of the device; a language chosen on the site wins; shared links stay as shared.
   - The hands have a page in each language, with nothing in it from their workshop, and the tab tells their version and weight as they are.
 - **Build check:** `npm run build` fails on banned names.
-- **Browser tests** (`npm run test:e2e`): **262 checks, all passing** on 29 December 2026, in 17 parts that run four at a time; about 25 seconds on a Mac. `npm run test:e2e -- films game` runs only those two. The parts:
+- **Browser tests** (`npm run test:e2e`): **266 checks, all passing** on 29 December 2026, in 17 parts that run four at a time; about 25 seconds on a Mac. `npm run test:e2e -- films game` runs only those two. The parts:
   - `home`: the five doors, their films and links, the button that stops them, the numbers, the names, old links to the chapters;
   - `languages`: every screen of the smart home page in each language, no errors, no request to another company, the right `lang` and `dir`;
   - `bar`: the tabs, the globe, the moon and the phone menu, by mouse, touch and keys, and nothing overlapping at any width;
@@ -441,7 +441,7 @@ About 6,800 lines of source, 1,100 for the two Blender scripts and 1,400 of test
   - `windows`: the websites scroll, move on to the next page, stop with their button and follow a press on a name; from right to left in Arabic;
   - `games`: the strips open by themselves, by pointer, keyboard and finger, and stop with their button; a finger that comes down just as a strip opens by itself doesn't start the film;
   - `films`: the whole film with sound, one after another, while the strips wait;
-  - `hands`: the tab in each language, its film and its button; the hands are not fetched before that, open in the same language, play the card that is pressed, and lead back;
+  - `hands`: the tab in each language, its film and its button, and no words lying on others at any width; the hands are not fetched before the button is pressed, open in the same language, play the card that is pressed, and lead back; on the smallest phone their buttons leave room for them;
   - `villa`: the cloud demo, pressing rooms and the gate, the dots, the three buttons;
   - `rail`: the chapter names at the edge, out of the way until their line is pointed at;
   - `setup`, `top`, `game` (played through from start to end), `offline` (the saved copy with the network off) and `plain` (no JavaScript, and no WebGL).
@@ -450,6 +450,7 @@ About 6,800 lines of source, 1,100 for the two Blender scripts and 1,400 of test
 - **Fourth round of 29 December 2026 (the experiments).**
   - **By eye:** the new page, the home page and the top bar, in three languages, in light and dark, on a computer, a tablet and a phone width. The bar on both sides of the width where it becomes a menu.
   - **The hands' page** in Chrome and in Safari's own engine on the Mac (WebKit), at a computer's and a phone's size, by mouse and by finger, in three languages, under the headers of the live site: nothing blocked, no errors, 60 pictures a second. In Safari on the iPhone simulator (iOS 27) the tab's film plays, the hands open in about two seconds, a tap plays its card, four fast taps play four, and after a visit to another app everything is still there; 46 to 59 pictures a second, on a Mac that was busy with other things. Not tried on a real phone; an old one may be slow.
+  - **The live site,** in Chrome: the tab and the hands in three languages, by mouse and by finger, and eleven other pages. Nothing blocked, no errors.
 - **Third round of 29 December 2026 (Ark Labs, the home page, the flowing background).**
   - **By eye:** the five pages on a computer, a tablet and a phone width, with samples of all three languages in light and dark.
   - **Contrast** on the flowing background, for the text of every app: never below 5.1:1.
@@ -629,7 +630,7 @@ What a phone downloads, measured in Chrome from a server that compresses what Cl
    - **The page:** a silent film of the hands, a button that opens them, and what version 3 will do. A fifth tab, a fifth door on the home page across the whole width, and a first sentence of its own for WhatsApp.
    - **The hands** got a private repository of their own. Only their finished page comes here.
    - **The page doesn't say whose hands** version 3 will be made from. It says that the photos and the film stay private and that the fingerprints will be made up.
-   - **Found on the way, and fixed:** five tabs in French no longer fitted beside the button below 1000 px, so the bar becomes a menu a little earlier. The wide door cut the top off the right hand, so it shows a higher part of the film.
+   - **Found on the way, and fixed:** five tabs in French no longer fitted beside the button below 1000 px, so the bar becomes a menu a little earlier. The wide door cut the top off the right hand, so it shows a higher part of the film. On phones the words *Version 2* lay under the pause button in French; that was seen only when the page was already live. On the smallest phones the buttons under *Moves* covered the hands. New tests hold both.
 
 ---
 

@@ -489,7 +489,11 @@ main, .bar, .foot { position: relative; z-index: 1; }
 .next .offers { margin-block-start: 56px; }
 .next > .body { margin-block-start: 56px; }
 @media (min-width: 760px) { .lab .view { aspect-ratio: 16 / 9; max-height: calc(100svh - 120px); width: 100%; } }
-@media (max-width: 760px) { .lab .view { aspect-ratio: 5 / 4; } .next { margin-block-start: 96px; } }
+@media (max-width: 760px) {
+  .lab .view { aspect-ratio: 5 / 4; }
+  .lab .piece-label { grid-area: auto / 1 / auto / -1; } /* under the name: in French the name needs the whole line */
+  .next { margin-block-start: 96px; }
+}
 
 /* What we have made so far: large figures, each over what it counts. */
 .figures { margin: 56px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 40px 20px; }

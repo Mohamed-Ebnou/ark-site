@@ -599,6 +599,37 @@ const parts = {
       await leave(page);
     }));
 
+    /** Words and buttons that lie on one another. Words can stick out of their box; headlines are measured by theirs, since big letters bring empty space along. */
+    const crossed = () => {
+      const all = [...document.querySelectorAll('.lab :is(h1, h2, h3, p, .meta, .btn)')].filter((e) => e.checkVisibility()).map((e) => {
+        const words = document.createRange(); words.selectNodeContents(e);
+        return [e, (e.matches('.btn, h1, h2, h3') ? e : words).getBoundingClientRect()];
+      });
+      return all.flatMap(([a, p], i) => all.slice(i + 1).filter(([b, q]) => !a.contains(b) && !b.contains(a)
+        && Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1)
+        .map(([b]) => `${innerWidth}: ${[a, b].map((e) => (e.ariaLabel || e.textContent).trim().slice(0, 24)).join(' / ')}`));
+    };
+    await Promise.all(HOMES.map(async ([path]) => {
+      const page = await visit(`${path}experimental/`, { reducedMotion: 'reduce' }), found = [];
+      for (const width of [320, 360, 393, 430, 600, 760, 761, 900, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        if (!(await fits(page))) found.push(`${width}: wider than the screen`);
+        found.push(...await page.evaluate(crossed));
+      }
+      check(!found.length, `${path}experimental/ no words lie on others, at any width ${found.join(', ')}`);
+      await leave(page);
+    }));
+
+    const small = await visit('/hands/fr/', { ...PHONE, viewport: { width: 320, height: 568 } }), swipe = await small.context().newCDPSession(small);
+    await until(small, () => window.hands?.ready);
+    await small.tap('#t-moves');
+    const free = () => document.getElementById('panel').getBoundingClientRect().top - document.getElementById('hide').getBoundingClientRect().bottom;
+    const ends = () => { const all = [...document.querySelectorAll('#panel button')].filter((e) => e.checkVisibility()); return all.at(-1).getBoundingClientRect().bottom <= document.getElementById('panel').getBoundingClientRect().bottom; };
+    const room = await small.evaluate(free), hidden = !(await small.evaluate(ends));
+    await swipe.send('Input.synthesizeScrollGesture', { x: 160, y: 470, yDistance: -340, gestureSourceType: 'touch' });
+    check(room > 150 && hidden && await small.evaluate(ends), `on the smallest phone the buttons leave room for the hands (${Math.round(room)} px), and a swipe reaches the last of them`);
+    await leave(small);
+
     const calm = await visit('/experimental/', { reducedMotion: 'reduce' });
     await calm.$eval('.lab .view', (el) => el.scrollIntoView({ block: 'center' }));
     await calm.waitForTimeout(500);
