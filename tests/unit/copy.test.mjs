@@ -30,7 +30,7 @@ test('no empty strings, no names the owner asked to keep off the site', () => {
 test('headlines carry no final period (unslop)', () => {
   for (const [lang, c] of Object.entries(copy)) {
     const parts = { ...c, ...c.kinds, ...c.home, ...c.lab };
-    for (const key of ['home', 'doors', 'goals', 'numbers', 'steps', 'rented', 'yours', 'connected', 'offline', 'control', 'setup', 'reuse', 'dawn', 'start', 'contact', ...tabs, 'next']) {
+    for (const key of ['home', 'doors', 'goals', 'who', 'steps', 'rented', 'yours', 'connected', 'offline', 'control', 'setup', 'reuse', 'dawn', 'start', ...tabs, 'next']) {
       assert.doesNotMatch(parts[key].title, /\.$/, `${lang}.${key}.title`);
     }
   }
@@ -50,6 +50,14 @@ test('the company is Ark Labs and the system in the house is Ark Home: neither i
 test('nothing is left of the chapter Cinema and its covers', () => {
   for (const c of Object.values(copy)) assert.ok(!('cinema' in c));
   assert.ok(!existsSync('public/media') && !existsSync('src/scripts/gl/cinema.ts'));
+});
+
+test('every page ends with a question of its own', () => {
+  for (const [lang, c] of Object.entries(copy)) {
+    const all = Object.values(c.contact.ask);
+    assert.ok(new Set(all).size === Object.keys(c.contact.hello).length && all.every((s) => /[?؟]$/.test(s)), lang);
+    assert.deepEqual(Object.keys(c.contact.ask), Object.keys(c.contact.hello), lang);
+  }
 });
 
 test('on WhatsApp every page starts with a sentence of its own', () => {

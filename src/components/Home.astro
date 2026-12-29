@@ -1,14 +1,19 @@
 ---
-// The home page: who we are, in one screen after the other. Everything we make is behind one of five doors, each with a
-// picture that moves while it is seen (src/scripts/projects.ts). The numbers are counted from the lists of projects.
-import Contact from './Contact.astro';
+// The home page: what we make, in one screen after the other. First our logo, a window onto the real things, whose picture
+// changes together with the headline (src/scripts/front.ts). Everything we make is behind one of the doors, each with a
+// picture that moves while it is seen (src/scripts/projects.ts).
+import { getImage } from 'astro:assets';
 import Layout from './Layout.astro';
+import Mark from './Mark.astro';
+import Steps from './Steps.astro';
 import Turning from './Turning.astro';
 import Words from './Words.astro';
 import { copy, pageFor, pathFor, tabs, type Lang } from '../i18n';
-import { asciiMark } from '../mark';
-import { counts, pieces } from '../pieces';
-import { people } from '../site';
+import { windowClip } from '../mark';
+import { colours, pieces } from '../pieces';
+import { founders, links } from '../site';
+import overcodeDay from '../assets/partners/overcode-day.webp';
+import overcodeNight from '../assets/partners/overcode-night.webp';
 import hands from '../assets/home/hands.webp';
 import villa from '../assets/home/villa.webp';
 
@@ -17,8 +22,20 @@ const { lang } = Astro.props;
 const t = copy[lang], h = t.home;
 const game = pieces(lang, 'games')[1].scenes![2]; // the ride through the ruined town
 const site = pieces(lang, 'websites')[0];
-const { bag } = pieces(lang, 'apps').find((p) => p.bag)!;
-const figures = counts();
+const apps = pieces(lang, 'apps');
+const { bag } = apps.find((p) => p.bag)!;
+/** What plays inside the logo, in the order of the headline (home.makes): each with the page it leads to and its colours. */
+const shows = (['smart-home', 'games', 'websites', 'apps'] as const).map((tab, i) => ({
+  tab, href: pageFor(lang, tab), colours: colours[['ark-home', 'untitled', 'k-world', 'seken'][i]].join(),
+}));
+const screens = (...ids: string[]) => ids.map((id) => { const [name, n] = id.split('/'); return (apps.find((p) => p.id === name)!.screens as ImageMetadata[])[Number(n)]; });
+/** Four columns of screens, every other one on its way down. They are small in the logo, so they come small. */
+const columns = await Promise.all([screens('ark-home/0', 'diwan/0', 'moushriv/0'), screens('seken/0', 'jaavar/0', 'bmrim/0'), screens('warsh/0', 'drive/0', 'ark-home/1'), screens('livrar/0', 'elwessit/0', 'seken/1')].map((column) => Promise.all(column.map((src) => getImage({ src, width: 340, format: 'webp', quality: 72 })))));
+/** The website in the logo: smaller for a phone. */
+const front = site.pages![1].wide, frontSmall = await getImage({ src: front, width: 1080, format: 'webp', quality: 72 });
+/** The colours that flow behind the page while a door is looked at. */
+const doorColours: Record<string, string> = { ...Object.fromEntries(shows.map((show) => [show.tab, show.colours])), experimental: colours.hands.join() };
+const pause = { type: 'button', 'data-pause': true, hidden: true, 'aria-label': t.work.pause, 'data-off': t.work.pause, 'data-on': t.work.resume } as const;
 /** Behind the other doors a short silent film goes round. */
 const films = {
   'smart-home': { still: villa, clip: '/film/villa.mp4' },
@@ -28,14 +45,36 @@ const films = {
 ---
 <Layout lang={lang} title={t.meta.title} description={t.meta.description} path={pathFor} page="home">
   <main id="main">
-    <section class="chapter hero" id="top" data-scene="hero">
+    <section class="chapter hero front" id="top" data-front data-colours={shows[0].colours}>
       <div class="wrap">
-        <Turning whole={h.title} lines={h.makes} under={h.where} stacked />
-        <div class="actions reveal">
-          <a class="btn primary" href="#doors" data-glass="blue">{h.primary}</a>
-          <a class="btn" href="#contact" data-glass>{t.nav.talk}</a>
+        <div class="front-mark">
+          <Mark class="front-shade" size={400} />
+          {/* The headline and the doors say the same and lead to the same pages, so this link is for the pointer only. */}
+          <a class="front-window" href={shows[0].href} style={`clip-path:${windowClip}`} aria-hidden="true" tabindex="-1">
+            {shows.map((show, i) => (
+              <div class:list={['view', 'show', { now: i === 0 }]} data-show={show.tab} data-href={show.href} data-colours={show.colours}>
+                {show.tab === 'websites' ? <img src={front.src} srcset={`${frontSmall.src} 1080w, ${front.src} ${front.width}w`} sizes="(max-width: 900px) 92vw, 54vw" width={front.width} height={front.height} alt="" loading="lazy" decoding="async" />
+                  : show.tab === 'apps' ? <div class="flow-still columns">{columns.map((column) => <div>{column.map((s) => <img src={s.src} width={s.attributes.width} height={s.attributes.height} alt="" loading="lazy" decoding="async" />)}</div>)}</div>
+                  : [show.tab === 'games' ? { still: game.still, clip: game.clip } : { still: villa, clip: '/film/villa.mp4' }].map(({ still, clip }) => (
+                    <>
+                      <img src={still.src} width={still.width} height={still.height} alt="" loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : undefined} decoding="async" />
+                      <video data-clip={clip} muted loop playsinline preload="none" tabindex="-1"></video>
+                    </>
+                  ))}
+              </div>
+            ))}
+          </a>
+          <button class="btn round pause" data-glass {...pause}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5h3v14H8zM13 5h3v14h-3z" /><path class="i-play" d="M8 5.5v13l10.5-6.5z" /></svg>
+          </button>
         </div>
-        <pre class="art plain-only" aria-hidden="true">{asciiMark(lang === 'ar' ? 40 : 56, t.glyphs.replace(/\s/g, ''))}</pre>
+        <div class="front-words">
+          <Turning whole={h.title} lines={h.makes} under={h.where} stacked />
+          <div class="actions reveal">
+            <a class="btn primary" href="#doors" data-glass="blue">{h.primary}</a>
+            <a class="btn" href="#contact" data-glass>{t.nav.talk}</a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -43,13 +82,13 @@ const films = {
       <div class="wrap">
         <header class="doors-head">
           <Words text={h.doors.title} />
-          <button class="btn round pause" type="button" data-pause hidden aria-label={t.work.pause} data-off={t.work.pause} data-on={t.work.resume}>
+          <button class="btn round pause" {...pause}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5h3v14H8zM13 5h3v14h-3z" /><path class="i-play" d="M8 5.5v13l10.5-6.5z" /></svg>
           </button>
         </header>
         <ul class="door-list">
           {tabs.map((tab) => (
-            <li class="door reveal" data-door={tab}>
+            <li class="door reveal" data-door={tab} data-colours={doorColours[tab]}>
               <a href={pageFor(lang, tab)}>
                 {tab === 'websites' ? (
                   <div class="window">
@@ -82,39 +121,38 @@ const films = {
       </div>
     </section>
 
-    <section class="chapter plain" id="goals">
+    <section class="chapter plain" id="goals" data-colours={colours.diwan.join()}>
       <div class="wrap">
-        <header class="head"><Words text={h.goals.title} /></header>
-        <ul class="offers">
-          {h.goals.items.map((goal) => <li class="reveal"><h3>{goal.title}</h3><p>{goal.text}</p></li>)}
-        </ul>
+        <h2 class="small-title">{h.goals.title}</h2>
+        <p class="lit" data-lit>{h.goals.text.split(' ').map((word, i) => <>{i > 0 && ' '}<span>{word}</span></>)}</p>
       </div>
     </section>
 
-    <section class="chapter plain" id="numbers">
+    <section class="chapter plain" id="who" data-colours={colours.seken.join()}>
       <div class="wrap">
-        <header class="head"><Words text={h.numbers.title} /></header>
-        <dl class="figures">
-          {(['games', 'websites', 'apps', 'store', 'play'] as const).map((key) => <div class="reveal"><dt>{h.numbers[key]}</dt><dd>{figures[key]}</dd></div>)}
-        </dl>
+        <h2 class="small-title">{h.who.title}</h2>
+        <p class="large reveal">{h.who.text}</p>
+        <div class="who">
+          <div class="reveal">
+            <h3 class="small-title">{h.who.founders}</h3>
+            <ul class="founders">{founders.map((name) => <li><bdi lang="en">{name}</bdi></li>)}</ul>
+          </div>
+          <div class="reveal">
+            <h3 class="small-title">{h.who.partners}</h3>
+            <ul class="partners" dir="ltr">
+              <li class="ark-logo" lang="en"><Mark size={49} /><span>Ark Labs</span></li>
+              <li>
+                <a href={links.overcode} target="_blank" rel="noreferrer noopener">
+                  <img class="day" src={overcodeDay.src} width={overcodeDay.width} height={overcodeDay.height} alt="Overcode" loading="lazy" decoding="async" />
+                  <img class="night" src={overcodeNight.src} width={overcodeNight.width} height={overcodeNight.height} alt="Overcode" loading="lazy" decoding="async" />
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="chapter plain" id="people">
-      <div class="wrap">
-        <header class="head"><Words text={h.people} /></header>
-        <ul class="people">{people.map((name) => <li class="reveal"><bdi lang="en">{name}</bdi></li>)}</ul>
-      </div>
-    </section>
-
-    <section class="chapter plain" id="steps">
-      <div class="wrap">
-        <header class="head"><Words text={h.steps.title} /></header>
-        <ol class="offers">
-          {h.steps.items.map((step, i) => <li class="reveal"><span class="kn mono">{String(i + 1).padStart(2, '0')}</span><h3>{step}</h3></li>)}
-        </ol>
-      </div>
-    </section>
-    <Contact lang={lang} page="home" />
+    <Steps lang={lang} />
   </main>
 </Layout>

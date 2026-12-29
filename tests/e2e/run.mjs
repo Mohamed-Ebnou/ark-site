@@ -3,9 +3,10 @@
 //   npm run test:e2e -- films game   only these parts
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
-import { begin, tick, LAND } from '../../src/scripts/game-core.ts';
+import { begin, runs, tick } from '../../src/scripts/game-core.ts';
 import { copy } from '../../src/i18n.ts';
-import { android, links, people } from '../../src/site.ts';
+import { android, founders, links } from '../../src/site.ts';
+import { wayHome } from '../way-home.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = 4329, BASE = `http://127.0.0.1:${PORT}`;
@@ -59,12 +60,28 @@ const press = async (page, selector) => page.mouse.click(...await point(page, se
 const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 const parts = {
-  /* The home page, in every language: who we are, and five doors to what we make. */
+  /* The home page, in every language: what we make, the doors to it, what we want, who we are and how we work. */
   async home(check) {
+    /** The window's picture, the word beside it and the colours behind them, at one moment. */
+    const front = (page) => page.evaluate(() => ({
+      show: document.querySelector('.show.now').dataset.show, word: [...document.querySelectorAll('.turns > span')].findIndex((s) => s.classList.contains('now')),
+      href: document.querySelector('.front-window').getAttribute('href'), colours: document.querySelector('[data-front]').dataset.colours,
+    }));
     await Promise.all(HOMES.map(async ([path, lang]) => {
-      const page = await visit(path), t = copy[lang];
-      check(await page.evaluate(() => !!document.querySelector('#stage') && !('plain' in document.documentElement.dataset)), `${path} draws the logo in 3D`);
+      const page = await visit(path), t = copy[lang], films = [];
+      page.on('request', (r) => { if (/\/film\//.test(r.url())) films.push(r.url()); });
+      check(!(await page.$('#stage')) && await page.$eval('.front-window', (el) => el.getBoundingClientRect().width > 600 && getComputedStyle(el).clipPath.startsWith('polygon(evenodd')), `${path} opens with the logo as a large window`);
       check((await page.textContent('h1 .whole')) === t.home.title && await page.$$eval('.turns > span', (all) => new Set(all.map((s) => s.textContent)).size) === 4, `${path} its headline goes through four things`);
+      const seen = [];
+      for (const [n, tab] of ['smart-home', 'games', 'websites', 'apps', 'smart-home'].entries()) {
+        await until(page, (tab) => document.querySelector('.show.now').dataset.show === tab, tab);
+        const now = await front(page);
+        seen.push(now.colours);
+        if (now.word !== n % 4 || now.href !== `${path}${tab}/`) check(false, `${path} picture ${tab}, word ${now.word}, link ${now.href}`);
+        if (n === 1) await until(page, () => { const v = document.querySelector('.show.now video'); return v.muted && !v.paused && v.currentTime > 0.2; });
+        if (n === 2) await until(page, () => new DOMMatrix(getComputedStyle(document.querySelector('.show.now img')).transform).f < -10);
+      }
+      check(new Set(seen).size === 4 && seen[0] === seen[4], `${path} picture, word, link and colours change together, and go round`);
       check((await page.$$eval('.door a', (all) => all.map((a) => a.getAttribute('href')))).join() === TABS.map((tab) => `${path}${tab}/`).join(), `${path} five doors lead to the five pages`);
       const moves = {
         'smart-home': () => { const v = document.querySelector('[data-door="smart-home"] video'); return v.muted && !v.paused && v.currentTime > 0.2; },
@@ -78,15 +95,59 @@ const parts = {
         await until(page, moves[tab]);
       }
       check(true, `${path} what is behind each door moves while it is seen`);
-      await page.$eval('[data-pause]', (b) => b.click());
+      await page.$eval('.doors [data-pause]', (b) => b.click());
       await page.waitForTimeout(250);
       check(await page.evaluate(() => [...document.querySelectorAll('.door video')].every((v) => v.paused) && !document.querySelector('.door.open')), `${path} one button stops them all`);
-      check((await page.$$eval('.people li', (all) => all.map((li) => li.textContent.trim()))).join() === people.join(), `${path} says who we are`);
-      for (const id of ['goals', 'numbers', 'people', 'steps', 'contact']) { await middle(page, id); await page.waitForTimeout(250); }
-      check((await page.getAttribute('.partner a', 'href')) === links.overcode, `${path} names our partner`);
+
+      const lit = () => page.$$eval('.lit span', (all) => all.filter((s) => s.classList.contains('lit')).length), words = t.home.goals.text.split(' ').length;
+      const none = await lit();
+      await page.$eval('.lit', (el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight * 0.5));
+      await page.waitForTimeout(200);
+      const some = await lit();
+      await middle(page, 'who');
+      await page.waitForTimeout(200);
+      check(none === 0 && some > 0 && some < words && await lit() === words, `${path} the words of What we want light up one after the other (${none}, ${some}, ${words})`);
+      await page.$eval('.lit', (el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - innerHeight));
+      await page.waitForTimeout(200);
+      check(await lit() === words, `${path} and stay lit`);
+      check((await page.$$eval('.founders li', (all) => all.map((li) => li.textContent.trim()))).join() === founders.join(), `${path} names the founders`);
+      const logos = await page.$$eval('.partners li', (all) => all.map((li) => Math.round((li.querySelector('img.day') ?? li).getBoundingClientRect().height)));
+      check(logos.length === 2 && logos[0] === logos[1] && (await page.getAttribute('.partners a', 'href')) === links.overcode, `${path} two partners, their logos equally tall (${logos.join(', ')} px)`);
+
+      const steps = [];
+      for (const share of [0.12, 0.5, 0.95]) {
+        await page.$eval('#steps', (el, share) => scrollTo(0, el.offsetTop + (el.offsetHeight - innerHeight) * share), share);
+        await page.waitForTimeout(700);
+        steps.push(await page.evaluate(() => {
+          const r = [...document.querySelectorAll('.steps-screen')].map((el) => el.getBoundingClientRect()), track = getComputedStyle(document.querySelector('.steps'));
+          return { one: r.every((q) => Math.abs(q.left - r[0].left) < 1 && Math.abs(q.top - r[0].top) < 1), top: Math.round(r[0].top), words: [...document.querySelectorAll('.steps-words')].filter((p) => Number(getComputedStyle(p).opacity) > 0.9).map((p) => p.textContent).join('|'), drawn: Number(track.getPropertyValue('--drawn')), built: Number(track.getPropertyValue('--built')) };
+        }));
+      }
+      check(steps.every((s) => s.one && Math.abs(s.top - steps[0].top) < 2) && steps.map((s) => s.words).join() === t.home.steps.items.join(), `${path} How we work: one phone stands still, one sentence at a time`);
+      check(steps[0].drawn === 0 && steps[1].drawn > 0.3 && steps[1].built === 0 && steps[2].built === 1, `${path} on it a message, the drawing, the app`);
       check(await fits(page) && page.errors.length === 0 && page.foreign.length === 0, `${path} no errors ${[...page.errors, ...page.foreign].join(' | ')}`);
+      check(films.length > 1 && films.length === new Set(films).size, `${path} the logo and the doors share their films: each is fetched once`);
       await leave(page);
     }));
+
+    const held = await visit('/');
+    await point(held, '.front-mark'); // the middle of the logo is open: beside it is the picture
+    const r = await held.locator('.front-window').boundingBox();
+    await held.mouse.move(r.x + r.width * 0.12, r.y + r.height * 0.5);
+    await held.waitForTimeout(6500);
+    check((await front(held)).show === 'smart-home', 'pointing at the logo holds its picture');
+    await held.mouse.click(r.x + r.width * 0.12, r.y + r.height * 0.5);
+    await held.waitForURL(`${BASE}/smart-home/`);
+    check(true, 'and a press opens the page it shows');
+    await leave(held);
+
+    const calm = await visit('/', { reducedMotion: 'reduce' });
+    await calm.waitForTimeout(1500);
+    check(await calm.isVisible('h1 .whole') && !(await calm.isVisible('.turning')) && await calm.$$eval('.show video', (all) => all.every((v) => !v.src)), 'asked for less motion: the whole sentence, a still picture');
+    const phones = await calm.$$eval('.steps-screen', (all) => all.map((el) => Math.round(el.getBoundingClientRect().left)));
+    check(new Set(phones).size === 3 && !(await calm.$('.waiting')), 'three phones side by side, and every word lit');
+    await leave(calm);
+
     for (const [from, to] of [['/#control', '/smart-home/#control'], ['/fr/#cinema', '/fr/apps/#tasufra'], ['/ar/#play', '/ar/games/#play'], ['/#contact', '/#contact']]) {
       const page = await visit(from);
       await page.waitForURL(BASE + to);
@@ -95,7 +156,9 @@ const parts = {
     }
     // Every page ends with the way to reach us, and on WhatsApp the first sentence is already there.
     for (const [path, lang] of HOMES) for (const page of ['home', ...TABS]) {
-      const html = await (await fetch(BASE + path + (page === 'home' ? '' : `${page}/`))).text();
+      const html = await (await fetch(BASE + path + (page === 'home' ? '' : `${page}/`))).text(), tidy = (s) => s.replaceAll('&#39;', "'").replaceAll('\u00a0', ' ');
+      const question = html.match(/id="contact"[^]*?<h2[^>]*>([^<]+)</)[1];
+      if (tidy(question) !== tidy(copy[lang].contact.ask[page])) check(false, `${lang} ${page}: it asks "${question}"`);
       const said = new URL(html.match(/href="(https:\/\/wa\.me\/[^"]+)"/)[1].replaceAll('&#39;', "'")).searchParams.get('text');
       if (said !== copy[lang].contact.hello[page].replaceAll('\u00a0', ' ') && said !== copy[lang].contact.hello[page]) check(false, `${lang} ${page}: WhatsApp starts with "${said}"`);
     }
@@ -185,7 +248,7 @@ const parts = {
         const height = await page.evaluate(() => document.body.scrollHeight);
         for (let y = 0; y < height; y += 400) { await page.evaluate((y) => scrollTo(0, y), y); await page.waitForTimeout(60); }
         // A page of a website that waits for its turn is fetched only when the one before it runs.
-        const shown = () => [...document.querySelectorAll('.piece img')].filter((i) => i.checkVisibility({ visibilityProperty: true }));
+        const shown = () => [...document.querySelectorAll('.piece img:not(.with img)')].filter((i) => i.checkVisibility({ visibilityProperty: true }));
         await until(page, `(${shown})().every((i) => i.complete && i.naturalWidth > 0)`);
         const pictures = await page.evaluate(`(${shown})().map((i) => i.currentSrc.split('/').pop())`);
         check(pictures.length === { games: 12, websites: 5, apps: 35 }[kind], `${at} all ${pictures.length} pictures load`);
@@ -194,6 +257,15 @@ const parts = {
         const bar = await page.locator('.bar').boundingBox();
         check(bar.x >= 0 && bar.x + bar.width <= 390, `${at} nothing pushes the header off the screen`);
         const bare = await page.$$eval('.piece:not(:has(.piece-label))', (all) => all.map((c) => c.dataset.piece));
+        if (kind === 'websites') {
+          await page.setViewportSize({ width: 320, height: 640 });
+          check(await page.$$eval('.piece', (all) => all.every((c) => {
+            const a = c.querySelector('.piece-label'), b = c.querySelector('[data-pause]'), text = document.createRange();
+            text.selectNodeContents(a);
+            const r = text.getBoundingClientRect(), s = b.getBoundingClientRect();
+            return r.left >= 0 && r.right <= innerWidth && (r.right <= s.left || r.left >= s.right || r.bottom <= s.top || r.top >= s.bottom);
+          })), `${at} on the narrowest phone no label lies under the pause button`);
+        }
         check(bare.join() === { games: 'untitled', websites: '', apps: 'ark-home,tasufra,seken,drive,elwessit,livrar' }[kind], `${at} without a label: ${bare.join() || 'none'}`);
         await leave(page);
       }
@@ -310,11 +382,11 @@ const parts = {
     await leave(calm);
   },
 
-  /* The colours that flow behind the apps: they belong to the app being looked at, and rest when asked to. */
+  /* The colours that flow behind the pages: they belong to what is being looked at, and rest when asked to. */
   async flow(check) {
     /** The mean colour of what the background shows right now. */
-    const mean = async (page) => {
-      const shot = (await page.screenshot({ clip: { x: 0, y: 200, width: 30, height: 400 }, scale: 'css' })).toString('base64');
+    const mean = async (page, x = 0) => {
+      const shot = (await page.screenshot({ clip: { x, y: 200, width: 30, height: 400 }, scale: 'css' })).toString('base64');
       return page.evaluate(async (data) => {
         const image = new Image();
         image.src = `data:image/png;base64,${data}`;
@@ -342,6 +414,31 @@ const parts = {
     check(page.errors.length === 0, `no errors ${page.errors.join(' | ')}`);
     await leave(page);
 
+    for (const [path, id] of [['/games/', 'belote'], ['/websites/', 'larkab']]) {
+      const page = await visit(path);
+      await page.mouse.move(640, 5);
+      await page.$eval(`#${id}`, (el) => el.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(2500);
+      const ground = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--ground'));
+      const own = await page.$eval(`#${id}`, (el) => { // the mean of its three colours
+        const three = el.dataset.colours.split(',').slice(0, 3);
+        return `rgb(${[1, 3, 5].map((i) => Math.round(three.reduce((sum, hex) => sum + parseInt(hex.slice(i, i + 2), 16), 0) / 3)).join(', ')})`;
+      }), here = await ground(), one = await mean(page);
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.waitForTimeout(2500);
+      const top = await ground(), two = await mean(page);
+      check(here === own && top !== own && one.join() !== two.join() && page.errors.length === 0, `${path} the colours are those of ${id}, and others at the top (${here} ${one} · ${top} ${two}) ${page.errors.join(' | ')}`);
+      await leave(page);
+    }
+    // The smart home has them only at its end, on a canvas of their own.
+    const smart = await visit('/ar/smart-home/');
+    check(await smart.$$eval('[data-flow]', (all) => all.length === 1 && !!all[0].closest('.end')) && !(await smart.evaluate(() => document.documentElement.style.getPropertyValue('--ground'))), 'the smart home keeps its own sky, with colours only at its end');
+    await smart.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await smart.waitForTimeout(1200);
+    const end = await mean(smart);
+    check(Math.max(...end) - Math.min(...end) > 30 && smart.errors.length === 0, `and there they flow (${end}) ${smart.errors.join(' | ')}`);
+    await leave(smart);
+
     const calm = await visit('/fr/apps/', { reducedMotion: 'reduce' });
     await calm.waitForTimeout(600);
     const strip = { clip: { x: 0, y: 300, width: 40, height: 300 } };
@@ -366,8 +463,12 @@ const parts = {
     });
     const scrolls = (page, id) => until(page, (s) => document.querySelector(s) && new DOMMatrix(getComputedStyle(document.querySelector(s)).transform).f < -40, card(id, '.page.now img'));
     const reaches = (page, id, n) => until(page, ([s, n]) => [...document.querySelectorAll(s)].findIndex((p) => p.classList.contains('now')) === n - 1, [card(id, '.page'), n]);
-    /** Lets the time pass in an instant that even the longest page needs. */
-    const finish = (page) => page.clock.runFor(16_000);
+    /** Lets the time pass quickly until the page in the window has reached its end and the next one is there. In small steps:
+        with one large one the next page would already be on its way down. */
+    const finish = async (page, id) => {
+      const { page: was } = await now(page, id);
+      for (let i = 0; i < 60 && (await now(page, id)).page === was; i++) await page.clock.runFor(400);
+    };
 
     const page = await visit('/websites/', { clock: true });
     await centre(page, 'k-world');
@@ -383,7 +484,7 @@ const parts = {
     await until(page, ([s, y]) => -new DOMMatrix(getComputedStyle(document.querySelector(s)).transform).f > y, [card('k-world', '.page.now img'), before.y + 5]);
     check(true, 'and lets it go on');
     for (const n of [2, 3, 1]) {
-      await finish(page);
+      await finish(page, 'k-world');
       await reaches(page, 'k-world', n);
       const at = await now(page, 'k-world');
       check(at.key === n && at.y < 40, `at the end of a page the next one slides in, from its top, and its name lights up (${n})`);
@@ -414,7 +515,7 @@ const parts = {
     await centre(phone, 'sqs');
     await scrolls(phone, 'sqs');
     const side = await phone.$eval(card('sqs', '.page:not(.now)'), (p) => new DOMMatrix(getComputedStyle(p).transform).e);
-    await finish(phone);
+    await finish(phone, 'sqs');
     await reaches(phone, 'sqs', 2);
     const box = await phone.locator(card('sqs', '.window')).boundingBox();
     check(side < 0 && box.height > box.width && (await phone.$eval(card('sqs', '.page.now img'), (i) => i.currentSrc)).includes('page-sqs-2-ar-phone'), 'on a phone, right to left: an upright window, and the next page comes from the left');
@@ -739,7 +840,7 @@ const parts = {
       await page.evaluate(() => scrollTo(0, 3.2 * innerHeight));
       await page.locator(button).waitFor();
       if (path === '/games/') {
-        await page.locator('.play-stage').scrollIntoViewIfNeeded();
+        await page.locator('.play').scrollIntoViewIfNeeded();
         await page.locator(button).waitFor({ state: 'hidden' });
         check(true, 'it keeps away from the small game');
         await page.evaluate(() => scrollTo(0, 3.2 * innerHeight));
@@ -760,61 +861,88 @@ const parts = {
     await leave(phone);
   },
 
-  /* The small game, played to the end with its real keys, one step at a time. */
+  /* The small game: it waits on the page, takes the whole screen, and is played to its end with keys and with one finger. */
   async game(check) {
-    const plan = [];
-    for (const g = begin(); !g.won && g.t < 7200;) {
-      const box = g.boxes.find((b) => !b.open), off = box ? box.x + 8 - g.x - 5 : Infinity;
-      let go = 1, jump = false;
-      if (!g.ground) jump = g.vy < 0;
-      else if (off < 60) { // under a box: stand still, then jump
-        go = Math.abs(off) < 3 ? 0 : Math.sign(off);
-        jump = Math.abs(off) < 4 && Math.abs(g.vx) < 0.4;
-      } else {
-        const foot = g.x + 15, floor = [...LAND, ...g.clouds.filter((c) => c.left)];
-        jump = !floor.some((l) => foot >= l.x && foot <= l.x + l.w && l.y + 1 >= g.y + 19) || LAND.some((l) => foot + 4 >= l.x && g.x < l.x && l.y < g.y + 16);
-      }
-      tick(g, go, jump);
-      plan.push([go, jump]);
-    }
-    await Promise.all([['/games/', {}, 'You deserve sovereignty'], ['/ar/games/', PHONE, 'أنت تستحق السيادة']].map(async ([path, options, words]) => {
+    /** For every tick whether the arrow is held: always, but not while the camel walks. */
+    const steps = (jumps) => { const g = begin(); return jumps.map((jump) => { const on = !(g.ride && g.camel.x !== g.camel.goal); tick(g, on ? 1 : 0, jump); return [on, jump]; }); };
+    const ways = { keys: wayHome((g) => (g.ride && g.camel.x !== g.camel.goal ? 0 : 1)), finger: wayHome((g) => runs(g, 1)) };
+    const covers = (page) => page.evaluate(() => { const r = document.getElementById('play').getBoundingClientRect(); return Math.abs(r.top) < 1 && Math.abs(r.left) < 1 && Math.abs(r.width - innerWidth) < 1 && Math.abs(r.height - innerHeight) < 1 && document.documentElement.classList.contains('playing') && document.elementFromPoint(innerWidth / 2, 20).closest('#play') !== null; });
+    /** From here on the clock is ours: `play` presses and lets go, tick by tick. */
+    const drive = (page) => page.evaluate(() => {
+      let queue = [], now = performance.now() + 50, down = false;
+      window.requestAnimationFrame = (f) => queue.push(f);
+      window.cancelAnimationFrame = () => {};
+      const canvas = document.querySelector('.play-canvas');
+      canvas.setPointerCapture = () => {}; // there is no real finger
+      window.key = (type, key) => canvas.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+      window.finger = (type, clientX = 200, clientY = 400) => canvas.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', clientX, clientY, bubbles: true, cancelable: true }));
+      window.frames_ = (n) => { for (let i = 0; i < n; i++) { now += 1000 / 60 + 1e-4; const due = queue; queue = []; due.forEach((f) => f(now)); } };
+      window.play = (jumps, byKeys) => {
+        for (const jump of jumps) {
+          if (jump !== down) { down = jump; if (byKeys) key(down ? 'keydown' : 'keyup', ' '); else finger(down ? 'pointerdown' : 'pointerup'); }
+          frames_(1);
+        }
+      };
+    }).then(() => page.waitForTimeout(80)).then(() => page.evaluate(() => frames_(20)));
+    await Promise.all([['/games/', {}, 'keys', 'You deserve sovereignty'], ['/ar/games/', PHONE, 'finger', 'أنت تستحق السيادة'], ['/fr/games/', { ...PHONE, viewport: { width: 844, height: 390 } }, 'finger', 'Vous méritez la souveraineté']].map(async ([path, options, how, words]) => {
       const page = await visit(path, options);
-      await page.evaluate(() => document.getElementById('play').scrollIntoView({ block: 'center' }));
+      await page.$eval('#play', (el) => el.scrollIntoView());
       await until(page, () => document.querySelector('.play-count').textContent !== '');
+      const edge = await page.$eval('#play', (el) => { const r = el.getBoundingClientRect(); return Math.abs(r.left) < 1 && Math.abs(r.right - document.documentElement.clientWidth) < 1 && Math.abs(r.height - innerHeight) < 2; });
+      check(edge && !(await page.$('.play-pad, .play-hint, #play .kicker')) && await page.isVisible('.play-start') && !(await page.isVisible('.play-close')), `${path} on the page it lies from edge to edge, with nothing but Play`);
+      const before = await page.evaluate(() => scrollY);
+      await page.mouse.move(300, 200);
+      await page.mouse.wheel(0, 250).catch(() => page.evaluate(() => scrollBy(0, 250)));
+      await page.waitForTimeout(200);
+      check(await page.evaluate(() => scrollY) > before, `${path} and the page scrolls past it`);
+      await page.click('.play-start');
       await page.waitForTimeout(500);
-      const count = () => page.textContent('.play-count');
-      await page.evaluate(() => { // from here on the clock is ours
-        let queue = [], now = performance.now() + 50;
-        window.requestAnimationFrame = (f) => queue.push(f);
-        window.cancelAnimationFrame = () => {};
-        const canvas = document.querySelector('.play-canvas'), rtl = document.documentElement.dir === 'rtl', held = {};
-        const key = (k, down) => {
-          if (!!held[k] === down) return;
-          held[k] = down;
-          canvas.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { key: k, bubbles: true, cancelable: true }));
-        };
-        window.play = (steps) => {
-          for (const [go, jump] of steps) {
-            key('ArrowRight', go !== 0 && (go > 0) !== rtl);
-            key('ArrowLeft', go !== 0 && (go > 0) === rtl);
-            key(' ', jump);
-            now += 1000 / 60 + 1e-4;
-            const due = queue;
-            queue = [];
-            due.forEach((f) => f(now));
-          }
-        };
-      });
-      const wait = (n) => Array(n).fill([0, false]);
-      await page.waitForTimeout(100);
-      await page.evaluate((s) => window.play(s), wait(20));
-      const before = await count();
-      await page.evaluate((s) => window.play(s), [...plan, ...wait(160)]);
-      check((await page.textContent('.play-done')).startsWith(words) && await page.isVisible('.play-again'), `${path} the man gets home, and the page says: ${words}`);
-      check(before.startsWith('0/') && /^[1-9]\d*\//.test(await count()), `${path} the stars are counted (${await count()})`);
-      check(page.errors.length === 0, `${path} no errors ${page.errors.join(' | ')}`);
+      check(await covers(page), `${path} Play fills the whole screen`);
+      check(await page.$eval('#play', (el) => el.dataset.tip) === (how === 'keys' ? 'keys' : 'tap'), `${path} a hint says how`);
+      await drive(page);
+      if (how === 'finger') {
+        await page.evaluate(() => frames_(120));
+        check((await page.textContent('.play-count')).startsWith('0/'), `${path} he waits for the first tap`);
+        await page.evaluate((jumps) => play(jumps), ways.finger.jumps);
+      } else await page.evaluate((steps) => { for (const [on, jump] of steps) { key(on ? 'keydown' : 'keyup', 'ArrowRight'); play([jump], true); } }, steps(ways.keys.jumps));
+      await page.evaluate(() => frames_(460));
+      const all = ways.keys.g.stars.length;
+      check(await page.textContent('.play-done') === words && await page.textContent('.play-count') === `${all}/${all}`, `${path} played with ${how}, he gets home with every star, and it says: ${words}`);
+      await page.waitForTimeout(1000);
+      const inside = await page.$eval('.play-again', (el) => { const r = el.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; });
+      check(inside && await page.isVisible('.play-again') && /0:[345]\d/.test(await page.textContent('.play-end .play-result')), `${path} with his time, and a button to play again that fits the screen`);
+      check(page.errors.length === 0 && page.foreign.length === 0, `${path} no errors ${[...page.errors, ...page.foreign].join(' | ')}`);
+      if (how === 'keys') await page.keyboard.press('Escape');
+      if (how === 'finger' || await page.evaluate(() => document.documentElement.classList.contains('playing'))) await page.$eval('.play-close', (b) => b.click());
+      await page.waitForTimeout(300);
+      check(await page.evaluate(() => !document.documentElement.classList.contains('playing') && !document.fullscreenElement && !document.querySelector('.bar').inert) && await page.isVisible('.play-start'), `${path} and back to the page`);
+      await page.reload({ waitUntil: 'load' });
+      await page.$eval('#play', (el) => el.scrollIntoView());
+      await until(page, () => document.querySelector('#play > .play-best').textContent !== '');
+      check((await page.textContent('#play > .play-best')).includes(`${all}/${all}`), `${path} the best result is remembered on this device`);
       await leave(page);
     }));
+
+    // A finger that swipes turns him round, on an iPhone too, which has no full screen for websites.
+    const phone = await visit('/games/', PHONE);
+    await phone.evaluate(() => { delete Element.prototype.requestFullscreen; });
+    await phone.$eval('#play', (el) => el.scrollIntoView());
+    await until(phone, () => document.querySelector('.play-count').textContent !== '');
+    await phone.tap('.play-start');
+    await phone.waitForTimeout(400);
+    check(await covers(phone) && !(await phone.evaluate(() => !!document.fullscreenElement)), 'without a full screen for websites it covers the whole page all the same');
+    await drive(phone);
+    const tip = () => phone.$eval('#play', (el) => el.dataset.tip);
+    const first = ways.finger.jumps, wall = first.slice(0, 160); // over the first wall as before, but then past the box without a jump
+    await phone.evaluate((jumps) => { play(jumps); play([false]); for (let i = 0; i < 200 && document.getElementById('play').dataset.tip !== 'swipe'; i++) frames_(1); }, wall);
+    check(await tip() === 'swipe', 'a box was missed: a hint says how to turn back');
+    await phone.evaluate(() => { finger('pointerdown', 300); finger('pointermove', 250); finger('pointermove', 200); finger('pointerup', 200); frames_(5); });
+    const x = () => phone.$eval('.play-word', (el) => Number(el.style.transform.match(/-?[\d.]+/)[0])); // the word over the first box moves with the country
+    const one = await x();
+    await phone.evaluate(() => frames_(50));
+    check(await x() > one + 5 && await tip() === '', 'a swipe turns him round, and the hint goes');
+    check(phone.errors.length === 0, `no errors ${phone.errors.join(' | ')}`);
+    await leave(phone);
   },
 
   /* The offline copy, only when asked for. */
@@ -852,7 +980,7 @@ const parts = {
     check(await page.isVisible('.menu:not(.phones) .menu-list a'), 'without JavaScript the globe still opens its list');
     await leave(page);
     const home = await visit('/ar/', nojs);
-    check(await home.isVisible('h1 .whole') && (await home.$$eval('.door h3, .people li, .figures dd', (all) => all.filter((el) => el.checkVisibility()).length)) === 14, 'without JavaScript the home page still says it all');
+    check(await home.isVisible('h1 .whole') && (await home.$$eval('.door h3, .founders li, .lit span, .steps-words, .end h2', (all) => all.filter((el) => el.checkVisibility() && getComputedStyle(el).opacity === '1').length)) === TABS.length + founders.length + copy.ar.home.goals.text.split(' ').length + 4, 'without JavaScript the home page still says it all');
     await leave(home);
     const apps = await visit('/fr/apps/', nojs);
     check((await apps.$$eval('.piece h2', (all) => all.filter((h) => h.checkVisibility()).length)) === copy.fr.work.items.filter((it) => it.kind === 'apps').length && await apps.isVisible('.trio img') && await apps.isVisible('.bag .phone img'), 'without JavaScript the projects still show');

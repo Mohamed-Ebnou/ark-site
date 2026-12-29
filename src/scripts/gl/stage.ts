@@ -6,7 +6,6 @@ import type { Chapter, SceneCtx } from './types';
 
 type Factory = (ctx: SceneCtx) => Chapter | Promise<Chapter>;
 const SCENES: Record<string, () => Promise<{ create: Factory }>> = {
-  hero: () => import('./hero'),
   rented: () => import('./rented'),
   device: () => import('./device'),
   night: () => import('./night'),

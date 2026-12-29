@@ -22,6 +22,9 @@ const toPath = (pts: readonly Point[], s = 1) =>
 /** The mark as one SVG path. The window is cut out with fill-rule="evenodd". */
 export const MARK = toPath(OUTLINE) + toPath(WINDOW);
 
+/** The mark as a CSS clip, in shares of the box it is put on: for a picture that is seen through the logo. */
+export const windowClip = `polygon(evenodd,${[...OUTLINE, OUTLINE[0], ...WINDOW, WINDOW[0]].map(([x, y]) => `${+((x / WIDTH) * 100).toFixed(3)}% ${+((y / HEIGHT) * 100).toFixed(3)}%`).join()})`;
+
 /** Even-odd point-in-polygon test, used to rasterise the mark into text. */
 export function inside(pts: readonly Point[], x: number, y: number): boolean {
   let hit = false;

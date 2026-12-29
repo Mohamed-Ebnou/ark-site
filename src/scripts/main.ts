@@ -21,7 +21,7 @@ if ($('.doors') && old) {
 
 // The full layout lives inside @media (scripting: enabled). Browsers too old to know that query keep the plain page,
 // so they never start a 3D stage that nobody could see.
-const canvas = $<HTMLCanvasElement>('#stage'); // the home page and the smart home have one
+const canvas = $<HTMLCanvasElement>('#stage'); // only the smart home has one
 const canDraw = matchMedia('(scripting: enabled)').matches && (() => {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 })();
@@ -31,7 +31,7 @@ let stage: { stop(): void } | null = null;
 async function startStage() {
   try {
     // The opening scene, fetched beside the engine instead of after it.
-    ($('[data-scene="hero"]') ? import('./gl/hero') : import('./gl/night')).catch(() => {});
+    import('./gl/night').catch(() => {});
     stage = await (await import('./gl/stage')).startStage();
   } catch (err) {
     console.warn('The 3D is not available, so this is the plain page', err);
@@ -83,6 +83,7 @@ const moved = () => {
 };
 addEventListener('scroll', moved, { passive: true });
 moved();
+new IntersectionObserver(([e]) => toTop.classList.toggle('lift', e.isIntersecting)).observe($('.giant')!);
 document.addEventListener('pointerdown', (e) => shut((e.target as Element).closest('.menu')));
 document.addEventListener('keydown', (e) => {
   const open = e.key === 'Escape' && menus.find((m) => m.open);
@@ -120,8 +121,8 @@ $$('.w, .reveal').forEach((el) => focus.observe(el));
 
 /* ---------- Hero: the changing line rests while it is out of sight ---------- */
 
-const turns = $('.turns');
-if (turns) new IntersectionObserver(([e]) => turns.classList.toggle('rest', !e.isIntersecting)).observe(turns);
+const turns = $('.turns'), front = $('[data-front]');
+if (turns && !front) new IntersectionObserver(([e]) => turns.classList.toggle('rest', !e.isIntersecting)).observe(turns);
 
 /* ---------- Chapter rail ---------- */
 
@@ -298,7 +299,7 @@ if (play) {
     io.disconnect();
     import('./game').then((m) => m.start(play));
   }, { rootMargin: '600px 0px' }).observe(play);
-  // Its buttons are under the thumb: the way back up keeps out of their way.
+  // It fills the screen: the way back up keeps out of its picture.
   new IntersectionObserver(([e]) => toTop.classList.toggle('away', e.isIntersecting)).observe(play);
 }
 
@@ -306,6 +307,9 @@ if (play) {
 const projects = $('.projects, .doors');
 if (projects) import('./projects').then((m) => m.start(projects));
 
-// The apps: colours that flow behind them.
+// The home page: the logo that is a window, the words that light up, the phone of How we work.
+if (front) import('./front').then((m) => m.start(front));
+
+// Colours that flow behind the page, or behind the end of the smart home only.
 const flow = $<HTMLCanvasElement>('[data-flow]');
 if (flow) import('./flow').then((m) => m.start(flow, $$('[data-colours]')));

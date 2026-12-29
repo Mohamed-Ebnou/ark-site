@@ -22,34 +22,32 @@ const en = {
   nav: { skip: 'Skip to content', language: 'Language', chapters: 'Chapters', menu: 'Menu', talk: 'Talk to us', dark: 'Dark mode', top: 'Back to top' },
   // The home page (src/components/Home.astro).
   home: {
-    title: 'We make smart homes, games, websites and mobile apps in Mauritania',
+    title: 'We make smart homes, games, websites and mobile apps, from Mauritania',
     // On screen the first line changes; the words the lines share stand still.
-    makes: ['We make smart homes.', 'We make games.', 'We make websites.', 'We make mobile apps.'],
-    where: 'In Mauritania',
+    makes: ['We make smart homes', 'We make games', 'We make websites', 'We make mobile apps'],
+    where: 'From Mauritania',
     primary: 'See what we make',
     doors: {
       title: 'What we make',
       texts: { 'smart-home': 'Lights, cameras and locks that answer to the house', games: 'A sword, a ruined town and a card table', websites: 'Shops, companies and the news, online today', apps: 'For the house, for reading, for shopping and for school', experimental: 'Hands that play cards, to try in your browser' },
     },
-    goals: {
-      title: 'What we want',
-      items: [
-        { title: 'Make things here', text: 'Apps, games and websites made in Mauritania, for the way people live here' },
-        { title: 'What is yours stays yours', text: 'In a home we set up, lights, cameras and files answer to the house, not to a server abroad' },
-        { title: 'Speak our languages', text: 'Arabic and French matter to us as much as English' },
-      ],
+    goals: { title: 'What we want', text: 'We make things here, for the way people live here. What is yours stays yours. And we want technology that speaks our languages.' },
+    who: {
+      title: 'Who we are',
+      text: 'Ark Labs is a technology company from Mauritania. We design and build smart homes, games, websites and mobile apps.',
+      founders: 'Founders',
+      partners: 'Partners',
     },
-    numbers: { title: 'So far', games: 'games in the making', websites: 'websites online', apps: 'mobile apps', store: 'in the App Store', play: 'on Google Play' },
-    people: 'Who we are',
-    steps: { title: 'How we work', items: ['You tell us what you need', 'We agree on what to build', 'We build it and show you how to use it'] },
+    steps: { title: 'How we work', message: 'I want to see my whole house on my phone', items: ['You tell us what you need', 'We draw it until it is right', 'We build it and show you how to use it'] },
   },
-  // The end of every page: the way to reach us. On WhatsApp the first sentence is already written.
+  // The end of every page (src/components/Contact.astro): a question and the way to answer it. On WhatsApp the first
+  // sentence is already written.
   contact: {
-    title: 'Talk to us',
+    ask: { home: 'What do you want to build?', 'smart-home': 'What should your home do?', games: 'Do you have a game in mind?', websites: 'Do you need a website?', apps: 'Do you have an app in mind?', experimental: 'What should we try next?' },
+    columns: { work: 'Work', company: 'Company', language: 'Language' },
     soon: 'Contact details are coming soon.',
     email: 'Email',
     whatsapp: 'WhatsApp',
-    partner: 'In partnership with',
     hello: { home: 'Hello Ark Labs, I have a project', 'smart-home': 'Hello Ark Labs, I want a smart home', games: 'Hello Ark Labs, I want to talk about a game', websites: 'Hello Ark Labs, I want a website', apps: 'Hello Ark Labs, I want a mobile app', experimental: 'Hello Ark Labs, I tried the hands that play cards' },
   },
   hero: {
@@ -171,6 +169,7 @@ const en = {
     store: 'App Store',
     play: 'Google Play',
     partner: 'Our partner',
+    with: 'With Overcode',
     items: [
       { id: 'ichir', kind: 'games', name: 'Ichir', text: 'A boy, a sword and one night in the desert', parts: ['The boy', 'The sword', 'The night', 'The shooting star'] },
       { id: 'untitled', kind: 'games', name: 'Untitled game (work in progress)', text: 'A third-person shooter in the ruins of Nouakchott', parts: ['The town', 'On foot', 'At the wheel', 'Inside the houses'] },
@@ -222,7 +221,7 @@ const en = {
     title: 'Tech sovereignty starts at home',
     body: 'Own the machine. Keep the keys. Let the house answer to you.',
   },
-  game: { kicker: 'One more thing', hint: 'Get home before night: run, jump and open the three boxes. Arrow keys and space, or the buttons.', words: ['You', 'deserve', 'sovereignty'], stars: '{n} of {total} stars', left: 'Left', right: 'Right', jump: 'Jump', again: 'Play again', sound: 'Sound', label: 'A small game: run home through the desert and open three boxes on the way' },
+  game: { play: 'Play', best: 'Best', tap: 'Tap to jump', swipe: 'Swipe to turn back', words: ['You', 'deserve', 'sovereignty'], stars: '{n} of {total} stars', again: 'Play again', sound: 'Sound', label: 'A small game: run home through the desert and open three boxes on the way. Arrow keys and space, or a tap' },
   start: {
     title: 'Start with your place',
     body: 'We check your equipment and network, agree with you on what should run locally, then install it and show you how to use it.',
@@ -289,32 +288,29 @@ const fr: Copy = {
   },
   nav: { skip: 'Aller au contenu', language: 'Langue', chapters: 'Chapitres', menu: 'Menu', talk: 'Nous contacter', dark: 'Mode sombre', top: 'Retour en haut' },
   home: {
-    title: 'Nous créons des maisons connectées, des jeux, des sites web et des apps mobiles en Mauritanie',
-    makes: ['Nous créons des maisons connectées.', 'Nous créons des jeux.', 'Nous créons des sites web.', 'Nous créons des apps mobiles.'],
-    where: 'En Mauritanie',
+    title: 'Nous créons des maisons connectées, des jeux, des sites web et des applis mobiles, depuis la Mauritanie',
+    makes: ['Nous créons des maisons connectées', 'Nous créons des jeux', 'Nous créons des sites web', 'Nous créons des applis mobiles'],
+    where: 'Depuis la Mauritanie',
     primary: 'Voir ce que nous créons',
     doors: {
       title: 'Ce que nous créons',
       texts: { 'smart-home': 'Lumières, caméras et serrures qui obéissent à la maison', games: 'Une épée, une ville en ruines et une table de cartes', websites: "Boutiques, entreprises et actualité, déjà en ligne", apps: "Pour la maison, la lecture, les achats et l'école", experimental: 'Des mains qui jouent aux cartes, à essayer dans votre navigateur' },
     },
-    goals: {
-      title: 'Ce que nous voulons',
-      items: [
-        { title: 'Créer ici', text: "Des apps, des jeux et des sites faits en Mauritanie, pour la vie d'ici" },
-        { title: 'Ce qui est à vous reste à vous', text: 'Dans une maison que nous équipons, lumières, caméras et fichiers obéissent à la maison, pas à un serveur à l\'étranger' },
-        { title: 'Parler nos langues', text: "L'arabe et le français comptent autant que l'anglais" },
-      ],
+    goals: { title: 'Ce que nous voulons', text: "Nous créons ici, pour la vie d'ici. Ce qui est à vous reste à vous. Et nous voulons une technologie qui parle nos langues." },
+    who: {
+      title: 'Qui nous sommes',
+      text: 'Ark Labs est une entreprise technologique de Mauritanie. Nous concevons et créons des maisons connectées, des jeux, des sites web et des applis mobiles.',
+      founders: 'Fondateurs',
+      partners: 'Partenaires',
     },
-    numbers: { title: "Jusqu'ici", games: 'jeux en préparation', websites: 'sites web en ligne', apps: 'applis mobiles', store: "sur l'App Store", play: 'sur Google Play' },
-    people: 'Qui nous sommes',
-    steps: { title: 'Comment nous travaillons', items: ["Vous nous dites ce qu'il vous faut", "Nous convenons de ce qu'il faut créer", "Nous le créons et vous montrons comment l'utiliser"] },
+    steps: { title: 'Comment nous travaillons', message: 'Je veux voir toute ma maison sur mon téléphone', items: ["Vous nous dites ce qu'il vous faut", "Nous le dessinons jusqu'à ce que ce soit juste", "Nous le créons et vous montrons comment l'utiliser"] },
   },
   contact: {
-    title: 'Nous contacter',
+    ask: { home: 'Que voulez-vous créer ?', 'smart-home': 'Que doit faire votre maison ?', games: 'Vous avez un jeu en tête ?', websites: 'Il vous faut un site web ?', apps: 'Vous avez une appli en tête ?', experimental: 'Que devons-nous essayer ensuite ?' },
+    columns: { work: 'Réalisations', company: 'Entreprise', language: 'Langue' },
     soon: 'Nos coordonnées arrivent bientôt.',
     email: 'E-mail',
     whatsapp: 'WhatsApp',
-    partner: 'En partenariat avec',
     hello: { home: "Bonjour Ark Labs, j'ai un projet", 'smart-home': 'Bonjour Ark Labs, je voudrais une maison connectée', games: "Bonjour Ark Labs, je voudrais vous parler d'un jeu", websites: 'Bonjour Ark Labs, je voudrais un site web', apps: 'Bonjour Ark Labs, je voudrais une appli mobile', experimental: "Bonjour Ark Labs, j'ai essayé les mains qui jouent aux cartes" },
   },
   hero: {
@@ -430,6 +426,7 @@ const fr: Copy = {
     store: 'App Store',
     play: 'Google Play',
     partner: 'Notre partenaire',
+    with: 'Avec Overcode',
     items: [
       { id: 'ichir', kind: 'games', name: 'Ichir', text: 'Un garçon, une épée et une nuit dans le désert', parts: ['Le garçon', "L'épée", 'La nuit', "L'étoile filante"] },
       { id: 'untitled', kind: 'games', name: 'Jeu sans titre (en cours de création)', text: 'Un jeu de tir à la troisième personne dans les ruines de Nouakchott', parts: ['La ville', 'À pied', 'Au volant', 'Dans les maisons'] },
@@ -481,7 +478,7 @@ const fr: Copy = {
     title: 'La souveraineté technologique commence chez vous',
     body: 'Possédez la machine. Gardez les clés. Que la maison vous réponde, à vous.',
   },
-  game: { kicker: 'Une dernière chose', hint: 'Rentrez avant la nuit : courez, sautez et ouvrez les trois boîtes. Flèches et espace, ou les boutons.', words: ['Vous', 'méritez', 'la souveraineté'], stars: '{n} étoiles sur {total}', left: 'Gauche', right: 'Droite', jump: 'Sauter', again: 'Rejouer', sound: 'Son', label: 'Un petit jeu : rentrer par le désert et ouvrir trois boîtes en chemin' },
+  game: { play: 'Jouer', best: 'Record', tap: 'Touchez pour sauter', swipe: 'Glissez pour revenir', words: ['Vous', 'méritez', 'la souveraineté'], stars: '{n} étoiles sur {total}', again: 'Rejouer', sound: 'Son', label: 'Un petit jeu : rentrer par le désert et ouvrir trois boîtes en chemin. Flèches et espace, ou une touche du doigt' },
   start: {
     title: 'Commencez par chez vous',
     body: "Nous vérifions votre équipement et votre réseau, décidons avec vous de ce qui doit tourner sur place, puis nous l'installons et vous montrons comment l'utiliser.",
@@ -544,32 +541,29 @@ const ar: Copy = {
   },
   nav: { skip: 'تخطَّ إلى المحتوى', language: 'اللغة', chapters: 'الفصول', menu: 'القائمة', talk: 'تواصل معنا', dark: 'الوضع الداكن', top: 'العودة إلى الأعلى' },
   home: {
-    title: 'نصنع البيوت الذكية والألعاب والمواقع وتطبيقات الهاتف في موريتانيا',
+    title: 'نصنع البيوت الذكية والألعاب والمواقع وتطبيقات الهاتف، من موريتانيا',
     makes: ['نصنع البيوت الذكية', 'نصنع الألعاب', 'نصنع المواقع', 'نصنع تطبيقات الهاتف'],
-    where: 'في موريتانيا',
+    where: 'من موريتانيا',
     primary: 'شاهد ما نصنعه',
     doors: {
       title: 'ما نصنعه',
       texts: { 'smart-home': 'أضواء وكاميرات وأقفال تستجيب للبيت', games: 'سيف ومدينة مهدّمة وطاولة ورق', websites: 'متاجر وشركات وأخبار، متاحة اليوم', apps: 'للبيت وللقراءة وللتسوّق وللمدرسة', experimental: 'يدان تلعبان الورق، تجرّبهما في متصفّحك' },
     },
-    goals: {
-      title: 'ما نريده',
-      items: [
-        { title: 'نصنع هنا', text: 'تطبيقات وألعاب ومواقع تُصنع في موريتانيا، لحياة الناس هنا' },
-        { title: 'ما هو لك يبقى لك', text: 'في البيت الذي نجهّزه، تستجيب الأضواء والكاميرات والملفات للبيت، لا لخادم في الخارج' },
-        { title: 'نتكلّم لغاتنا', text: 'العربية والفرنسية مهمّتان عندنا بقدر الإنجليزية' },
-      ],
+    goals: { title: 'ما نريده', text: 'نصنع هنا، لحياة الناس هنا. ما هو لك يبقى لك. ونريد تقنية تتكلّم لغاتنا.' },
+    who: {
+      title: 'من نحن',
+      text: 'Ark Labs شركة تقنية من موريتانيا. نصمّم ونبني البيوت الذكية والألعاب والمواقع وتطبيقات الهاتف.',
+      founders: 'المؤسّسون',
+      partners: 'الشركاء',
     },
-    numbers: { title: 'حتى الآن', games: 'ألعاب قيد التطوير', websites: 'مواقع على الإنترنت', apps: 'تطبيقات للهاتف', store: 'في App Store', play: 'على Google Play' },
-    people: 'من نحن',
-    steps: { title: 'كيف نعمل', items: ['تخبرنا بما تحتاجه', 'نتّفق على ما سنبنيه', 'نبنيه ونريك كيف تستخدمه'] },
+    steps: { title: 'كيف نعمل', message: 'أريد أن أرى بيتي كلّه على هاتفي', items: ['تخبرنا بما تحتاجه', 'نرسمه حتى يصبح كما تريد', 'نبنيه ونريك كيف تستخدمه'] },
   },
   contact: {
-    title: 'تواصل معنا',
+    ask: { home: 'ماذا تريد أن تبني؟', 'smart-home': 'ماذا تريد من بيتك؟', games: 'هل في بالك لعبة؟', websites: 'هل تحتاج موقعًا؟', apps: 'هل في بالك تطبيق؟', experimental: 'ماذا نجرّب بعد ذلك؟' },
+    columns: { work: 'أعمالنا', company: 'الشركة', language: 'اللغة' },
     soon: 'تفاصيل التواصل قريبًا.',
     email: 'البريد الإلكتروني',
     whatsapp: 'واتساب',
-    partner: 'بالشراكة مع',
     hello: { home: 'السلام عليكم Ark Labs، لديّ مشروع', 'smart-home': 'السلام عليكم Ark Labs، أريد بيتًا ذكيًا', games: 'السلام عليكم Ark Labs، أريد التحدّث عن لعبة', websites: 'السلام عليكم Ark Labs، أريد موقعًا', apps: 'السلام عليكم Ark Labs، أريد تطبيقًا للهاتف', experimental: 'السلام عليكم Ark Labs، جرّبت اليدين اللتين تلعبان الورق' },
   },
   hero: {
@@ -685,6 +679,7 @@ const ar: Copy = {
     store: 'App Store',
     play: 'Google Play',
     partner: 'شريكنا',
+    with: 'مع Overcode',
     items: [
       { id: 'ichir', kind: 'games', name: 'Ichir', text: 'فتى وسيف وليلة في الصحراء', parts: ['الفتى', 'السيف', 'الليل', 'الشهاب'] },
       { id: 'untitled', kind: 'games', name: 'لعبة بلا عنوان (قيد التطوير)', text: 'لعبة تصويب من منظور الشخص الثالث بين أنقاض نواكشوط', parts: ['المدينة', 'سيرًا على الأقدام', 'خلف المقود', 'داخل البيوت'] },
@@ -736,7 +731,7 @@ const ar: Copy = {
     title: 'السيادة التقنية تبدأ من بيتك',
     body: 'امتلك الجهاز. احتفظ بالمفاتيح. ودَع البيت يستجيب لك أنت.',
   },
-  game: { kicker: 'شيء أخير', hint: 'عُد إلى البيت قبل الليل: اركض واقفز وافتح الصناديق الثلاثة. الأسهم والمسافة، أو الأزرار.', words: ['أنت', 'تستحق', 'السيادة'], stars: 'النجوم: {n} من {total}', left: 'يسار', right: 'يمين', jump: 'اقفز', again: 'العب مجددًا', sound: 'الصوت', label: 'لعبة صغيرة: عُد إلى البيت عبر الصحراء وافتح ثلاثة صناديق في الطريق' },
+  game: { play: 'العب', best: 'أفضل نتيجة', tap: 'المس لتقفز', swipe: 'اسحب لتعود', words: ['أنت', 'تستحق', 'السيادة'], stars: 'النجوم: {n} من {total}', again: 'العب مجددًا', sound: 'الصوت', label: 'لعبة صغيرة: عُد إلى البيت عبر الصحراء وافتح ثلاثة صناديق في الطريق. أسهم لوحة المفاتيح والمسافة، أو لمسة' },
   start: {
     title: 'ابدأ من مكانك',
     body: 'نفحص أجهزتك وشبكتك، ونتّفق معك على ما ينبغي أن يعمل محليًا، ثم نركّبه ونريك كيف تستخدمه.',

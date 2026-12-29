@@ -1,6 +1,7 @@
-// The background of the apps page: soft colours that flow into each other under fine grain. They belong to the app being
-// looked at (data-colours, from src/pieces.ts) and melt into the next ones on the way down. One small WebGL picture of its
-// own, without the 3D engine. Where that can't be drawn, the still gradient behind it stays (site.css, .flow-still).
+// The background of the pages: soft colours that flow into each other under fine grain. They belong to what is being looked
+// at (data-colours, from src/pieces.ts) and melt into the next ones on the way down. One small WebGL picture of its own,
+// without the 3D engine. Where that can't be drawn, the still gradient behind it stays (site.css, .flow-still).
+// The smart home has a background of its own, so there the colours fill only the end of the page, and rest until it is seen.
 
 const VERTEX = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
 const FRAGMENT = `
@@ -47,17 +48,26 @@ export function start(canvas: HTMLCanvasElement, cards: HTMLElement[]) {
     at = Object.fromEntries(['uSize', 'uTime', 'uScroll', 'uGrain', 'uA', 'uB', 'uC'].map((name) => [name, gl.getUniformLocation(program, name)]));
   };
 
-  /** Three colours for the day and three for the night, as numbers in one row. */
-  const colours = new Map(cards.map((card) => { const all = card.dataset.colours!.split(',').map(rgb); return [card, [all.slice(0, 3).flat(), all.slice(3).flat()]]; }));
+  /** Three colours for the day and three for the night, as numbers in one row. Read anew every time: those of the logo on the
+      home page change with its picture. */
+  const known = new Map<string, number[][]>();
+  const coloursOf = (card: HTMLElement) => {
+    const text = card.dataset.colours!;
+    let both = known.get(text);
+    if (!both) { const all = text.split(',').map(rgb); known.set(text, (both = [all.slice(0, 3).flat(), all.slice(3).flat()])); }
+    return both;
+  };
+  const end = canvas.closest('.end'); // only behind this part
+  let seen = !end;
   let pointed: HTMLElement | null = null, card = cards[0], shown: number[] | undefined;
-  const cardOf = (e: Event) => (e.target as Element).closest?.<HTMLElement>('.piece') ?? null;
+  const cardOf = (e: Event) => (e.target as Element).closest?.<HTMLElement>('.piece, .door') ?? null;
   addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') pointed = cardOf(e); });
   addEventListener('focusin', (e) => { pointed = (e.target as Element).matches(':focus-visible') ? cardOf(e) : null; });
-  /** The app pointed at. Else the one nearest to the middle of the screen; in a row of several, the one shown already. */
+  /** The project pointed at. Else the one nearest to the middle of the screen; in a row of several, the one shown already. */
   const choose = () => {
     const middle = innerHeight / 2;
     const away = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return Math.max(0, r.top - middle, middle - r.bottom); };
-    if (pointed && away(pointed) < innerHeight) return pointed;
+    if (pointed && away(pointed) < innerHeight / 3) return pointed; // not one that a resting mouse only just touches at the edge
     const all = cards.map(away), least = Math.min(...all);
     return all[cards.indexOf(card)] <= least + 1 ? card : cards[all.indexOf(least)];
   };
@@ -75,21 +85,21 @@ export function start(canvas: HTMLCanvasElement, cards: HTMLElement[]) {
     last = now;
     if (!still) time += dt;
     if (!still && now - looked > 120) { looked = now; card = choose(); }
-    const dark = root.dataset.theme === 'dark', want = colours.get(card)![dark ? 1 : 0], k = 1 - Math.exp(-dt * 2.6);
+    const dark = root.dataset.theme === 'dark', want = coloursOf(card)[dark ? 1 : 0], k = 1 - Math.exp(-dt * 2.6);
     shown = shown && !still ? shown.map((v, i) => v + (want[i] - v) * k) : want;
-    // The page's own ground takes the main colour: an iPhone shows it under the clock and under the bar of Safari.
-    const ground = card.dataset.colours!.split(',')[dark ? 3 : 0];
-    if (ground !== under) root.style.setProperty('--ground', (under = ground));
+    // The page's own ground takes the mean of the three: an iPhone shows it behind the clock and under the bar of Safari.
+    const ground = `rgb(${[0, 1, 2].map((i) => Math.round((want[i] + want[i + 3] + want[i + 6]) * 85)).join(', ')})`;
+    if (!end && ground !== under) root.style.setProperty('--ground', (under = ground));
     gl.uniform2f(at.uSize, canvas.width, canvas.height);
     gl.uniform1f(at.uTime, time);
-    gl.uniform1f(at.uScroll, still ? 0 : scrollY / innerHeight * 0.22);
+    gl.uniform1f(at.uScroll, still || end ? 0 : scrollY / innerHeight * 0.22);
     gl.uniform1f(at.uGrain, dark ? 0.1 : 0.13);
     ['uA', 'uB', 'uC'].forEach((name, i) => gl.uniform3fv(at[name], shown!.slice(i * 3, i * 3 + 3)));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   /** Thirty pictures a second are plenty for something this slow. A hidden page gets no frames at all. */
   const frame = (now: number) => {
-    if (now - last > 30 && !gl.isContextLost()) draw(now);
+    if (seen && now - last > 30 && !root.classList.contains('playing') && !gl.isContextLost()) draw(now);
     requestAnimationFrame(frame);
   };
   const again = () => { size(); draw(performance.now()); };
@@ -98,6 +108,7 @@ export function start(canvas: HTMLCanvasElement, cards: HTMLElement[]) {
   addEventListener('resize', again);
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => { prepare(); again(); });
+  if (end) new IntersectionObserver(([e]) => { seen = e.isIntersecting; }, { rootMargin: '100px' }).observe(end);
   // Asked for less motion: one picture that stands still, drawn again only when day and night change.
   if (still) new MutationObserver(again).observe(root, { attributeFilter: ['data-theme'] });
   else requestAnimationFrame(frame);

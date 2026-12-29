@@ -6,7 +6,6 @@ export const smooth = (a: number, b: number, x: number) => {
   const t = clamp01((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
-export const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 /** Frame-rate independent approach toward a target. */
 export const approach = (cur: number, target: number, dt: number, speed = 6) => cur + (target - cur) * (1 - Math.exp(-speed * dt));

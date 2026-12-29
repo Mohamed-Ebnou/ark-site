@@ -8,7 +8,7 @@ const $$ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode) => 
 const box = $<HTMLDialogElement>('[data-film-box]', document);
 const hovers = matchMedia('(hover: hover)').matches;
 // Asked for little data or little motion: then nothing starts by itself, only when its button is pressed.
-const calm = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true
+export const calm = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true
   || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function start(page: HTMLElement) {
@@ -30,7 +30,7 @@ export function start(page: HTMLElement) {
 const moving: (() => void)[] = [];
 
 function moves(card: HTMLElement, go: (on: boolean) => void) {
-  const button = ($<HTMLButtonElement>('[data-pause]', card) ?? $<HTMLButtonElement>('[data-pause]', document))!; // the doors share one
+  const button = ($<HTMLButtonElement>('[data-pause]', card) ?? $<HTMLButtonElement>('[data-pause]', card.closest('section, main')!))!; // the doors share one
   let stopped = calm, seen = false;
   const run = () => {
     button.dataset.stopped = String(stopped);
@@ -109,7 +109,7 @@ function door(card: HTMLElement) {
     if (!on) return clip.pause();
     if (!asked) {
       asked = true;
-      try { clip.src = await fetchFilm(clip.dataset.clip!); } catch { asked = false; return; } // its still picture stays
+      try { clip.src = await fetchClip(clip.dataset.clip!); } catch { asked = false; return; } // its still picture stays
     }
     if (on && clip.src) clip.play().catch(() => {}); // refused (an iPhone saving power): the still picture stays
   });
@@ -184,7 +184,7 @@ function pages(card: HTMLElement) {
 
 /** Safari plays a film only from a server that sends it in pieces, which Cloudflare doesn't do for these files.
     So it is fetched whole and played from memory. */
-async function fetchFilm(url: string, signal?: AbortSignal, progress?: (share: number) => void) {
+export async function fetchFilm(url: string, signal?: AbortSignal, progress?: (share: number) => void) {
   const res = await fetch(url, { signal });
   if (!res.ok || !res.body) throw new Error(`${url}: ${res.status}`);
   const total = Number(res.headers.get('content-length')), parts: BlobPart[] = [];
@@ -197,6 +197,13 @@ async function fetchFilm(url: string, signal?: AbortSignal, progress?: (share: n
     if (total) progress?.(Math.min(1, got / total));
   }
   return URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+}
+
+/** A short silent film, fetched once however many places of a page show it: the logo and the doors share theirs. */
+const clips = new Map<string, Promise<string>>();
+export function fetchClip(url: string) {
+  if (!clips.has(url)) clips.set(url, fetchFilm(url).catch((err) => { clips.delete(url); throw err; }));
+  return clips.get(url)!;
 }
 
 function films(links: HTMLAnchorElement[], box: HTMLDialogElement) {

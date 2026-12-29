@@ -1,12 +1,12 @@
 ---
-// What every page of the site shares: the document's head, the header and the footer.
+// What every page of the site shares: the document's head, the header and the closing scene.
 import '../styles/fonts.css';
 import '../styles/site.css';
+import Contact from './Contact.astro';
 import Mark from './Mark.astro';
 import LangScript from './LangScript.astro';
 import RepairScript from './RepairScript.astro';
 import { copy, langs, langLabels, pageFor, pathFor, tabs as all, type Lang, type Tab } from '../i18n';
-import { coordinates } from '../site';
 
 interface Props {
   lang: Lang;
@@ -61,7 +61,8 @@ const tabs = all.map((tab) => ({ href: pageFor(lang, tab), name: t.kinds[tab].na
   </head>
   <body>
     <a class="skip" href="#main">{t.nav.skip}</a>
-    {(page === 'home' || page === 'smart-home') && <canvas id="stage" aria-hidden="true"></canvas>}
+    {/* Behind the smart home its 3D, behind all other pages colours that flow (src/scripts/flow.ts). */}
+    {page === 'smart-home' ? <canvas id="stage" aria-hidden="true"></canvas> : <canvas class="flow flow-still" data-flow aria-hidden="true"></canvas>}
 
     <header class="bar" data-glass>
       <a class="brand" href={pathFor(lang)} hreflang={stay} aria-label="Ark Labs"><Mark size={30} /><span>Ark Labs</span></a>
@@ -96,26 +97,7 @@ const tabs = all.map((tab) => ({ href: pageFor(lang, tab), name: t.kinds[tab].na
 
     <slot />
 
-    <footer class="foot">
-      <div class="wrap">
-        <p class="brand-line"><Mark size={22} /><span>{t.footer.tagline}</span></p>
-        <p>{t.footer.privacy}</p>
-        <nav class="langs" aria-label={t.nav.language}>
-          {langs.map((l) => <a href={path(l)} hreflang={l} lang={l} aria-current={l === lang ? 'page' : undefined}>{langLabels[l]}</a>)}
-        </nav>
-        <details class="credits">
-          <summary>{t.footer.credits}</summary>
-          <ul>{t.credits.map((c) => <li>{c}</li>)}</ul>
-        </details>
-        <p class="foot-links">
-          {tabs.map((tab) => <a class="link" href={tab.href} aria-current={tab.current}>{tab.name}</a>)}
-          <button class="link" type="button" data-offline data-progress={t.footer.offlineProgress} data-done={t.footer.offlineDone} data-remove={t.footer.offlineRemove} data-save={t.footer.offline} data-fail={t.footer.offlineFail}>{t.footer.offline}</button>
-          <a class="link" href={`/edition/${lang}/`} download={`ark-labs-${lang}.html`}>{t.footer.edition}</a>
-        </p>
-        <p class="meta" data-offline-status aria-live="polite"></p>
-        <p class="meta mono coords"><bdi dir="ltr">{coordinates}</bdi></p>
-      </div>
-    </footer>
+    <Contact lang={lang} page={page} path={path} />
     <a class="btn round to-top" href="#top" data-glass data-to-top aria-label={t.nav.top} title={t.nav.top}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.5V5M5.5 11.5 12 5l6.5 6.5" /></svg>
     </a>

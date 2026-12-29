@@ -3,10 +3,10 @@
 // The picture is a short silent film (src/scripts/projects.ts plays it while it is seen). The hands themselves are a page
 // of their own, public/hands, and are only downloaded when somebody asks for them. That page is packed from another
 // repository, which is private: `npm run hands` puts it here, with src/hands.json. Nothing in public/hands is edited by hand.
-import Contact from './Contact.astro';
 import Layout from './Layout.astro';
 import Words from './Words.astro';
 import { copy, fill, megabytes, pageFor, type Lang } from '../i18n';
+import { colours } from '../pieces';
 import still from '../assets/home/hands.webp';
 import hands from '../hands.json';
 
@@ -24,7 +24,7 @@ const whole = (bytes: number) => megabytes(Math.round(bytes / 1e6) * 1e6, lang);
         <p class="body reveal">{t.body}</p>
       </header>
       <div class="pieces">
-        <article class="piece reveal" id="hands">
+        <article class="piece reveal" id="hands" data-colours={colours.hands.join()}>
           {/* The button below is the way in for the keyboard and for who listens; the picture is a larger place to press. */}
           <a class="view" href={open} tabindex="-1" aria-hidden="true">
             <img src={still.src} width={still.width} height={still.height} alt="" decoding="async" />
@@ -46,7 +46,7 @@ const whole = (bytes: number) => megabytes(Math.round(bytes / 1e6) * 1e6, lang);
           </div>
         </article>
       </div>
-      <section class="next" id="next">
+      <section class="next" id="next" data-colours={colours.untitled.join()}>
         <header class="head">
           <Words text={lab.next.title} />
           <p class="body reveal">{lab.next.body}</p>
@@ -57,6 +57,5 @@ const whole = (bytes: number) => megabytes(Math.round(bytes / 1e6) * 1e6, lang);
         <p class="body reveal">{lab.next.after}</p>
       </section>
     </div>
-    <Contact lang={lang} page="experimental" />
   </main>
 </Layout>

@@ -6,13 +6,14 @@
 //   a website   a window in which its pages scroll by, one after the other. A press opens the site.
 //   an app      one phone. Two more slide out from behind it when it is pointed at, reached with the keyboard, or in the
 //               middle of a phone's screen. An app with one picture stands alone.
-//               Behind the page of the apps, colours flow that belong to the app being looked at (src/scripts/flow.ts).
 //   Tasufra     three phones in a leather bag. They rise out of it at the same moments.
-import Contact from './Contact.astro';
+// Behind them flow colours that belong to the project being looked at (src/scripts/flow.ts).
 import Layout from './Layout.astro';
 import Words from './Words.astro';
 import { copy, fill, megabytes, pageFor, type Kind, type Lang } from '../i18n';
 import { pieces } from '../pieces';
+import { links } from '../site';
+import overcode from '../assets/partners/overcode-sign.webp';
 
 interface Props { lang: Lang; kind: Kind }
 const { lang, kind } = Astro.props;
@@ -20,7 +21,6 @@ const t = copy[lang].kinds[kind], { work, game } = copy[lang];
 const list = pieces(lang, kind);
 ---
 <Layout lang={lang} title={t.title} description={t.body} path={(l) => pageFor(l, kind)} page={kind}>
-    {kind === 'apps' && <canvas class="flow flow-still" data-flow aria-hidden="true"></canvas>}
     <main id="main" class="projects">
       <div class="wrap">
         <header class="head">
@@ -32,7 +32,7 @@ const list = pieces(lang, kind);
             const loading = i === 0 ? 'eager' : 'lazy';
             const label = kind === 'websites' ? (p.partner ? work.partner : work.visit) : kind === 'games' && !p.quiet && work.soon;
             return (
-              <li class:list={['piece', 'reveal', { wide: i === 0 || p.bag, single: p.screens && p.screens.length === 1 }]} data-piece={p.id} id={p.id} data-colours={p.colours && p.colours.join()}>
+              <li class:list={['piece', 'reveal', { wide: i === 0 || p.bag, single: p.screens && p.screens.length === 1 }]} data-piece={p.id} id={p.id} data-colours={p.colours.join()}>
                 {p.scenes && (
                   <div class="strips" role="group" aria-label={p.name}>
                     {p.scenes.map((s, n) => (
@@ -41,7 +41,7 @@ const list = pieces(lang, kind);
                           <img src={s.still.src} width={s.still.width} height={s.still.height} alt="" loading={loading} decoding="async" />
                           <video data-clip={s.clip} muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
                         </span>
-                        <span class="strip-name">{s.name}</span>
+                        <span class="sr-only">{s.name}</span>
                         <span class="strip-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg><span class="sr-only">{work.watch}</span></span>
                       </button>
                     ))}
@@ -97,6 +97,9 @@ const list = pieces(lang, kind);
                     </p>
                   )}
                   <p>{p.text}</p>
+                  {p.withOvercode && (
+                    <p class="with"><a href={links.overcode} target="_blank" rel="noreferrer noopener"><img src={overcode.src} width={overcode.width} height={overcode.height} alt="" loading="lazy" decoding="async" />{work.with}</a></p>
+                  )}
                   {p.film && (
                     <p class="piece-note" id={`${p.id}-note`}>
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
@@ -120,31 +123,31 @@ const list = pieces(lang, kind);
         </ul>
       </div>
       {kind === 'games' && (
-        <section class="play" id="play" hidden data-words={JSON.stringify(game.words)} data-stars={game.stars}>
-          <div class="wrap">
-            <p class="kicker">{game.kicker}</p>
-            <div class="play-stage" data-glass>
-              <canvas class="play-canvas" width="320" height="160" tabindex="0" role="img" aria-label={game.label}></canvas>
-              {game.words.map((w) => <span class="play-word" aria-hidden="true">{w}</span>)}
-              <p class="play-stars" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2.6 2.9 6 6.5.9-4.7 4.6 1.1 6.6-5.8-3.1-5.8 3.1 1.1-6.6L2.6 9.500l6.500-.9Z" /></svg><span class="play-count"></span></p>
-              <button type="button" class="play-sound" aria-pressed="true" aria-label={game.sound}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 9.500v5h3.600l4.900 4V5.500l-4.900 4Z" /><path class="waves" d="M16 9a4.200 4.200 0 0 1 0 6M18.500 6.500a7.700 7.700 0 0 1 0 11" /><path class="no" d="m16.500 9.500 5 5m0-5-5 5" /></svg>
-              </button>
-            </div>
-            <div class="play-bar">
-              <p class="play-hint">{game.hint}</p>
-              <div class="play-pad" dir="ltr">
-                <button type="button" class="btn" data-glass data-key="left" aria-label={game.left}>◀</button>
-                <button type="button" class="btn" data-glass data-key="right" aria-label={game.right}>▶</button>
-                <button type="button" class="btn primary" data-glass="blue" data-key="jump">{game.jump}</button>
-              </div>
-            </div>
+        <section class="play" id="play" hidden aria-label={game.label} data-words={JSON.stringify(game.words)} data-stars={game.stars} data-best={game.best}>
+          <canvas class="play-canvas" width="320" height="200" tabindex="-1" role="img" aria-label={game.label}></canvas>
+          {game.words.map((w) => <span class="play-word" aria-hidden="true">{w}</span>)}
+          <p class="play-stars" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2.6 2.9 6 6.5.9-4.7 4.6 1.1 6.6-5.8-3.1-5.8 3.1 1.1-6.6L2.6 9.500l6.500-.9Z" /></svg><span class="play-count"></span></p>
+          <p class="play-tip tap" aria-hidden="true">{game.tap}</p>
+          <p class="play-tip swipe" aria-hidden="true">{game.swipe}</p>
+          <p class="play-tip keys-tip" dir="ltr" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd><kbd class="long"></kbd></p>
+          <div class="play-end">
             <p class="play-done" aria-live="polite"></p>
-            <button type="button" class="btn play-again" data-glass hidden>{game.again}</button>
+            <p class="play-result"></p>
+            <p class="play-result play-best"></p>
+            <button type="button" class="btn primary play-again" data-glass="blue">{game.again}</button>
+          </div>
+          <div class="play-open">
+            <button type="button" class="btn primary play-start" data-glass="blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>{game.play}</button>
+          </div>
+          <p class="play-best"></p>
+          <div class="play-tools">
+            <button type="button" class="play-sound" aria-pressed="true" aria-label={game.sound}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 9.500v5h3.600l4.900 4V5.500l-4.900 4Z" /><path class="waves" d="M16 9a4.200 4.200 0 0 1 0 6M18.500 6.500a7.700 7.700 0 0 1 0 11" /><path class="no" d="m16.500 9.500 5 5m0-5-5 5" /></svg>
+            </button>
+            <button type="button" class="play-close" aria-label={work.close}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button>
           </div>
         </section>
       )}
-      <Contact lang={lang} page={kind} />
     </main>
     {kind === 'games' && (
       <dialog class="film-box" data-film-box data-loading={work.loading} data-fail={work.fail}>

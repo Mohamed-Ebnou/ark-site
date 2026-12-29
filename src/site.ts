@@ -25,13 +25,15 @@ export const android: Record<string, string> = {
   moushriv: 'https://play.google.com/store/apps/details?id=com.overcode.moushriv',
   jaavar: 'https://play.google.com/store/apps/details?id=com.overcode.aladdin',
 };
-// A website of a partner of ours. It is shown with ours, but not counted among them.
+// The website of our partner. Overcode is a company of its own: it is called our partner, never ours.
 export const partners = ['overcode'];
+// What was made with Overcode says so.
+export const withOvercode = ['diwan', 'bmrim', 'moushriv', 'jaavar', 'drive', 'elwessit', 'livrar'];
 // A game without a label: its name already says that it isn't finished.
 export const quiet = ['untitled'];
 
-// Who we are, on the home page. In Latin letters on the Arabic page too.
-export const people = ['Hafed Bah', 'Mohamed Ebnou', 'Mohamed Moutali', 'Mohamed Miske'];
+// The founders, on the home page. In Latin letters on the Arabic page too.
+export const founders = ['Hafed Bah', 'Mohamed Ebnou', 'Mohamed Moutali', 'Mohamed Miske'];
 
 // The footer's quiet easter egg: the centre of the Richat rings, Adrar.
 export const coordinates = '21.12° N · 11.40° W';

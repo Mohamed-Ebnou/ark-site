@@ -2,7 +2,7 @@
 // The one-file edition: who we are and the whole story of the smart home, as a single self-contained HTML file.
 // No scripts, no fonts, no images, no requests. Opens from a download, offline.
 import { copy, langs, type Lang } from '../../i18n';
-import { contact, coordinates, people } from '../../site';
+import { contact, coordinates, founders } from '../../site';
 import { asciiMark } from '../../mark';
 
 export function getStaticPaths() {
@@ -54,9 +54,11 @@ const chapters = [
       <pre aria-hidden="true">{art}</pre>
       <h1>{t.home.title}</h1>
       <h2>{t.home.goals.title}</h2>
-      <ul>{t.home.goals.items.map((goal) => <li><strong>{goal.title}.</strong> {goal.text}</li>)}</ul>
-      <h2>{t.home.people}</h2>
-      <p>{people.map((name, i) => <>{i > 0 && ' · '}<bdi>{name}</bdi></>)}</p>
+      <p>{t.home.goals.text}</p>
+      <h2>{t.home.who.title}</h2>
+      <p>{t.home.who.text}</p>
+      <h3>{t.home.who.founders}</h3>
+      <p>{founders.map((name, i) => <>{i > 0 && ' · '}<bdi>{name}</bdi></>)}</p>
       <h2>{t.home.steps.title}</h2>
       <ol>{t.home.steps.items.map((step) => <li>{step}</li>)}</ol>
 
@@ -94,7 +96,7 @@ const chapters = [
         <ul>{t.start.offers.map((o) => <li><strong>{o.name}</strong> {o.text}</li>)}</ul>
         {(contact.email || whatsapp) && (
           <>
-            <h3>{t.contact.title}</h3>
+            <h3>{t.contact.ask.home}</h3>
             {/* See the same comments in Contact.astro. */}
             <!--email_off-->
             <ul>

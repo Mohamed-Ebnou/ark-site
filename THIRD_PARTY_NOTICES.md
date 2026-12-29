@@ -154,6 +154,10 @@ Screenshots of live sites.
 
 They are not covered by any licence of this repository. Nothing here suggests that their owners know or support this site.
 
+## The logo of Overcode (`src/assets/partners/`)
+
+The name and the logo of Overcode belong to Overcode. They stand on the home page and beside the apps made with it, unchanged and in their own colours, because it is a partner of Ark Labs. They are not covered by any licence of this repository.
+
 ## The hands that play cards (`public/hands/`, `public/film/hands.mp4`)
 
 The owner's own work, except:

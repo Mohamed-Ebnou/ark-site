@@ -9,7 +9,7 @@
 //               page-<id>-<n>-<language>.webp and …-phone.webp. A picture without a language is for every language that has none of its own.
 import { existsSync, readFileSync } from 'node:fs';
 import { copy, type Kind, type Lang } from './i18n';
-import { android, links, partners, quiet } from './site';
+import { android, links, partners, quiet, withOvercode } from './site';
 
 const files = import.meta.glob<{ default: ImageMetadata }>('./assets/work/*.webp', { eager: true });
 const picture = (name: string) => files[`./assets/work/${name}.webp`]?.default;
@@ -23,8 +23,16 @@ const focus: Record<string, [x: number, y: number][]> = {
   belote: [[0.5, 0.28], [0.15, 0.36], [0.505, 0.86], [0.87, 0.34]],
 };
 
-/** The colours that flow behind an app on its page: three for the day, three for the night (src/scripts/flow.ts). */
-const colours: Record<string, string[]> = {
+/** The colours that flow behind a project on its page: three for the day, three for the night (src/scripts/flow.ts). */
+export const colours: Record<string, string[]> = {
+  ichir: ['#ffcf73', '#fff1cf', '#8fb0ff', '#7a4e0a', '#080a1a', '#1c2f7a'],
+  untitled: ['#eebb88', '#fbecd6', '#e8956f', '#7a3a16', '#130a06', '#5c4a18'],
+  belote: ['#66c890', '#e8f8e2', '#ecd27a', '#0b5a35', '#04120a', '#6a4a08'],
+  'k-world': ['#ff9fc4', '#ffeaf1', '#ffd08a', '#8a1c50', '#170610', '#6a3a10'],
+  sqs: ['#9fb4e6', '#f7f1e2', '#e3bf7c', '#15285e', '#050a18', '#6a4a14'],
+  'clean-team': ['#6fd2e4', '#e6fbff', '#a9b8ff', '#0a5568', '#03131a', '#1c2f86'],
+  larkab: ['#f3a592', '#fbf0de', '#ead19c', '#7a1c28', '#140808', '#5a4210'],
+  overcode: ['#6cc0ee', '#fff3d3', '#ffb07a', '#0e4f86', '#070c14', '#7a3412'],
   'ark-home': ['#5cb8ff', '#d9f1ff', '#8f9cff', '#0a3a86', '#04101f', '#0f6f9c'],
   tasufra: ['#ff9d5c', '#ffe9c9', '#ff7f7a', '#8a3410', '#180a06', '#7a1f3a'],
   diwan: ['#f3c04e', '#fff3d0', '#e59a6b', '#6d4a08', '#130d04', '#7a3512'],
@@ -35,6 +43,7 @@ const colours: Record<string, string[]> = {
   jaavar: ['#ff8d6b', '#fff0d6', '#ffc04a', '#8c2a18', '#180806', '#7a4a06'],
   drive: ['#ffd145', '#fff7d1', '#a5d86a', '#6a5203', '#121003', '#305812'],
   elwessit: ['#6fb1ff', '#e4f0ff', '#62d6c0', '#123f86', '#050e1c', '#0a5b52'],
+  hands: ['#5fbf94', '#f4efdc', '#dfa06c', '#0c5238', '#04120c', '#6b3914'], // the green of the table, and its wood
   livrar: ['#ff9b86', '#ffeadd', '#f48fc2', '#8a2a24', '#170806', '#6c1f58'],
 };
 
@@ -74,18 +83,7 @@ export const pieces = (lang: Lang, kind: Kind) =>
     link: links[it.id] as string | undefined,
     play: android[it.id] as string | undefined,
     partner: partners.includes(it.id),
-    colours: colours[it.id] as string[] | undefined,
+    withOvercode: withOvercode.includes(it.id),
+    colours: colours[it.id],
     quiet: quiet.includes(it.id),
   }));
-
-/** What the home page says about our work: counted here, so it is right whenever a list changes. */
-export const counts = () => {
-  const of = (kind: Kind) => copy.en.work.items.filter((it) => it.kind === kind), apps = of('apps');
-  return {
-    games: of('games').length,
-    websites: of('websites').filter((it) => !partners.includes(it.id)).length,
-    apps: apps.reduce((sum, it) => sum + (it.id === 'tasufra' ? bag(it.parts).phones.length : 1), 0),
-    store: apps.filter((it) => links[it.id]).length,
-    play: apps.filter((it) => android[it.id]).length,
-  };
-};

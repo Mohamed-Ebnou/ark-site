@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { copy, fill, kinds, langs, megabytes, pageFor, pathFor, tabs } from '../../src/i18n.ts';
-import { android, links, partners, people, quiet } from '../../src/site.ts';
+import { android, founders, links, partners, quiet, withOvercode } from '../../src/site.ts';
 
 const items = copy.en.work.items, of = (kind) => items.filter((it) => it.kind === kind);
 const page = (lang, kind) => readFileSync(`dist${pageFor(lang, kind)}index.html`, 'utf8').replaceAll('&#39;', "'");
@@ -89,7 +89,7 @@ test('the first name of the untitled game is nowhere on the site', () => {
 });
 
 test('addresses belong to a project that exists, and every website has one', () => {
-  for (const id of [...Object.keys(links), ...Object.keys(android), ...partners, ...quiet]) assert.ok(items.some((it) => it.id === id), id);
+  for (const id of [...Object.keys(links), ...Object.keys(android), ...partners, ...quiet, ...withOvercode]) assert.ok(items.some((it) => it.id === id), id);
   for (const it of of('apps').filter((it) => links[it.id])) assert.match(links[it.id], /^https:\/\/apps\.apple\.com\/us\/app\/[\w%-]+\/id\d+$/, it.id);
   for (const [id, address] of Object.entries(android)) assert.ok(links[id] && /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.[\w.]+$/.test(address), id);
   for (const it of items.filter((it) => it.kind === 'websites')) assert.match(links[it.id], /^https:\/\//, it.id);
@@ -103,8 +103,7 @@ test('an app shows its links in the App Store and on Google Play or nothing, a g
     for (const { id } of of('apps')) {
       const shown = [...card(apps, id).matchAll(/<a href="([^"]+)"[^>]*>(App Store|Google Play)<\/a>/g)].map(([, href, name]) => `${name} ${href}`);
       assert.deepEqual(shown, [links[id] && `App Store ${links[id]}`, android[id] && `Google Play ${android[id]}`].filter(Boolean), `${lang}: ${id}`);
-      if (links[id]) assert.ok(card(apps, id).includes('data-colours='), `${lang}: ${id}`);
-      else assert.ok(!card(apps, id).includes('piece-label'), `${lang}: ${id}`);
+      if (!links[id]) assert.ok(!card(apps, id).includes('piece-label'), `${lang}: ${id}`);
     }
     assert.ok(card(page(lang, 'websites'), 'sqs').includes(visit), `${lang}: SQS`);
     for (const { id } of of('websites')) assert.equal(card(page(lang, 'websites'), id).includes(`piece-label">${partner}`), partners.includes(id), `${lang}: ${id}`);
@@ -113,14 +112,22 @@ test('an app shows its links in the App Store and on Google Play or nothing, a g
   }
 });
 
-test('the home page counts our work right, and shows who we are (when dist exists)', { skip: !existsSync('dist/smart-home') }, () => {
+test('what was made with Overcode says so, and nothing else does (when dist exists)', { skip: !existsSync('dist/apps') }, () => {
+  for (const lang of langs) for (const { id } of of('apps')) {
+    assert.equal(card(page(lang, 'apps'), id).includes(copy[lang].work.with), withOvercode.includes(id), `${lang}: ${id}`);
+  }
+});
+
+test('every project has colours of its own: three for the day, three for the night (when dist exists)', { skip: !existsSync('dist/apps') }, () => {
+  const all = kinds.flatMap((kind) => of(kind).map(({ id }) => card(page('en', kind), id).match(/data-colours="((?:#[0-9a-f]{6},?){6})"/)?.[1]));
+  assert.ok(all.every(Boolean) && new Set(all).size === items.length);
+});
+
+test('the home page says who we are, and with whom (when dist exists)', { skip: !existsSync('dist/smart-home') }, () => {
   for (const lang of langs) {
-    const html = readFileSync(`dist${pathFor(lang)}index.html`, 'utf8');
-    const numbers = [...html.matchAll(/<dd>(\d+)<\/dd>/g)].map(([, n]) => Number(n)), apps = of('apps').map((it) => it.id);
-    // Tasufra is three apps in one bag, and the website of a partner is not ours.
-    assert.deepEqual(numbers, [of('games').length, of('websites').length - partners.length, apps.length + bag.length - 1, apps.filter((id) => links[id]).length, Object.keys(android).length], lang);
+    const html = readFileSync(`dist${pathFor(lang)}index.html`, 'utf8'), { who } = copy[lang].home;
     let at = 0;
-    for (const name of people) assert.ok((at = html.indexOf(name, at)) > 0, `${lang}: ${name}, in the order given`);
+    for (const words of [who.text, who.founders, ...founders, who.partners, 'Overcode']) assert.ok((at = html.indexOf(words, at)) > 0, `${lang}: ${words}, in this order`);
     for (const tab of tabs) assert.ok(html.includes(`<a href="${pageFor(lang, tab)}"`), `${lang}: ${tab}`);
   }
 });

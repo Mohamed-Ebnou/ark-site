@@ -1,0 +1,74 @@
+---
+// How we work, told on one phone: a message, the drawing it becomes, and the real app (Ark Home). While the page is
+// scrolled the phone stands still and what is on it changes (src/scripts/front.ts). Without that script, or with less
+// motion, three phones stand side by side, each over its sentence.
+import Mark from './Mark.astro';
+import { copy, type Lang } from '../i18n';
+import { colours, pieces } from '../pieces';
+
+interface Props { lang: Lang }
+const { steps } = copy[Astro.props.lang].home;
+const app = (pieces(Astro.props.lang, 'apps').find((p) => p.id === 'ark-home')!.screens as ImageMetadata[])[0];
+
+/* The drawing has every part of that screen (600 × 1305) in its place. Its lines are drawn by a hand: never quite straight,
+   and a little too long at the corners. The same "chance" every time, so that each build makes the same page. */
+let seed = 7;
+const off = (much: number) => { seed = (seed * 16807) % 2147483647; return (seed / 2147483647 - 0.5) * 2 * much; };
+const r = (n: number) => Math.round(n * 10) / 10;
+const line = (x1: number, y1: number, x2: number, y2: number, wobble = 2.4) =>
+  `M${r(x1 + off(wobble))} ${r(y1 + off(wobble))}Q${r((x1 + x2) / 2 + off(wobble * 1.6))} ${r((y1 + y2) / 2 + off(wobble * 1.6))} ${r(x2 + off(wobble))} ${r(y2 + off(wobble))}`;
+/** A box in one go, with round corners. */
+const box = (x1: number, y1: number, x2: number, y2: number, c = 30) => {
+  const w = () => off(2.6);
+  return `M${r(x1 + c)} ${r(y1 + w())}L${r(x2 - c)} ${r(y1 + w())}Q${r(x2 + w())} ${r(y1 + w())} ${r(x2 + w())} ${r(y1 + c)}L${r(x2 + w())} ${r(y2 - c)}Q${r(x2 + w())} ${r(y2 + w())} ${r(x2 - c)} ${r(y2 + w())}L${r(x1 + c)} ${r(y2 + w())}Q${r(x1 + w())} ${r(y2 + w())} ${r(x1 + w())} ${r(y2 - c)}L${r(x1 + w())} ${r(y1 + c)}Q${r(x1 + w())} ${r(y1 + w())} ${r(x1 + c + 9)} ${r(y1 - 3 + w())}`;
+};
+const ring = (x: number, y: number, s: number) => `M${r(x + s)} ${r(y + off(2))}A${s} ${r(s + off(1.5))} 0 1 1 ${r(x + s - 1)} ${r(y - 5)}`;
+/** Words that aren't written yet. */
+const scribble = (x: number, y: number, w: number) => {
+  let d = `M${x} ${y}`;
+  for (let at = x; at < x + w; at += 13) d += `q${r(3.2 + off(1))} ${r(-9 + off(2))} 6.5 0t6.5 0`;
+  return d;
+};
+const drawing = [
+  scribble(82, 52, 52), box(425, 38, 551, 58, 8),
+  box(23, 93, 177, 158, 32), line(45, 119, 75, 119), line(45, 132, 75, 132), ring(143, 125, 14),
+  box(280, 93, 576, 158, 32), ring(307, 126, 7), scribble(326, 130, 220),
+  box(27, 175, 573, 256), ring(59, 216, 17), scribble(86, 208, 52), scribble(86, 236, 92),
+  scribble(30, 311, 112), ring(555, 311, 17),
+  box(27, 344, 210, 408, 32), ring(61, 376, 12), scribble(88, 380, 96),
+  box(27, 425, 293, 599), ring(70, 473, 27), scribble(114, 464, 90), scribble(114, 491, 30), line(44, 551, 168, 551), box(170, 534, 226, 570, 16), line(228, 551, 276, 551),
+  box(307, 425, 573, 599), ring(349, 479, 27), scribble(393, 456, 60), scribble(393, 483, 72), scribble(330, 544, 46), scribble(450, 544, 94),
+  box(27, 613, 573, 823), ring(70, 661, 27), scribble(114, 652, 78), scribble(114, 679, 112), ring(76, 739, 33), line(63, 739, 89, 739, 1), scribble(134, 743, 34), ring(225, 739, 33), line(212, 739, 238, 739, 1), line(225, 726, 225, 752, 1), ring(524, 739, 33), scribble(46, 800, 70),
+  box(27, 837, 573, 980), scribble(46, 868, 96), ring(57, 900, 10), scribble(82, 904, 58), scribble(82, 930, 92), ring(231, 900, 10), scribble(256, 904, 38), scribble(256, 930, 64), ring(406, 900, 10), scribble(431, 904, 78), scribble(431, 956, 30),
+  scribble(30, 1036, 100), scribble(30, 1085, 142), line(193, 1074, 201, 1082, 1), line(201, 1082, 193, 1091, 1), ring(555, 1083, 17),
+  `M28 1180L28 1158Q27 1127 56 1128L545 1127Q573 1128 572 1156L573 1182`, scribble(114, 1166, 108),
+  box(31, 1181, 569, 1273, 44), box(38, 1188, 178, 1267, 38), ...[108, 236, 364, 492].flatMap((x) => [ring(x, 1216, 16), scribble(x - 27, 1254, 50)]),
+];
+---
+<section class="chapter plain" id="steps" data-steps data-colours={colours['ark-home'].join()}>
+  <div class="wrap">
+    <h2 class="small-title">{steps.title}</h2>
+    <ol class="steps">
+      <li>
+        <div class="steps-screen talk" aria-hidden="true">
+          <div>
+            <p class="talk-to" dir="ltr"><Mark size={22} /><span>Ark Labs</span></p>
+            <p class="talk-said">{steps.message}</p>
+            <p class="talk-dots"><i></i><i></i><i></i></p>
+          </div>
+        </div>
+        <p class="steps-words">{steps.items[0]}</p>
+      </li>
+      <li>
+        <div class="steps-screen paper" aria-hidden="true">
+          <svg viewBox="0 0 600 1305">{drawing.map((d, i) => <path d={d} pathLength="1" style={`--n:${r((i / drawing.length) * 100) / 100}`} />)}</svg>
+        </div>
+        <p class="steps-words">{steps.items[1]}</p>
+      </li>
+      <li>
+        <div class="steps-screen real" aria-hidden="true"><img src={app.src} width={app.width} height={app.height} alt="" loading="lazy" decoding="async" /></div>
+        <p class="steps-words">{steps.items[2]}</p>
+      </li>
+    </ol>
+  </div>
+</section>
