@@ -1,5 +1,5 @@
 // What moves on the project pages: the strips of the games, the windows of the websites, the phones of the apps on a touch
-// screen. And the films of the games, with sound.
+// screen. And the films of the games, with sound. On the home page: the pictures behind its four doors.
 
 const $ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode) => scope.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode) => [...scope.querySelectorAll<T>(sel)];
@@ -13,11 +13,14 @@ const calm = (navigator as Navigator & { connection?: { saveData?: boolean } }).
 export function start(page: HTMLElement) {
   // A finger can't point: there an app opens while it is in the middle of the screen.
   const middle = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('open', e.isIntersecting)), { rootMargin: '-45% 0px' });
-  for (const card of $$('.piece', page)) {
+  for (const card of $$('.piece, .door', page)) {
     if ($('.strips', card)) strips(card);
     else if ($('.window', card)) pages(card);
+    else if (card.matches('.door')) door(card);
     else if (!hovers) middle.observe(card);
   }
+  // On an Android phone a press on the phones of an app opens Google Play, where the app is there.
+  if (/Android/.test(navigator.userAgent)) $$<HTMLAnchorElement>('a[data-play]', page).forEach((a) => { a.href = a.dataset.play!; });
   if (box) films($$<HTMLAnchorElement>('[data-film]', page), box);
 }
 
@@ -26,7 +29,7 @@ export function start(page: HTMLElement) {
 const moving: (() => void)[] = [];
 
 function moves(card: HTMLElement, go: (on: boolean) => void) {
-  const button = $<HTMLButtonElement>('[data-pause]', card)!;
+  const button = ($<HTMLButtonElement>('[data-pause]', card) ?? $<HTMLButtonElement>('[data-pause]', document))!; // the four doors share one
   let stopped = calm, seen = false;
   const run = () => {
     button.dataset.stopped = String(stopped);
@@ -90,6 +93,25 @@ function strips(card: HTMLElement) {
     });
   });
   moves(card, (now) => { on = now; play(); });
+}
+
+/* ---------- A door of the home page: a short silent film that goes round, or the phones that rise out of the bag ---------- */
+
+function door(card: HTMLElement) {
+  const clip = $<HTMLVideoElement>('video', card);
+  if (!clip) return moves(card, (on) => card.classList.toggle('open', on));
+  let on = false, asked = false;
+  clip.muted = true;
+  clip.addEventListener('playing', () => clip.classList.add('on'));
+  moves(card, async (now) => {
+    on = now;
+    if (!on) return clip.pause();
+    if (!asked) {
+      asked = true;
+      try { clip.src = await fetchFilm(clip.dataset.clip!); } catch { asked = false; return; } // its still picture stays
+    }
+    if (on && clip.src) clip.play().catch(() => {}); // refused (an iPhone saving power): the still picture stays
+  });
 }
 
 /* ---------- A website: its pages scroll by in a window (site.css), one after the other ---------- */

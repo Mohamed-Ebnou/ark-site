@@ -1,8 +1,8 @@
 ---
-// The one-file edition: the whole story as a single self-contained HTML file.
+// The one-file edition: who we are and the whole story of the smart home, as a single self-contained HTML file.
 // No scripts, no fonts, no images, no requests. Opens from a download, offline.
 import { copy, langs, type Lang } from '../../i18n';
-import { contact, coordinates } from '../../site';
+import { contact, coordinates, people } from '../../site';
 import { asciiMark } from '../../mark';
 
 export function getStaticPaths() {
@@ -19,7 +19,6 @@ const chapters = [
   { k: t.connected.kicker, h: t.connected.title, p: t.connected.body },
   { k: t.offline.kicker, h: t.offline.title, p: t.offline.after },
   { k: t.control.kicker, h: t.control.title, p: t.control.body },
-  { k: t.cinema.kicker, h: t.cinema.title, p: t.cinema.body },
   { k: t.setup.kicker, h: t.setup.title, p: t.setup.body },
   { k: t.reuse.kicker, h: t.reuse.title, p: t.reuse.body },
 ];
@@ -53,8 +52,19 @@ const chapters = [
   <body>
     <main>
       <pre aria-hidden="true">{art}</pre>
-      <h1>{t.hero.title}</h1>
-      <p class="muted">{t.hero.sub}</p>
+      <h1>{t.home.title}</h1>
+      <h2>{t.home.goals.title}</h2>
+      <ul>{t.home.goals.items.map((goal) => <li><strong>{goal.title}.</strong> {goal.text}</li>)}</ul>
+      <h2>{t.home.people}</h2>
+      <p>{people.map((name, i) => <>{i > 0 && ' · '}<bdi>{name}</bdi></>)}</p>
+      <h2>{t.home.steps.title}</h2>
+      <ol>{t.home.steps.items.map((step) => <li>{step}</li>)}</ol>
+
+      <section>
+        <p class="k">{t.kinds['smart-home'].name}</p>
+        <h2>{t.kinds['smart-home'].title}</h2>
+        <p class="muted">{t.hero.sub}</p>
+      </section>
 
       {chapters.map((c, i) => (
         <section>
@@ -72,9 +82,8 @@ const chapters = [
             </>
           )}
           {i === 1 && <ul>{t.yours.parts.map((p) => <li><strong>{p.name}</strong> {p.text}</li>)}</ul>}
-          {i === 5 && <ul>{t.cinema.apps.map((a) => <li><strong>{a.name}</strong> {a.text}</li>)}</ul>}
-          {i === 6 && t.setup.places.map((pl) => <><h3>{pl.name}</h3><ul>{pl.items.map((it) => <li>{it}</li>)}</ul></>)}
-          {i === 7 && <ul>{t.reuse.reasons.map((r) => <li><strong>{r.title}.</strong> {r.text} {r.source && <a href={r.source} rel="noreferrer">{t.rented.source}</a>}</li>)}</ul>}
+          {i === 5 && t.setup.places.map((pl) => <><h3>{pl.name}</h3><ul>{pl.items.map((it) => <li>{it}</li>)}</ul></>)}
+          {i === 6 && <ul>{t.reuse.reasons.map((r) => <li><strong>{r.title}.</strong> {r.text} {r.source && <a href={r.source} rel="noreferrer">{t.rented.source}</a>}</li>)}</ul>}
         </section>
       ))}
 
@@ -85,12 +94,12 @@ const chapters = [
         <ul>{t.start.offers.map((o) => <li><strong>{o.name}</strong> {o.text}</li>)}</ul>
         {(contact.email || whatsapp) && (
           <>
-            <h3>{t.start.contact}</h3>
-            {/* See the same comments in Page.astro. */}
+            <h3>{t.contact.title}</h3>
+            {/* See the same comments in Contact.astro. */}
             <!--email_off-->
             <ul>
-              {contact.email && <li>{t.start.email}: <a href={`mailto:${contact.email}`}><bdi>{contact.email}</bdi></a></li>}
-              {whatsapp && <li>{t.start.whatsapp}: <a href={`https://wa.me/${whatsapp}`} rel="noreferrer"><bdi dir="ltr">{contact.whatsapp}</bdi></a></li>}
+              {contact.email && <li>{t.contact.email}: <a href={`mailto:${contact.email}`}><bdi>{contact.email}</bdi></a></li>}
+              {whatsapp && <li>{t.contact.whatsapp}: <a href={`https://wa.me/${whatsapp}`} rel="noreferrer"><bdi dir="ltr">{contact.whatsapp}</bdi></a></li>}
             </ul>
             <!--/email_off-->
           </>

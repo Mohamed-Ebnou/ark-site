@@ -1,0 +1,18 @@
+---
+// The headline of a first screen. Its first line changes from one thing to the next; the words all lines share stand still
+// (`stacked`: on a line of their own), and `under` stays below it. The whole sentence is what is read aloud and what the
+// plain page shows; the moving lines are for the eye only.
+interface Props { whole: string; lines: string[]; under: string; stacked?: boolean }
+const { whole, lines, under, stacked } = Astro.props;
+const words = lines.map((line) => line.split(' '));
+let shared = 0;
+while (words.every((w) => w.length > shared + 1 && w[shared] === words[0][shared])) shared++;
+const rest = words.map((w) => w.slice(shared).join(' '));
+---
+<h1 style={stacked && `--long:${Math.max(...rest.map((line) => line.length), words[0].slice(0, shared).join(' ').length)}`} class:list={[{ stacked }]}>
+  <span class="whole">{whole}</span>
+  <span class="full-only" aria-hidden="true">
+    <span class="turning">{shared > 0 && <span class="w">{words[0].slice(0, shared).join(' ')}</span>}<span class="turns reveal">{rest.map((line, i) => <span style={`--at:${i}`}>{line}</span>)}</span></span>
+    <span class="under">{under.split(' ').map((w, i) => <>{i > 0 && ' '}<span class="w" style={`--i:${i + 1}`}>{w}</span></>)}</span>
+  </span>
+</h1>

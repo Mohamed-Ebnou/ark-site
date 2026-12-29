@@ -10,7 +10,6 @@ const SCENES: Record<string, () => Promise<{ create: Factory }>> = {
   rented: () => import('./rented'),
   device: () => import('./device'),
   night: () => import('./night'),
-  cinema: () => import('./cinema'),
   places: () => import('./places'),
   network: () => import('./network'),
   dawn: () => import('./dawn'),
@@ -291,7 +290,7 @@ export async function startStage() {
     if (scale !== was) resize();
     spent = weighed = slow = 0;
   };
-  get('hero');
+  get(sections[0]?.dataset.scene ?? '');
   raf = requestAnimationFrame(frame);
 
   return {

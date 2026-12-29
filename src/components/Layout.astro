@@ -5,7 +5,7 @@ import '../styles/site.css';
 import Mark from './Mark.astro';
 import LangScript from './LangScript.astro';
 import RepairScript from './RepairScript.astro';
-import { copy, kindFor, kinds, langs, langLabels, pathFor, type Kind, type Lang } from '../i18n';
+import { copy, langs, langLabels, pageFor, pathFor, tabs as all, type Lang, type Tab } from '../i18n';
 import { coordinates } from '../site';
 
 interface Props {
@@ -13,9 +13,9 @@ interface Props {
   title: string;
   description: string;
   path: (lang: Lang) => string; // where this same page is in each language
-  kind?: Kind; // which of the three project pages this is; without it, the home page with its 3D
+  page: Tab | 'home';
 }
-const { lang, title, description, path, kind } = Astro.props;
+const { lang, title, description, path, page } = Astro.props;
 const t = copy[lang];
 const dir = lang === 'ar' ? 'rtl' : 'ltr';
 const glyphWord = t.glyphs.replace(/\s/g, '');
@@ -23,9 +23,10 @@ const url = (l: Lang) => new URL(path(l), Astro.site).href;
 const locales: Record<Lang, string> = { en: 'en_US', fr: 'fr_FR', ar: 'ar_AR' };
 // The main address opens in the language of the device (scripts/lang.js). Going there from another page keeps the
 // language being read: a link that names its language counts as choosing it.
-const stay = kind && lang;
-const talk = kind ? `${pathFor(lang)}#contact` : '#contact';
-const tabs = kinds.map((k) => ({ href: kindFor(lang, k), name: t.kinds[k].name, current: k === kind ? ('page' as const) : undefined }));
+const stay = page === 'home' ? undefined : lang;
+const name = page === 'home' ? title : `${title} · Ark Labs Mauritania`;
+const picture = new URL(`/share/${page}.jpg`, Astro.site).href;
+const tabs = all.map((tab) => ({ href: pageFor(lang, tab), name: t.kinds[tab].name, current: tab === page ? ('page' as const) : undefined }));
 ---
 <!doctype html>
 <html lang={lang} dir={dir} data-glyphs={glyphWord}>
@@ -36,7 +37,7 @@ const tabs = kinds.map((k) => ({ href: kindFor(lang, k), name: t.kinds[k].name, 
     <RepairScript />
     {/* Asked for before the fonts, run once the page is there: at the end of the page it waited behind them all. */}
     <script src="../scripts/main.ts"></script>
-    <title>{title}</title>
+    <title>{name}</title>
     <meta name="description" content={description} />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f6faff" />
@@ -47,23 +48,23 @@ const tabs = kinds.map((k) => ({ href: kindFor(lang, k), name: t.kinds[k].name, 
     {langs.map((l) => <link rel="alternate" hreflang={l} href={url(l)} />)}
     <link rel="alternate" hreflang="x-default" href={url('en')} />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Ark" />
+    <meta property="og:site_name" content="Ark Labs" />
     <meta property="og:url" content={url(lang)} />
     <meta property="og:locale" content={locales[lang]} />
-    <meta property="og:title" content={title} />
+    <meta property="og:title" content={name} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={new URL('/og.png', Astro.site).href} />
+    <meta property="og:image" content={picture} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={t.meta.title} />
+    <meta property="og:image:alt" content={name} />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <a class="skip" href="#main">{t.nav.skip}</a>
-    {!kind && <canvas id="stage" aria-hidden="true"></canvas>}
+    {(page === 'home' || page === 'smart-home') && <canvas id="stage" aria-hidden="true"></canvas>}
 
     <header class="bar" data-glass>
-      <a class="brand" href={pathFor(lang)} hreflang={stay} aria-label="Ark"><Mark size={30} /><span>Ark</span></a>
+      <a class="brand" href={pathFor(lang)} hreflang={stay} aria-label="Ark Labs"><Mark size={30} /><span>Ark Labs</span></a>
       <nav class="tabs" aria-label={t.nav.menu}>
         {tabs.map((tab) => <a href={tab.href} aria-current={tab.current}>{tab.name}</a>)}
       </nav>
@@ -80,14 +81,14 @@ const tabs = kinds.map((k) => ({ href: kindFor(lang, k), name: t.kinds[k].name, 
           <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.4A8.6 8.6 0 0 1 9.6 3.8a8.6 8.6 0 1 0 10.6 10.6z" /></svg>
           <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4" /></svg>
         </button>
-        <a class="btn primary small" href={talk} hreflang={stay}>{t.nav.talk}</a>
+        <a class="btn primary small" href="#contact">{t.nav.talk}</a>
         <details class="menu phones" name="bar">
           <summary class="icon" aria-label={t.nav.menu} title={t.nav.menu}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16" /></svg>
           </summary>
           <ul class="menu-list">
             {tabs.map((tab) => <li><a href={tab.href} aria-current={tab.current}>{tab.name}</a></li>)}
-            <li><a class="btn primary" href={talk} hreflang={stay}>{t.nav.talk}</a></li>
+            <li><a class="btn primary" href="#contact">{t.nav.talk}</a></li>
           </ul>
         </details>
       </div>
@@ -109,7 +110,7 @@ const tabs = kinds.map((k) => ({ href: kindFor(lang, k), name: t.kinds[k].name, 
         <p class="foot-links">
           {tabs.map((tab) => <a class="link" href={tab.href} aria-current={tab.current}>{tab.name}</a>)}
           <button class="link" type="button" data-offline data-progress={t.footer.offlineProgress} data-done={t.footer.offlineDone} data-remove={t.footer.offlineRemove} data-save={t.footer.offline} data-fail={t.footer.offlineFail}>{t.footer.offline}</button>
-          <a class="link" href={`/edition/${lang}/`} download={`ark-${lang}.html`}>{t.footer.edition}</a>
+          <a class="link" href={`/edition/${lang}/`} download={`ark-labs-${lang}.html`}>{t.footer.edition}</a>
         </p>
         <p class="meta" data-offline-status aria-live="polite"></p>
         <p class="meta mono coords"><bdi dir="ltr">{coordinates}</bdi></p>

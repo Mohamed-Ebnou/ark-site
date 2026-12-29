@@ -5,12 +5,13 @@ import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { begin, tick, LAND } from '../../src/scripts/game-core.ts';
 import { copy } from '../../src/i18n.ts';
-import { links } from '../../src/site.ts';
+import { android, links, people } from '../../src/site.ts';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = 4329, BASE = `http://127.0.0.1:${PORT}`;
 const HOMES = [['/', 'en', 'ltr'], ['/fr/', 'fr', 'ltr'], ['/ar/', 'ar', 'rtl']];
-const CHAPTERS = ['rented', 'yours', 'connected', 'offline', 'control', 'cinema', 'setup', 'reuse'];
+const CHAPTERS = ['rented', 'yours', 'connected', 'offline', 'control', 'setup', 'reuse'];
+const TABS = ['smart-home', 'games', 'websites', 'apps'];
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 // A Mac draws the 3D on its graphics chip. Elsewhere the processor does it, a few frames a second, and takes its time.
 const MAC = process.platform === 'darwin', WAIT = MAC ? 20_000 : 120_000;
@@ -58,26 +59,68 @@ const press = async (page, selector) => page.mouse.click(...await point(page, se
 const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 const parts = {
-  /* Every language, from the first screen to the last. */
+  /* The home page, in every language: who we are, and four doors to what we make. */
+  async home(check) {
+    await Promise.all(HOMES.map(async ([path, lang]) => {
+      const page = await visit(path), t = copy[lang];
+      check(await page.evaluate(() => !!document.querySelector('#stage') && !('plain' in document.documentElement.dataset)), `${path} draws the logo in 3D`);
+      check((await page.textContent('h1 .whole')) === t.home.title && await page.$$eval('.turns > span', (all) => new Set(all.map((s) => s.textContent)).size) === 4, `${path} its headline goes through four things`);
+      check((await page.$$eval('.door a', (all) => all.map((a) => a.getAttribute('href')))).join() === TABS.map((tab) => `${path}${tab}/`).join(), `${path} four doors lead to the four pages`);
+      const moves = {
+        'smart-home': () => { const v = document.querySelector('[data-door="smart-home"] video'); return v.muted && !v.paused && v.currentTime > 0.2; },
+        games: () => { const v = document.querySelector('[data-door="games"] video'); return v.muted && !v.paused && v.currentTime > 0.2; },
+        websites: () => new DOMMatrix(getComputedStyle(document.querySelector('[data-door="websites"] .page img')).transform).f < -10,
+        apps: () => document.querySelector('[data-door="apps"]').matches('.open'),
+      };
+      for (const tab of TABS) {
+        await page.$eval(`[data-door="${tab}"]`, (el) => el.scrollIntoView({ block: 'center' }));
+        await until(page, moves[tab]);
+      }
+      check(true, `${path} what is behind each door moves while it is seen`);
+      await page.$eval('[data-pause]', (b) => b.click());
+      await page.waitForTimeout(250);
+      check(await page.evaluate(() => [...document.querySelectorAll('.door video')].every((v) => v.paused) && !document.querySelector('.door.open')), `${path} one button stops them all`);
+      check((await page.$$eval('.people li', (all) => all.map((li) => li.textContent.trim()))).join() === people.join(), `${path} says who we are`);
+      for (const id of ['goals', 'numbers', 'people', 'steps', 'contact']) { await middle(page, id); await page.waitForTimeout(250); }
+      check((await page.getAttribute('.partner a', 'href')) === links.overcode, `${path} names our partner`);
+      check(await fits(page) && page.errors.length === 0 && page.foreign.length === 0, `${path} no errors ${[...page.errors, ...page.foreign].join(' | ')}`);
+      await leave(page);
+    }));
+    for (const [from, to] of [['/#control', '/smart-home/#control'], ['/fr/#cinema', '/fr/apps/#tasufra'], ['/ar/#play', '/ar/games/#play'], ['/#contact', '/#contact']]) {
+      const page = await visit(from);
+      await page.waitForURL(BASE + to);
+      check(await page.$eval(new URL(BASE + to).hash, (el) => !!el), `the old link ${from} arrives at ${to}`);
+      await leave(page);
+    }
+    // Every page ends with the way to reach us, and on WhatsApp the first sentence is already there.
+    for (const [path, lang] of HOMES) for (const page of ['home', ...TABS]) {
+      const html = await (await fetch(BASE + path + (page === 'home' ? '' : `${page}/`))).text();
+      const said = new URL(html.match(/href="(https:\/\/wa\.me\/[^"]+)"/)[1].replaceAll('&#39;', "'")).searchParams.get('text');
+      if (said !== copy[lang].contact.hello[page].replaceAll('\u00a0', ' ') && said !== copy[lang].contact.hello[page]) check(false, `${lang} ${page}: WhatsApp starts with "${said}"`);
+    }
+    check(true, 'all fifteen pages end with the way to reach us');
+  },
+
+  /* The smart home in every language, from the first screen to the last. */
   async languages(check) {
-    await Promise.all(HOMES.map(async ([path, lang, dir]) => {
-      const page = await visit(path);
-      for (const id of ['top', ...CHAPTERS, 'dawn', 'start', 'play']) { await middle(page, id); await page.waitForTimeout(450); }
+    await Promise.all(HOMES.map(async ([home, lang, dir]) => {
+      const path = `${home}smart-home/`, page = await visit(path);
+      for (const id of ['top', ...CHAPTERS, 'dawn', 'start', 'contact']) { await middle(page, id); await page.waitForTimeout(450); }
       check(await page.evaluate(([l, d]) => document.documentElement.lang === l && document.documentElement.dir === d, [lang, dir]), `${path} says it is ${lang}, ${dir}`);
       check(await page.evaluate(() => !('plain' in document.documentElement.dataset)), `${path} draws its 3D`);
-      check((await page.$$eval('[data-rail]', (all) => all.map((a) => a.dataset.rail))).join() === CHAPTERS.join(), `${path} has its eight chapters`);
-      check(!(await page.$('.phone, [data-mode-toggle], #work, #proof')), `${path} has no phone, no text mode, no chapter of projects or proof`);
+      check((await page.$$eval('[data-rail]', (all) => all.map((a) => a.dataset.rail))).join() === CHAPTERS.join(), `${path} has its seven chapters`);
+      check(!(await page.$('.phone, [data-mode-toggle], #work, #proof, #cinema, #play')), `${path} has no phone, no text mode, no chapter of projects, proof or cinema`);
       check(page.errors.length === 0, `${path} no errors ${page.errors.join(' | ')}`);
       check(page.foreign.length === 0 && (await page.textContent('[data-third-party]')) === '0', `${path} asks nothing of other companies ${page.foreign.join(' ')}`);
       await leave(page);
     }));
   },
 
-  /* The bar: three tabs, the globe with its list, the moon; on a phone the menu. */
+  /* The bar: four tabs, the globe with its list, the moon; on a phone the menu. */
   async bar(check) {
     const page = await visit('/games/');
     const tabs = await page.$$eval('.tabs a', (all) => all.map((a) => a.getAttribute('href')));
-    check(tabs.join() === '/games/,/websites/,/apps/' && await page.isVisible('.tabs a'), 'three tabs lead to the games, the websites and the apps');
+    check(tabs.join() === '/smart-home/,/games/,/websites/,/apps/' && await page.isVisible('.tabs a'), 'four tabs lead to the smart home, the games, the websites and the apps');
     check((await page.$$eval('.tabs [aria-current="page"]', (all) => all.map((a) => a.getAttribute('href')))).join() === '/games/', 'the tab of this page is marked');
     const globe = '.menu:not(.phones) summary', list = '.menu:not(.phones) .menu-list';
     await page.click(globe);
@@ -102,11 +145,27 @@ const parts = {
     check(!(await phone.isVisible('.tabs a')) && await phone.isVisible('.phones summary'), 'a phone has a menu instead of tabs');
     await phone.tap('.phones summary');
     const links = await phone.$$eval('.phones .menu-list a', (all) => all.map((a) => a.getAttribute('href')));
-    check(links.join() === '/ar/games/,/ar/websites/,/ar/apps/,#contact' && await phone.isVisible('.phones .menu-list a'), 'the menu holds the three pages and the way to talk to us');
-    await phone.tap('.phones .menu-list a');
+    check(links.join() === '/ar/smart-home/,/ar/games/,/ar/websites/,/ar/apps/,#contact' && await phone.isVisible('.phones .menu-list a'), 'the menu holds the four pages and the way to talk to us');
+    await phone.tap('.phones .menu-list li:nth-child(2) a');
     await phone.waitForURL('**/ar/games/');
     check(await fits(phone), 'and opens them');
     await leave(phone);
+
+    // At every width, in every language: nothing in the bar touches its neighbour, and nothing is pushed off the screen.
+    await Promise.all(HOMES.map(async ([path]) => {
+      const page = await visit(`${path}websites/`), bad = [];
+      for (const width of [320, 375, 430, 600, 768, 900, 940, 941, 960, 1024, 1180, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.waitForTimeout(60);
+        const ok = await page.evaluate(() => {
+          const parts = ['.brand', '.tabs', '.bar-end'].map((s) => document.querySelector(s)).filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+          return parts.every((r, i) => r.left >= 8 && r.right <= innerWidth - 8 && (!i || r.left - parts[i - 1].right >= 6)) && document.querySelector('.bar').scrollWidth <= document.querySelector('.bar').clientWidth;
+        });
+        if (!ok) bad.push(width);
+      }
+      check(!bad.length, `${path} the bar fits at every width ${bad.join(', ')}`);
+      await leave(page);
+    }));
 
     const french = await visit('/games/', { locale: 'fr-FR' });
     await french.click('.brand');
@@ -128,8 +187,8 @@ const parts = {
         const shown = () => [...document.querySelectorAll('.piece img')].filter((i) => i.checkVisibility({ visibilityProperty: true }));
         await until(page, `(${shown})().every((i) => i.complete && i.naturalWidth > 0)`);
         const pictures = await page.evaluate(`(${shown})().map((i) => i.currentSrc.split('/').pop())`);
-        check(pictures.length === { games: 12, websites: 3, apps: 35 }[kind], `${at} all ${pictures.length} pictures load`);
-        if (kind === 'websites') check(pictures.every((src) => src.includes('-phone.') && (src.includes('clean-team') || src.includes(`-${lang}-`))), `${at} they are the sites as a phone shows them, in the language of the page`);
+        check(pictures.length === { games: 12, websites: 5, apps: 35 }[kind], `${at} all ${pictures.length} pictures load`);
+        if (kind === 'websites') check(pictures.every((src) => src.includes('-phone.') && (/clean-team|larkab/.test(src) || src.includes(`-${lang}-`) || (src.includes('overcode-1-phone') && lang !== 'fr'))), `${at} they are the sites as a phone shows them, in the language of the page`);
         check(await fits(page) && !(await page.$('#stage')) && page.errors.length === 0 && page.foreign.length === 0, `${at} fits a phone, no 3D, no errors ${[...page.errors, ...page.foreign].join(' | ')}`);
         const bar = await page.locator('.bar').boundingBox();
         check(bar.x >= 0 && bar.x + bar.width <= 390, `${at} nothing pushes the header off the screen`);
@@ -192,6 +251,8 @@ const parts = {
       await page.mouse.move(5, 5);
     }
     check(Math.max(...heights) - Math.min(...heights) < 2, `all phones under the bag are equally tall (${heights.map(Math.round).join(', ')} px)`);
+    const stores = await page.$$eval('[data-piece="diwan"] .stores a', (all) => all.map((a) => { const r = a.getBoundingClientRect(); a.scrollIntoView({ block: 'center' }); const s = a.getBoundingClientRect(); return [a.href, document.elementFromPoint(s.x + s.width / 2, s.y + s.height / 2) === a, r.height >= 44]; }));
+    check(stores.length === 2 && stores[0][0] === links.diwan && stores[1][0] === android.diwan && stores.flat().every(Boolean), 'Diwan: App Store and Google Play side by side, each a button of its own');
     await page.focus('[data-piece="seken"] .trio');
     await page.waitForTimeout(800);
     check((await look(page, 'seken')).apart, 'the keyboard opens them too, also without a link');
@@ -236,11 +297,61 @@ const parts = {
     check(open.apart && open.straight && open.even && await fits(phone), 'the app in the middle of the screen opens, and the last one closes');
     await leave(phone);
 
+    const droid = await visit('/apps/', { ...PHONE, userAgent: 'Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36' });
+    await until(droid, (href) => document.querySelector('[data-piece="jaavar"] h2 a').href === href, android.jaavar);
+    check(await droid.$eval('[data-piece="warsh"] h2 a', (a) => a.href) === links.warsh, 'on an Android phone the phones of an app lead to Google Play, if it is there');
+    await leave(droid);
+
     const calm = await visit('/apps/', { reducedMotion: 'reduce' });
     check((await look(calm, 'seken')).apart && isOut(await bag(calm)), 'asked for less motion: the phones stand side by side, and out of the bag, from the start');
     await point(calm, '[data-piece="tasufra"] .bag');
     check(await calm.$eval('.bag', (el) => el.getAnimations({ subtree: true }).length) === 0, 'and their pictures stay');
     await leave(calm);
+  },
+
+  /* The colours that flow behind the apps: they belong to the app being looked at, and rest when asked to. */
+  async flow(check) {
+    /** The mean colour of what the background shows right now. */
+    const mean = async (page) => {
+      const shot = (await page.screenshot({ clip: { x: 0, y: 200, width: 30, height: 400 }, scale: 'css' })).toString('base64');
+      return page.evaluate(async (data) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const c = document.createElement('canvas').getContext('2d');
+        c.canvas.width = c.canvas.height = 1;
+        c.drawImage(image, 0, 0, 1, 1);
+        return [...c.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+      }, shot);
+    };
+    const page = await visit('/apps/', { viewport: { width: 1280, height: 800 } });
+    await page.mouse.move(640, 60);
+    await page.waitForTimeout(1500);
+    const [r, , b] = await mean(page);
+    check(b > r + 20, `Ark Home is blue (${r}, ${b})`);
+    await page.$eval('#tasufra', (el) => el.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(2500);
+    const warm = await mean(page);
+    check(warm[0] > warm[2] + 40, `Tasufra is warm (${warm})`);
+    await page.$eval('#diwan', (el) => el.scrollIntoView({ block: 'center' }));
+    await point(page, '#warsh .trio');
+    await page.waitForTimeout(2500);
+    const green = await mean(page);
+    check(green[1] > green[0] + 10, `of two side by side the one pointed at decides: Warsh is green (${green})`);
+    check(page.errors.length === 0, `no errors ${page.errors.join(' | ')}`);
+    await leave(page);
+
+    const calm = await visit('/fr/apps/', { reducedMotion: 'reduce' });
+    await calm.waitForTimeout(600);
+    const strip = { clip: { x: 0, y: 300, width: 40, height: 300 } };
+    const one = await calm.screenshot(strip);
+    await calm.waitForTimeout(900);
+    check(one.equals(await calm.screenshot(strip)), 'asked for less motion: the colours stand still');
+    await leave(calm);
+
+    const nojs = await visit('/apps/', { javaScriptEnabled: false });
+    check((await nojs.$eval('.flow', (el) => getComputedStyle(el).backgroundImage)).includes('radial-gradient'), 'without JavaScript there is a still gradient');
+    await leave(nojs);
   },
 
   /* The websites: a window in which the pages scroll by, one after the other. */
@@ -451,10 +562,13 @@ const parts = {
 
   /* The villa: cut the cloud (04), then tap its rooms and its gate (05). */
   async villa(check) {
-    const page = await visit('/');
+    const page = await visit('/smart-home/');
     const night = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--night')));
     await until(page, () => document.documentElement.style.getPropertyValue('--night') !== '');
-    check(await night() < 0.05, 'the story opens by day');
+    check(await night() > 0.95, 'the smart home opens with the villa at night');
+    await middle(page, 'rented');
+    await until(page, () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--night')) < 0.05);
+    check(true, 'its story begins by day');
     await middle(page, 'offline');
     await until(page, () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--night')) > 0.95);
     check(true, 'night falls for the house');
@@ -496,7 +610,7 @@ const parts = {
     check(page.errors.length === 0, `no errors ${page.errors.join(' | ')}`);
     await leave(page);
 
-    const phone = await visit('/ar/', PHONE);
+    const phone = await visit('/ar/smart-home/', PHONE);
     await middle(phone, 'control');
     await until(phone, () => document.querySelector('[data-scene-preset="arrive"]').getAttribute('aria-pressed') === 'true');
     await roofOff(phone);
@@ -507,7 +621,7 @@ const parts = {
 
   /* The chapters, as small lines at the edge of the screen. */
   async rail(check) {
-    await Promise.all(['/', '/ar/'].map(async (path) => {
+    await Promise.all(['/smart-home/', '/ar/smart-home/'].map(async (path) => {
       const page = await visit(path);
       await middle(page, 'control');
       await until(page, () => document.querySelector('[data-rail="control"]').classList.contains('on'));
@@ -516,19 +630,19 @@ const parts = {
         return !document.elementFromPoint(x, r.top + r.height / 2)?.closest('.rail');
       }));
       check(hidden, `${path} the hidden names let presses through, to the villa behind them`);
-      const r = await page.locator('[data-rail="cinema"]').boundingBox(), at = [path === '/' ? r.x + r.width - 4 : r.x + 4, r.y + r.height / 2];
+      const r = await page.locator('[data-rail="setup"]').boundingBox(), at = [path === '/smart-home/' ? r.x + r.width - 4 : r.x + 4, r.y + r.height / 2];
       await page.mouse.move(...at);
-      await until(page, () => getComputedStyle(document.querySelector('[data-rail="cinema"] .rail-label')).opacity === '1');
+      await until(page, () => getComputedStyle(document.querySelector('[data-rail="setup"] .rail-label')).opacity === '1');
       await page.mouse.click(...at);
-      await until(page, () => { const r = document.getElementById('cinema').getBoundingClientRect(); return r.top < innerHeight / 2 && r.bottom > innerHeight / 2; });
+      await until(page, () => { const r = document.getElementById('setup').getBoundingClientRect(); return r.top < innerHeight / 2 && r.bottom > innerHeight / 2; });
       check(true, `${path} pointing at a line shows its name, and a press goes there`);
       await leave(page);
     }));
   },
 
-  /* 07 Your setup. */
+  /* 06 Your setup. */
   async setup(check) {
-    const page = await visit('/');
+    const page = await visit('/smart-home/');
     await middle(page, 'setup');
     check(await page.isVisible('[data-place="home"]') && !(await page.isVisible('[data-place="office"]')), 'the setup starts at home');
     await page.click('label.place:has(input[value="office"])');
@@ -539,16 +653,16 @@ const parts = {
   /* The way back up. */
   async top(check) {
     const button = '[data-to-top]';
-    for (const path of ['/', '/fr/apps/']) {
-      const page = await visit(path, { viewport: { width: 1000, height: 600 } });
+    for (const path of ['/', '/games/', '/fr/apps/']) {
+      const page = await visit(path, { viewport: { width: 1000, height: path === '/games/' ? 400 : 600 } });
       check(!(await page.isVisible(button)), `${path} no button at the top of the page`);
-      await page.evaluate(() => scrollTo(0, 3.4 * innerHeight));
+      await page.evaluate(() => scrollTo(0, 3.2 * innerHeight));
       await page.locator(button).waitFor();
-      if (path === '/') {
+      if (path === '/games/') {
         await page.locator('.play-stage').scrollIntoViewIfNeeded();
         await page.locator(button).waitFor({ state: 'hidden' });
         check(true, 'it keeps away from the small game');
-        await page.evaluate(() => scrollTo(0, 4 * innerHeight));
+        await page.evaluate(() => scrollTo(0, 3.2 * innerHeight));
       }
       await page.click(button);
       await until(page, () => scrollY === 0);
@@ -556,7 +670,7 @@ const parts = {
       check(true, `${path} after three screens it is there, leads up, and leaves again`);
       await leave(page);
     }
-    const phone = await visit('/', PHONE);
+    const phone = await visit('/smart-home/', PHONE);
     await phone.evaluate(() => scrollTo(0, 5 * innerHeight));
     await phone.waitForTimeout(500);
     const reading = await phone.isVisible(button);
@@ -583,7 +697,7 @@ const parts = {
       tick(g, go, jump);
       plan.push([go, jump]);
     }
-    await Promise.all([['/', {}, 'You deserve sovereignty'], ['/ar/', PHONE, 'أنت تستحق السيادة']].map(async ([path, options, words]) => {
+    await Promise.all([['/games/', {}, 'You deserve sovereignty'], ['/ar/games/', PHONE, 'أنت تستحق السيادة']].map(async ([path, options, words]) => {
       const page = await visit(path, options);
       await page.evaluate(() => document.getElementById('play').scrollIntoView({ block: 'center' }));
       await until(page, () => document.querySelector('.play-count').textContent !== '');
@@ -625,7 +739,7 @@ const parts = {
 
   /* The offline copy, only when asked for. */
   async offline(check) {
-    const page = await visit('/');
+    const page = await visit('/smart-home/');
     check(!(await page.evaluate(() => navigator.serviceWorker.getRegistration())), 'nothing is kept on the device before the visitor asks');
     await page.locator('footer').scrollIntoViewIfNeeded();
     await page.click('[data-offline]');
@@ -635,6 +749,8 @@ const parts = {
     await middle(page, 'control');
     await until(page, () => getComputedStyle(document.querySelector('.spot')).visibility === 'visible');
     check(true, 'without the internet the saved copy opens, villa included');
+    await page.goto(`${BASE}/`, { waitUntil: 'load' });
+    check(await page.$$eval('.door', (all) => all.length) === 4 && await page.$eval('.door .view img', async (i) => { i.loading = 'eager'; await i.decode(); return i.naturalWidth > 0; }), 'the home page too, with a picture on its first door');
     for (const path of ['/games/', '/ar/apps/', '/websites/']) {
       await page.goto(BASE + path, { waitUntil: 'load' });
       // The tall pages of the websites are not kept: their sites can't be opened without the internet either.
@@ -650,11 +766,14 @@ const parts = {
   /* Without JavaScript, or without 3D, the page is plain and everything is there to read. */
   async plain(check) {
     const nojs = { javaScriptEnabled: false };
-    const page = await visit('/', nojs);
+    const page = await visit('/smart-home/', nojs);
     check(await page.isVisible('pre.art') && await page.isVisible('h1') && !(await page.isVisible('#stage')) && !(await page.isVisible('[data-spots]')), 'without JavaScript the story still reads');
     await page.click('.menu:not(.phones) summary');
     check(await page.isVisible('.menu:not(.phones) .menu-list a'), 'without JavaScript the globe still opens its list');
     await leave(page);
+    const home = await visit('/ar/', nojs);
+    check(await home.isVisible('h1 .whole') && (await home.$$eval('.door h3, .people li, .figures dd', (all) => all.filter((el) => el.checkVisibility()).length)) === 13, 'without JavaScript the home page still says it all');
+    await leave(home);
     const apps = await visit('/fr/apps/', nojs);
     check((await apps.$$eval('.piece h2', (all) => all.filter((h) => h.checkVisibility()).length)) === copy.fr.work.items.filter((it) => it.kind === 'apps').length && await apps.isVisible('.trio img') && await apps.isVisible('.bag .phone img'), 'without JavaScript the projects still show');
     await leave(apps);
@@ -663,7 +782,7 @@ const parts = {
     await leave(games);
 
     const flat = await launch('--disable-3d-apis');
-    const old = await visit('/', {}, flat);
+    const old = await visit('/smart-home/', {}, flat);
     await until(old, () => 'plain' in document.documentElement.dataset);
     check(await old.isVisible('pre.art') && !(await old.isVisible('#stage')) && old.errors.length === 0, 'without 3D the page turns plain by itself');
     await old.click('button[data-cut]');

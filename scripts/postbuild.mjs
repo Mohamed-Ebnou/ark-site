@@ -22,11 +22,11 @@ for (const f of files.filter((f) => f.endsWith('.glb'))) await writeFile(f, gzip
 // Left out of the offline copy: files for hosts, search engines and link previews, which no page loads; the films, which
 // are several times the size of everything else (without the internet their still pictures stand in); and the tall
 // pictures of the websites, which can't be visited without the internet either.
-const notNeeded = new Set(['/sw.js', '/_headers', '/_redirects', '/404.html', '/robots.txt', '/sitemap.xml', '/og.png']);
+const notNeeded = new Set(['/sw.js', '/_headers', '/_redirects', '/404.html', '/robots.txt', '/sitemap.xml']);
 const urls = [], build = createHash('sha256');
 for (const f of files) {
   const url = '/' + relative(dist, f).split(sep).join('/');
-  if (notNeeded.has(url) || url.startsWith('/film/') || /^\/_astro\/page-.+\.webp$/.test(url)) continue;
+  if (notNeeded.has(url) || url.startsWith('/film/') || url.startsWith('/share/') || /^\/_astro\/page-.+\.webp$/.test(url)) continue;
   urls.push(url.replace(/index\.html$/, ''));
   build.update(url).update(await readFile(f));
 }
@@ -63,4 +63,4 @@ if (offenders.length) {
 // Easy to forget, and invisible on the page itself.
 const home = await readFile(join(dist, 'index.html'), 'utf8');
 if (home.includes('//ark.example')) console.warn('postbuild: NOT READY TO PUBLISH: the address is still https://ark.example (set `site` in astro.config.mjs)');
-if (!/href="(mailto:|https:\/\/wa\.me\/)/.test(home)) console.warn('postbuild: no way to contact Ark on the page yet (set email and whatsapp in src/site.ts)');
+if (!/href="(mailto:|https:\/\/wa\.me\/)/.test(home)) console.warn('postbuild: no way to contact Ark Labs on the page yet (set email and whatsapp in src/site.ts)');

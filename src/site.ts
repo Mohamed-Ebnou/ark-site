@@ -9,15 +9,29 @@ export const contact = {
 export const links: Record<string, string> = {
   'k-world': 'https://k-world.beauty/',
   sqs: 'https://sqs.best/',
-  'clean-team': 'https://clean-team.mohamedebnou.workers.dev/',
+  'clean-team': 'https://clean-team.arkmauritania.com/',
+  larkab: 'https://larkab.arkmauritania.com/',
+  overcode: 'https://overcode.dev/',
   diwan: 'https://apps.apple.com/us/app/diwan-%D8%AF%D9%8A%D9%88%D8%A7%D9%86/id6714480469',
   warsh: 'https://apps.apple.com/us/app/warsh-quran-%D9%85%D8%B5%D8%AD%D9%81-%D9%88%D8%B1%D8%B4/id6839816866',
   bmrim: 'https://apps.apple.com/us/app/b-m-rim/id6443996270',
   moushriv: 'https://apps.apple.com/us/app/moushriv/id6751597985',
   jaavar: 'https://apps.apple.com/us/app/jaavar-jak/id6736572350',
 };
+// The apps that are on Google Play as well. There Jaavar Jak is called Alaadin.
+export const android: Record<string, string> = {
+  diwan: 'https://play.google.com/store/apps/details?id=com.overcodemr.diwan',
+  bmrim: 'https://play.google.com/store/apps/details?id=com.overcodemr.bmstore',
+  moushriv: 'https://play.google.com/store/apps/details?id=com.overcode.moushriv',
+  jaavar: 'https://play.google.com/store/apps/details?id=com.overcode.aladdin',
+};
+// A website of a partner of ours. It is shown with ours, but not counted among them.
+export const partners = ['overcode'];
 // A game without a label: its name already says that it isn't finished.
 export const quiet = ['untitled'];
+
+// Who we are, on the home page. In Latin letters on the Arabic page too.
+export const people = ['Hafed Bah', 'Mohamed Ebnou', 'Mohamed Moutali', 'Mohamed Miske'];
 
 // The footer's quiet easter egg: the centre of the Richat rings, Adrar.
 export const coordinates = '21.12° N · 11.40° W';

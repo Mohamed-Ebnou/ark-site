@@ -1,0 +1,113 @@
+---
+// The home page: who we are, in one screen after the other. Everything we make is behind one of four doors, each with a
+// picture that moves while it is seen (src/scripts/projects.ts). The numbers are counted from the lists of projects.
+import Contact from './Contact.astro';
+import Layout from './Layout.astro';
+import Turning from './Turning.astro';
+import Words from './Words.astro';
+import { copy, pageFor, pathFor, tabs, type Lang } from '../i18n';
+import { asciiMark } from '../mark';
+import { counts, pieces } from '../pieces';
+import { people } from '../site';
+import villa from '../assets/home/villa.webp';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy[lang], h = t.home;
+const game = pieces(lang, 'games')[1].scenes![2]; // the ride through the ruined town
+const site = pieces(lang, 'websites')[0];
+const { bag } = pieces(lang, 'apps').find((p) => p.bag)!;
+const figures = counts();
+---
+<Layout lang={lang} title={t.meta.title} description={t.meta.description} path={pathFor} page="home">
+  <main id="main">
+    <section class="chapter hero" id="top" data-scene="hero">
+      <div class="wrap">
+        <Turning whole={h.title} lines={h.makes} under={h.where} stacked />
+        <div class="actions reveal">
+          <a class="btn primary" href="#doors" data-glass="blue">{h.primary}</a>
+          <a class="btn" href="#contact" data-glass>{t.nav.talk}</a>
+        </div>
+        <pre class="art plain-only" aria-hidden="true">{asciiMark(lang === 'ar' ? 40 : 56, t.glyphs.replace(/\s/g, ''))}</pre>
+      </div>
+    </section>
+
+    <section class="chapter plain doors" id="doors">
+      <div class="wrap">
+        <header class="doors-head">
+          <Words text={h.doors.title} />
+          <button class="btn round pause" type="button" data-pause hidden aria-label={t.work.pause} data-off={t.work.pause} data-on={t.work.resume}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5h3v14H8zM13 5h3v14h-3z" /><path class="i-play" d="M8 5.5v13l10.5-6.5z" /></svg>
+          </button>
+        </header>
+        <ul class="door-list">
+          {tabs.map((tab) => (
+            <li class="door reveal" data-door={tab}>
+              <a href={pageFor(lang, tab)}>
+                {tab === 'websites' ? (
+                  <div class="window">
+                    <picture class="page now"><img src={site.pages![0].wide.src} width={site.pages![0].wide.width} height={site.pages![0].wide.height} alt="" loading="lazy" decoding="async" /></picture>
+                  </div>
+                ) : tab === 'apps' ? (
+                  <div class="view flow-still">
+                    <div class="bag"><div class="bag-in">
+                      <img class="leather" src={bag!.back.src} width={bag!.back.width} height={bag!.back.height} alt="" loading="lazy" decoding="async" />
+                      <div class="pack">
+                        {bag!.phones.map((phone, n) => (
+                          <div class="phone" style={`--n:${n}`}><div class="screen">{phone.screens.map((s) => <img src={s.src} width={s.width} height={s.height} alt="" loading="lazy" decoding="async" />)}</div></div>
+                        ))}
+                      </div>
+                      <img class="leather" src={bag!.front.src} width={bag!.front.width} height={bag!.front.height} alt="" loading="lazy" decoding="async" />
+                    </div></div>
+                  </div>
+                ) : (
+                  <div class="view">
+                    {[tab === 'games' ? game.still : villa].map((still) => <img src={still.src} width={still.width} height={still.height} alt="" loading="lazy" decoding="async" />)}
+                    <video data-clip={tab === 'games' ? game.clip : '/film/villa.mp4'} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+                  </div>
+                )}
+                <h3>{t.kinds[tab].name}<span class="go" aria-hidden="true"></span></h3>
+                <p>{h.doors.texts[tab]}</p>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section class="chapter plain" id="goals">
+      <div class="wrap">
+        <header class="head"><Words text={h.goals.title} /></header>
+        <ul class="offers">
+          {h.goals.items.map((goal) => <li class="reveal"><h3>{goal.title}</h3><p>{goal.text}</p></li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section class="chapter plain" id="numbers">
+      <div class="wrap">
+        <header class="head"><Words text={h.numbers.title} /></header>
+        <dl class="figures">
+          {(['games', 'websites', 'apps', 'store', 'play'] as const).map((key) => <div class="reveal"><dt>{h.numbers[key]}</dt><dd>{figures[key]}</dd></div>)}
+        </dl>
+      </div>
+    </section>
+
+    <section class="chapter plain" id="people">
+      <div class="wrap">
+        <header class="head"><Words text={h.people} /></header>
+        <ul class="people">{people.map((name) => <li class="reveal"><bdi lang="en">{name}</bdi></li>)}</ul>
+      </div>
+    </section>
+
+    <section class="chapter plain" id="steps">
+      <div class="wrap">
+        <header class="head"><Words text={h.steps.title} /></header>
+        <ol class="offers">
+          {h.steps.items.map((step, i) => <li class="reveal"><span class="kn mono">{String(i + 1).padStart(2, '0')}</span><h3>{step}</h3></li>)}
+        </ol>
+      </div>
+    </section>
+    <Contact lang={lang} page="home" />
+  </main>
+</Layout>

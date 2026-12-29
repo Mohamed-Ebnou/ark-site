@@ -4,7 +4,8 @@ import type { Chapter, SceneCtx } from './types';
 import { state, bus, ROOMS, type Room } from '../home';
 import { buildHouse, type Spot } from './house';
 
-/** The villa at night: under clouds (04), or seen from above with its roof off (05). */
+/** The villa at night: under a clear sky, its lights coming on one after the other (the first screen, `front`), under clouds
+    (04, `cloud`), or seen from above with its roof off (05, `cutaway`). */
 export async function create(ctx: SceneCtx): Promise<Chapter> {
   const touch = matchMedia('(hover: none)').matches;
   ctx.renderer.shadowMap.enabled = true;
@@ -146,7 +147,7 @@ export async function create(ctx: SceneCtx): Promise<Chapter> {
   let now = 0;
   bus.addEventListener('cloud-trip', (e) => (trip = { at: now, dur: (e as CustomEvent<number>).detail / 1000 }));
 
-  let cloud = 1, alive = 1, fanSpeed = 0, gate = 0, open = 0, wait = 0;
+  let cloud = 1, alive = 1, home = 0, fanSpeed = 0, gate = 0, open = 0, wait = 0;
   const [left, right] = house.gate;
   const ray = new THREE.Raycaster();
 
@@ -197,7 +198,11 @@ export async function create(ctx: SceneCtx): Promise<Chapter> {
     update(f) {
       now = f.time;
       const dt = f.dt;
-      cloud = approach(cloud, state.cloud ? 1 : 0, dt, 1.1);
+      // On the first screen the villa is for looking at: it keeps to itself, whatever the buttons further down have set.
+      const front = f.mode === 'front';
+      home = front ? home + dt : 0;
+      if (front && home <= dt) cloud = 0;
+      cloud = approach(cloud, state.cloud && !front ? 1 : 0, dt, 1.1);
       alive = approach(alive, state.cloud ? 1 : 0, dt, 2.2);
       const sm = (sky.material as THREE.ShaderMaterial).uniforms;
       sm.uCloud.value = cloud;
@@ -206,11 +211,14 @@ export async function create(ctx: SceneCtx): Promise<Chapter> {
       const k = trip.at < 0 ? -1 : (f.time - trip.at) / trip.dur;
       threadMat.uniforms.uPulse.value = k < 0 || k > 1 ? -1 : k < 0.5 ? k * 2 : 2 - k * 2;
 
-      for (const r of ROOMS) house.glow[r].value = approach(house.glow[r].value, state.lights[r] ? 1 : 0, dt, 6);
+      ROOMS.forEach((r, i) => {
+        const on = front ? ctx.reduced || home > 0.9 + i * 0.75 : state.lights[r];
+        house.glow[r].value = approach(house.glow[r].value, on ? 1 : 0, dt, front ? 3 : 6);
+      });
       house.time.value = f.time;
       fanSpeed = approach(fanSpeed, state.ac ? 11 : 0, dt, 1.5);
       house.fan.rotation.z += fanSpeed * dt;
-      gate = approach(gate, state.gate ? 1.45 : 0, dt, 2.2);
+      gate = approach(gate, state.gate && !front ? 1.45 : 0, dt, 2.2);
       left.rotation.y = gate;
       right.rotation.y = -gate;
 
@@ -229,11 +237,11 @@ export async function create(ctx: SceneCtx): Promise<Chapter> {
         house.roof.traverse((o) => (o.castShadow = open < 0.5));
         moon.shadow.needsUpdate = true;
       }
-      threads.visible = !cutaway;
+      threads.visible = !cutaway && !front;
 
       const wide = f.W >= 900, sway = Math.sin(f.time * 0.07);
       // On a phone the words rest on the lower edge of the screen (site.css, .pinned), and the villa stands above them.
-      const rest = f.H - 16 - (f.el.querySelector<HTMLElement>('.pinned')?.offsetHeight ?? f.H * 0.45);
+      const rest = f.H - (front ? 56 : 16) - (f.el.querySelector<HTMLElement>(front ? '.wrap' : '.pinned')?.offsetHeight ?? f.H * 0.45);
       ch.words = wide ? undefined : 1 - rest / f.H - 0.06;
       let view;
       if (cutaway) {
@@ -252,9 +260,9 @@ export async function create(ctx: SceneCtx): Promise<Chapter> {
         camera.fov = 30;
         target.set(0, 2.4, 0);
         eye.set(-0.34 * side, 0.2, 1).normalize();
-        view = fit('front', f, eye, 30, () => {
+        view = fit(f.mode ?? 'cloud', f, eye, 30, () => {
           if (!wide) return [12, 0.2 * f.H, f.W - 12, rest - 8];
-          const x = Math.max(0.4 * f.W, reach('#offline .body', f.W) + 16); // its low wall may pass under the headline
+          const x = Math.max(0.4 * f.W, reach(`#${f.el.id} :is(.body, .lede)`, f.W) + 16); // its low wall may pass under the headline
           return ctx.rtl ? [0.02 * f.W, 0.36 * f.H, f.W - x, 0.9 * f.H] : [x, 0.36 * f.H, 0.98 * f.W, 0.9 * f.H];
         });
         eye.x += sway * 0.03;

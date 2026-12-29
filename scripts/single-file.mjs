@@ -1,4 +1,4 @@
-// Builds each language as one self-contained page: every script, font and cover inside the file.
+// Builds the smart home, in each language, as one self-contained page: every script, font and 3D model inside the file.
 // Used to preview the site where only inline code is allowed (for example a claude.ai artifact).
 // Run after `npm run build`:  node scripts/single-file.mjs  →  dist-single/{en,fr,ar}.html
 // Optional: node scripts/single-file.mjs '{"en":"https://…","fr":"https://…","ar":"https://…"}'
@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const out = 'dist-single';
 const published = process.argv[2] ? JSON.parse(process.argv[2]) : null;
-const paths = { en: '/', fr: '/fr/', ar: '/ar/' };
+const paths = { en: '/smart-home/', fr: '/fr/smart-home/', ar: '/ar/smart-home/' };
 mkdirSync(out, { recursive: true });
 
 // 1. All scripts, dynamic imports included, as one classic script.
@@ -17,16 +17,11 @@ const bundle = await rolldown({ input: 'src/scripts/main.ts', platform: 'browser
 const { output } = await bundle.generate({ format: 'iife', codeSplitting: false, minify: true });
 const js = output[0].code.replace(/<\/script/gi, '<\\/script');
 
-// 2. Covers as data URIs, handed to the cinema scene through a global.
-const media = Object.fromEntries(
-  readdirSync('public/media').map((f) => [f.replace(/\.webp$/, ''), `data:image/webp;base64,${readFileSync(`public/media/${f}`).toString('base64')}`]),
-);
-
-// 3D models, base64, handed to the Connected scene through a global.
+// 2. 3D models, base64, handed to the scenes through a global.
 const models = Object.fromEntries(readdirSync('public/models').map((f) => [f.replace(/\.glb$/, ''), readFileSync(`public/models/${f}`).toString('base64')]));
 
 const dataUri = (path) => `data:font/woff2;base64,${readFileSync(`dist${path}`).toString('base64')}`;
-for (const [lang, file] of [['en', 'dist/index.html'], ['fr', 'dist/fr/index.html'], ['ar', 'dist/ar/index.html']]) {
+for (const [lang, file] of Object.entries(paths).map(([lang, path]) => [lang, `dist${path}index.html`])) {
   let html = readFileSync(file, 'utf8');
   const rootTag = html.match(/<html([^>]*)>/)[1];
   const attrs = Object.fromEntries([...rootTag.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
@@ -40,8 +35,9 @@ for (const [lang, file] of [['en', 'dist/index.html'], ['fr', 'dist/fr/index.htm
     .replace(/<link rel="(icon|apple-touch-icon|canonical|alternate)"[^>]*>/g, '')
     // A downloaded copy of the edition makes no sense where the page is a preview.
     .replace(/<a class="link" href="\/edition\/[^"]*"[^>]*>[^<]*<\/a>/g, '')
-    // Nor do links to the project pages, which are not in the file.
+    // Nor do links to the project pages, which are not in the file. Around more than a name, only the words stay.
     .replace(/<a [^>]*href="[^"]*\/(games|websites|apps)\/"[^>]*>[^<]*<\/a>/g, '')
+    .replace(/<a [^>]*href="[^"]*\/apps\/#[^"]*"[^>]*>([^<]*)<span[^>]*><\/span><\/a>/g, '$1')
     .replace(/<meta (charset|name="viewport")[^>]*>/g, '')
     .replace(/<!DOCTYPE html>|<\/?html[^>]*>|<\/?head>|<\/?body>/gi, '');
   if (published) {
@@ -52,7 +48,7 @@ for (const [lang, file] of [['en', 'dist/index.html'], ['fr', 'dist/fr/index.htm
   const setRoot = Object.entries(attrs).map(([k, v]) => `r.setAttribute(${JSON.stringify(k)},${JSON.stringify(v)});`).join('');
   html =
     '<meta charset="utf-8">' + // for a copy opened from the disk; a host that adds its own does not mind a second one
-    `<script>(function(r){${setRoot}})(document.documentElement);window.__arkMedia=${JSON.stringify(media)};window.__arkModels=${JSON.stringify(models)};</script>` +
+    `<script>(function(r){${setRoot}})(document.documentElement);window.__arkModels=${JSON.stringify(models)};</script>` +
     // The host's frame sets a small system font on body; the site's type lives on :root.
     `<style>body{font:inherit;color:inherit;background:var(--bg)}</style>` +
     html +

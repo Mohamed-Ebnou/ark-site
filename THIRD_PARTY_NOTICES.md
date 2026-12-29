@@ -145,6 +145,15 @@ Screenshots of the owner's own apps.
 - **Ark Home:** the photo of the living room is [by Andy Bob on Unsplash](https://unsplash.com/photos/modern-living-room-with-beige-sofa-and-contemporary-lamp-e29s9vkVUIg), [Unsplash License](https://unsplash.com/license). Cropped.
 - **B&M Rim, Jaavar Jak, El Wessit and Livrar:** the products, brands and shops in the pictures belong to their owners. Nothing here suggests that they know or support this site.
 
+## The pictures of the websites (`src/assets/work/page-*.webp`)
+
+Screenshots of live sites.
+
+- **Larkab** (`page-larkab-1`): the photos belong to the newspapers whose articles it lists, among them Sahara Médias and Financial Afrik.
+- **Overcode** (`page-overcode-1`): the names, logos and products of its clients belong to them.
+
+They are not covered by any licence of this repository. Nothing here suggests that their owners know or support this site.
+
 ## The bag (`src/assets/work/tasufra-back.webp`, `tasufra-front.webp`)
 
 Made for this site by `scripts/tasufra/build.py`, in [Blender](https://www.blender.org). Nothing in it comes from anyone else.

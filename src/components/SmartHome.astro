@@ -1,51 +1,42 @@
 ---
-import Mark from './Mark.astro';
-import Words from './Words.astro';
+// The smart home: the story of the villa, from the country going digital to the sun coming up behind the house. The 3D
+// behind it is drawn by src/scripts/gl/stage.ts, one scene for each section (data-scene).
+import Contact from './Contact.astro';
 import Layout from './Layout.astro';
-import { copy, pathFor, type Lang } from '../i18n';
-import { contact } from '../site';
+import Turning from './Turning.astro';
+import Words from './Words.astro';
+import { copy, pageFor, type Lang } from '../i18n';
 import { asciiMark } from '../mark';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const t = copy[lang];
+const t = copy[lang], { title, body } = t.kinds['smart-home'];
 const glyphWord = t.glyphs.replace(/\s/g, '');
 const art = asciiMark(lang === 'ar' ? 40 : 56, glyphWord);
 const rooms = Object.keys(t.app.rooms) as (keyof typeof t.app.rooms)[];
-const whatsapp = contact.whatsapp.replace(/\D/g, '');
 // "01 Elsewhere" → number in the accent, label quiet.
 // Timeline labels: years in mono; prices and percentages in the sans, which spaces "$7.99" properly.
 const isFigure = (v: string) => /^\d{4}$/.test(v);
 const kick = (k: string) => { const [n, ...rest] = k.split(' '); return { n, label: rest.join(' ') }; };
 const chapters = [
   ['rented', t.rented.kicker], ['yours', t.yours.kicker], ['connected', t.connected.kicker], ['offline', t.offline.kicker], ['control', t.control.kicker],
-  ['cinema', t.cinema.kicker], ['setup', t.setup.kicker], ['reuse', t.reuse.kicker],
+  ['setup', t.setup.kicker], ['reuse', t.reuse.kicker],
 ].map(([id, k]) => ({ id, ...kick(k) }));
-// The hero's changing line: a first word every place shares ("Your", « Votre ») stands still beside the rest. Arabic has none.
-const first = t.hero.places[0].split(' ')[0] + ' ';
-const still = t.hero.places.every((p) => p.startsWith(first)) ? first : '';
 ---
-<Layout lang={lang} title={t.meta.title} description={t.meta.description} path={pathFor}>
+<Layout lang={lang} title={title} description={body} path={(l) => pageFor(l, 'smart-home')} page="smart-home">
     <nav class="rail full-only" aria-label={t.nav.chapters}>
       {chapters.map((c) => <a href={`#${c.id}`} data-rail={c.id}><span class="mono">{c.n}</span><span class="rail-label">{c.label}</span></a>)}
     </nav>
 
     <main id="main">
-      <section class="chapter hero" id="top" data-scene="hero">
+      <section class="chapter hero" id="top" data-scene="night" data-night="front" data-sky="night">
         <div class="wrap">
           <p class="meta ledger-line reveal"><span>{t.hero.ledger}</span> <output class="mono" data-third-party>0</output></p>
-          {/* The whole sentence is what is read aloud, and what the plain page shows; the moving lines are for the eye only. */}
-          <h1>
-            <span class="whole">{t.hero.title}</span>
-            <span class="full-only" aria-hidden="true">
-              <span class="turning">{still && <span class="w">{still.trim()}</span>}<span class="turns reveal">{t.hero.places.map((p, i) => <span style={`--at:${i}`}>{p.slice(still.length)}</span>)}</span></span>
-              <span class="under">{t.hero.control.split(' ').map((w, i) => <>{i > 0 && ' '}<span class="w" style={`--i:${i + 1}`}>{w}</span></>)}</span>
-            </span>
-          </h1>
+          <Turning whole={title} lines={t.hero.places} under={t.hero.control} />
           <p class="lede reveal">{t.hero.sub}</p>
           <div class="actions reveal">
             <a class="btn primary" href="#rented" data-glass="blue">{t.hero.primary}</a>
-            <a class="btn" href="#start" data-glass>{t.hero.secondary}</a>
+            <a class="btn" href="#contact" data-glass>{t.hero.secondary}</a>
           </div>
           <pre class="art plain-only" aria-hidden="true">{art}</pre>
         </div>
@@ -178,28 +169,6 @@ const still = t.hero.places.every((p) => p.startsWith(first)) ? first : '';
         </div>
       </section>
 
-      <section class="chapter interactive" id="cinema" data-scene="cinema" data-sky="night" data-kinds={JSON.stringify(t.cinema.kinds)}>
-        <div class="wrap">
-          <div class="pinned">
-            <p class="kicker reveal"><span class="kn">{kick(t.cinema.kicker).n}</span> {kick(t.cinema.kicker).label}</p>
-            <Words text={t.cinema.title} />
-            <p class="body reveal">{t.cinema.body}</p>
-            <ul class="apps">
-              {t.cinema.apps.map((a, i) => (
-                <li class="reveal">
-                  <span class="app-icon" aria-hidden="true">
-                    {i === 0 && <svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></svg>}
-                    {i === 1 && <svg viewBox="0 0 24 24"><path d="M10 17.2V6.6l8-2.1v3.4l-5.5 1.4v8.3a3 3 0 1 1-2.5-0.4z" /></svg>}
-                    {i === 2 && <svg viewBox="0 0 24 24"><path d="M3 6.2c3-1.3 6-1.2 8.4.6v12c-2.4-1.6-5.4-1.7-8.4-.5zM12.6 6.8c2.4-1.8 5.4-1.9 8.4-.6v12.1c-3-1.2-6-1.1-8.4.5z" /></svg>}
-                  </span>
-                  <span><strong>{a.name}</strong> {a.text}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
       <section class="chapter interactive setup" id="setup" data-scene="places">
         <div class="wrap">
           <header class="head">
@@ -257,52 +226,11 @@ const still = t.hero.places.every((p) => p.startsWith(first)) ? first : '';
           <p class="body reveal">{t.start.body}</p>
           <ul class="offers">
             {t.start.offers.map((o, i) => (
-              <li class="reveal"><span class="kn mono">{String(i + 1).padStart(2, '0')}</span><h3><a href={['#control', '#cinema', '#setup'][i]}>{o.name}<span class="go" aria-hidden="true"></span></a></h3><p>{o.text}</p></li>
+              <li class="reveal"><span class="kn mono">{String(i + 1).padStart(2, '0')}</span><h3><a href={['#control', `${pageFor(lang, 'apps')}#tasufra`, '#setup'][i]}>{o.name}<span class="go" aria-hidden="true"></span></a></h3><p>{o.text}</p></li>
             ))}
           </ul>
-          {/* Cloudflare rewrites every email address it finds, for a script of its own to undo: the offline copy and the
-              one-file edition don't have that script. The two comments below are its way to leave a part alone. */}
-          <!--email_off-->
-          <div class="contact reveal" id="contact" data-glass>
-            <Mark size={40} />
-            <h3>{t.start.contact}</h3>
-            {contact.email || whatsapp ? (
-              <>
-                <div class="actions">
-                  {contact.email && <a class="btn primary" href={`mailto:${contact.email}`} data-glass="blue">{t.start.email}</a>}
-                  {whatsapp && <a class="btn" href={`https://wa.me/${whatsapp}`} rel="noreferrer noopener" data-glass>{t.start.whatsapp}</a>}
-                </div>
-                <p class="meta reach">{contact.email && <bdi>{contact.email}</bdi>}{whatsapp && <bdi dir="ltr">{contact.whatsapp}</bdi>}</p>
-              </>
-            ) : (
-              <p class="meta">{t.start.soon}</p>
-            )}
-          </div>
-          <!--/email_off-->
         </div>
       </section>
-      <section class="chapter plain play" id="play" hidden data-words={JSON.stringify(t.game.words)} data-stars={t.game.stars}>
-        <div class="wrap">
-          <p class="kicker">{t.game.kicker}</p>
-          <div class="play-stage" data-glass>
-            <canvas class="play-canvas" width="320" height="160" tabindex="0" role="img" aria-label={t.game.label}></canvas>
-            {t.game.words.map((w) => <span class="play-word" aria-hidden="true">{w}</span>)}
-            <p class="play-stars" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2.6 2.9 6 6.5.9-4.7 4.6 1.1 6.6-5.8-3.1-5.8 3.1 1.1-6.6L2.6 9.500l6.500-.9Z" /></svg><span class="play-count"></span></p>
-            <button type="button" class="play-sound" aria-pressed="true" aria-label={t.game.sound}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 9.500v5h3.600l4.900 4V5.500l-4.900 4Z" /><path class="waves" d="M16 9a4.200 4.200 0 0 1 0 6M18.500 6.500a7.700 7.700 0 0 1 0 11" /><path class="no" d="m16.500 9.500 5 5m0-5-5 5" /></svg>
-            </button>
-          </div>
-          <div class="play-bar">
-            <p class="play-hint">{t.game.hint}</p>
-            <div class="play-pad" dir="ltr">
-              <button type="button" class="btn" data-glass data-key="left" aria-label={t.game.left}>◀</button>
-              <button type="button" class="btn" data-glass data-key="right" aria-label={t.game.right}>▶</button>
-              <button type="button" class="btn primary" data-glass="blue" data-key="jump">{t.game.jump}</button>
-            </div>
-          </div>
-          <p class="play-done" aria-live="polite"></p>
-          <button type="button" class="btn play-again" data-glass hidden>{t.game.again}</button>
-        </div>
-      </section>
+      <Contact lang={lang} page="smart-home" />
     </main>
 </Layout>

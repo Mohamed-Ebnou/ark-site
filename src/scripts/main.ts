@@ -8,11 +8,20 @@ const $$ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode = do
 
 startLedger();
 
+// Until 29 December 2026 the smart home was the home page. Old links to its chapters go to where they are now.
+const old = location.hash.slice(1);
+if ($('.doors') && old) {
+  const base = location.pathname.replace(/[^/]*$/, '');
+  if (old === 'cinema') location.replace(`${base}apps/#tasufra`);
+  else if (old === 'play') location.replace(`${base}games/#play`);
+  else if (/^(rented|yours|connected|offline|control|setup|reuse|dawn|start)$/.test(old)) location.replace(`${base}smart-home/#${old}`);
+}
+
 /* ---------- The 3D, or a plain page where the browser can't draw it ---------- */
 
 // The full layout lives inside @media (scripting: enabled). Browsers too old to know that query keep the plain page,
 // so they never start a 3D stage that nobody could see.
-const canvas = $<HTMLCanvasElement>('#stage'); // only the home page has one
+const canvas = $<HTMLCanvasElement>('#stage'); // the home page and the smart home have one
 const canDraw = matchMedia('(scripting: enabled)').matches && (() => {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 })();
@@ -21,7 +30,8 @@ let stage: { stop(): void } | null = null;
 
 async function startStage() {
   try {
-    import('./gl/hero').catch(() => {}); // the opening scene, fetched beside the engine instead of after it
+    // The opening scene, fetched beside the engine instead of after it.
+    ($('[data-scene="hero"]') ? import('./gl/hero') : import('./gl/night')).catch(() => {});
     stage = await (await import('./gl/stage')).startStage();
   } catch (err) {
     console.warn('The 3D is not available, so this is the plain page', err);
@@ -279,7 +289,7 @@ if (offlineBtn && offlineStatus) {
   }
 }
 
-// The small game at the end of the page: loaded only when it comes near.
+// The small game at the end of the games: loaded only when it comes near.
 const play = $('#play');
 if (play) {
   play.hidden = false;
@@ -292,6 +302,10 @@ if (play) {
   new IntersectionObserver(([e]) => toTop.classList.toggle('away', e.isIntersecting)).observe(play);
 }
 
-// The project pages: the fans on a touch screen, and the films of the games.
-const projects = $('.projects');
+// The project pages and the four doors of the home page: what moves there, and the films of the games.
+const projects = $('.projects, .doors');
 if (projects) import('./projects').then((m) => m.start(projects));
+
+// The apps: colours that flow behind them.
+const flow = $<HTMLCanvasElement>('[data-flow]');
+if (flow) import('./flow').then((m) => m.start(flow, $$('[data-colours]')));

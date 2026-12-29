@@ -29,17 +29,33 @@ test('no empty strings, no names the owner asked to keep off the site', () => {
 
 test('headlines carry no final period (unslop)', () => {
   for (const [lang, c] of Object.entries(copy)) {
-    const parts = { ...c, ...c.kinds };
-    for (const key of ['hero', 'rented', 'yours', 'connected', 'offline', 'control', 'cinema', 'setup', 'reuse', 'dawn', 'start', 'games', 'websites', 'apps']) {
+    const parts = { ...c, ...c.kinds, ...c.home };
+    for (const key of ['home', 'doors', 'goals', 'numbers', 'steps', 'rented', 'yours', 'connected', 'offline', 'control', 'setup', 'reuse', 'dawn', 'start', 'contact', 'smart-home', 'games', 'websites', 'apps']) {
       assert.doesNotMatch(parts[key].title, /\.$/, `${lang}.${key}.title`);
     }
   }
 });
 
-test('the chapters are numbered 01 to 08, without a gap', () => {
+test('the chapters of the smart home are numbered 01 to 07, without a gap', () => {
   for (const [lang, c] of Object.entries(copy)) {
-    const numbers = ['rented', 'yours', 'connected', 'offline', 'control', 'cinema', 'setup', 'reuse'].map((key) => c[key].kicker.split(' ')[0]);
-    assert.deepEqual(numbers, ['01', '02', '03', '04', '05', '06', '07', '08'], lang);
+    const numbers = ['rented', 'yours', 'connected', 'offline', 'control', 'setup', 'reuse'].map((key) => c[key].kicker.split(' ')[0]);
+    assert.deepEqual(numbers, ['01', '02', '03', '04', '05', '06', '07'], lang);
+  }
+});
+
+test('the company is Ark Labs and the system in the house is Ark Home: neither is called Ark alone', () => {
+  for (const [lang, c] of Object.entries(copy)) for (const s of strings(c)) assert.doesNotMatch(s, /\bArk\b(?! (Labs|Home)\b)/, `${lang}: "${s}"`);
+});
+
+test('nothing is left of the chapter Cinema and its covers', () => {
+  for (const c of Object.values(copy)) assert.ok(!('cinema' in c));
+  assert.ok(!existsSync('public/media') && !existsSync('src/scripts/gl/cinema.ts'));
+});
+
+test('on WhatsApp every page starts with a sentence of its own', () => {
+  for (const [lang, c] of Object.entries(copy)) {
+    const all = Object.values(c.contact.hello);
+    assert.ok(new Set(all).size === 5 && all.every((s) => s.includes('Ark Labs')), lang);
   }
 });
 

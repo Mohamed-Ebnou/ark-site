@@ -1,0 +1,35 @@
+---
+// The end of every page: how to reach us. The first sentence on WhatsApp is already written, and it fits the page.
+import Mark from './Mark.astro';
+import { copy, type Lang, type Tab } from '../i18n';
+import { contact, links } from '../site';
+
+interface Props { lang: Lang; page: Tab | 'home' }
+const { lang, page } = Astro.props;
+const t = copy[lang].contact;
+const number = contact.whatsapp.replace(/\D/g, '');
+---
+<section class="end">
+  <div class="wrap">
+    {/* Cloudflare rewrites every email address it finds, for a script of its own to undo: the offline copy and the
+        one-file edition don't have that script. The two comments below are its way to leave a part alone. */}
+    <!--email_off-->
+    <div class="contact reveal" id="contact" data-glass>
+      <Mark size={40} />
+      <h2>{t.title}</h2>
+      {contact.email || number ? (
+        <>
+          <div class="actions">
+            {number && <a class="btn primary" href={`https://wa.me/${number}?text=${encodeURIComponent(t.hello[page])}`} rel="noreferrer noopener" data-glass="blue">{t.whatsapp}</a>}
+            {contact.email && <a class="btn" href={`mailto:${contact.email}`} data-glass>{t.email}</a>}
+          </div>
+          <p class="meta reach">{contact.email && <bdi>{contact.email}</bdi>}{number && <bdi dir="ltr">{contact.whatsapp}</bdi>}</p>
+        </>
+      ) : (
+        <p class="meta">{t.soon}</p>
+      )}
+    </div>
+    <!--/email_off-->
+    {page === 'home' && <p class="partner reveal">{t.partner} <a class="link" href={links.overcode} target="_blank" rel="noreferrer noopener">Overcode</a></p>}
+  </div>
+</section>

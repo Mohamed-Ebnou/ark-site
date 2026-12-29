@@ -15,18 +15,49 @@ const sources = {
 
 const en = {
   meta: {
-    title: 'Ark · Tech sovereignty, starting at home',
+    title: 'Ark Labs Mauritania · Smart homes, games, websites and mobile apps',
     description:
-      "Ark makes your home's technology yours: a system installed in your house, an app to control it, and an offline home cinema for movies, music and books.",
+      'Ark Labs makes smart homes, games, websites and mobile apps in Mauritania.',
   },
   nav: { skip: 'Skip to content', language: 'Language', chapters: 'Chapters', menu: 'Menu', talk: 'Talk to us', dark: 'Dark mode', top: 'Back to top' },
+  // The home page (src/components/Home.astro).
+  home: {
+    title: 'We make smart homes, games, websites and mobile apps in Mauritania',
+    // On screen the first line changes; the words the lines share stand still.
+    makes: ['We make smart homes.', 'We make games.', 'We make websites.', 'We make mobile apps.'],
+    where: 'In Mauritania',
+    primary: 'See what we make',
+    doors: {
+      title: 'What we make',
+      texts: { 'smart-home': 'Lights, cameras and locks that answer to the house', games: 'A sword, a ruined town and a card table', websites: 'Shops, companies and the news, online today', apps: 'For the house, for reading, for shopping and for school' },
+    },
+    goals: {
+      title: 'What we want',
+      items: [
+        { title: 'Make things here', text: 'Apps, games and websites made in Mauritania, for the way people live here' },
+        { title: 'What is yours stays yours', text: 'In a home we set up, lights, cameras and files answer to the house, not to a server abroad' },
+        { title: 'Speak our languages', text: 'Arabic and French matter to us as much as English' },
+      ],
+    },
+    numbers: { title: 'So far', games: 'games in the making', websites: 'websites online', apps: 'mobile apps', store: 'in the App Store', play: 'on Google Play' },
+    people: 'Who we are',
+    steps: { title: 'How we work', items: ['You tell us what you need', 'We agree on what to build', 'We build it and show you how to use it'] },
+  },
+  // The end of every page: the way to reach us. On WhatsApp the first sentence is already written.
+  contact: {
+    title: 'Talk to us',
+    soon: 'Contact details are coming soon.',
+    email: 'Email',
+    whatsapp: 'WhatsApp',
+    partner: 'In partnership with',
+    hello: { home: 'Hello Ark Labs, I have a project', 'smart-home': 'Hello Ark Labs, I want a smart home', games: 'Hello Ark Labs, I want to talk about a game', websites: 'Hello Ark Labs, I want a website', apps: 'Hello Ark Labs, I want a mobile app' },
+  },
   hero: {
     ledger: 'Requests from this page to other companies',
-    title: 'Your home, office, store or building. Under your control',
     // On screen the first line changes from one place to the next; a word they all share stays still.
     places: ['Your home.', 'Your office.', 'Your store.', 'Your building.'],
     control: 'Under your control',
-    sub: 'Nothing rented, everything yours. Ark installs local systems for cameras, automation, files and media, on hardware you own.',
+    sub: 'Nothing rented, everything yours. Ark Labs installs local systems for cameras, automation, files and media, on hardware you own.',
     primary: 'See how it works',
     secondary: 'Talk to us',
   },
@@ -55,12 +86,12 @@ const en = {
     },
     source: 'Source',
     lead: 'Progress should reach the light switch, too. A light should answer in the house, even when the internet is down.',
-    closing: 'Ark is made here, and it runs in your house',
+    closing: 'Ark Home is made here, and it runs in your house',
   },
   yours: {
     kicker: '02 Yours',
     title: "Your home's brain belongs in your home",
-    body: 'Ark runs on a small machine installed in your house, or on a suitable computer you already own. Lights, locks, cameras, climate, files and media all answer to it, not to a server on another continent.',
+    body: 'Ark Home runs on a small machine installed in your house, or on a suitable computer you already own. Lights, locks, cameras, climate, files and media all answer to it, not to a server on another continent.',
     parts: [
       { name: 'Processor', text: 'Every decision is made here, in the house' },
       { name: 'Radios', text: 'Talks to your devices directly' },
@@ -95,20 +126,11 @@ const en = {
     body: 'Lights, climate, the gate, the cameras: Ark Home brings every room into one app. In Arabic, French or English.',
     hint: 'Tap a room or the gate',
   },
-  cinema: {
-    kicker: '06 Cinema',
-    title: 'Your home cinema. Offline',
-    body: 'Movies, series, music and books, on your TV and your phone. Stored in your house and playing even when the internet is down. Bought once, kept for good. For media you own or have the right to store.',
-    apps: [
-      { name: 'Tasufra films', text: 'Movies and series, on the TV and the phone' },
-      { name: 'Tasufra music', text: 'Your music, in every room' },
-      { name: 'Tasufra books', text: 'Books and comics, wherever you read' },
-    ],
-    kinds: { film: 'Film', album: 'Album', book: 'Book' },
-  },
-  // The three project pages, one for each kind (src/components/Projects.astro). In work.items, `parts` are the names of
+  // The pages behind the tabs: the smart home (src/components/SmartHome.astro) and the three kinds of projects
+  // (src/components/Projects.astro). In work.items, `parts` are the names of
   // a game's four strips, of a website's pages, or of the three apps in the bag.
   kinds: {
+    'smart-home': { name: 'Smart home', title: 'Your home, office, store or building. Under your control', body: 'A smart home that answers to you: lights, cameras, locks and files run on a machine in your house, also when the internet is down.' },
     games: { name: 'Games', title: 'Our games', body: 'On their way. Every strip is a scene from the game. Press the open one to watch the film, with sound.' },
     websites: { name: 'Websites', title: 'Our websites', body: 'Live now. Press one to open it.' },
     apps: { name: 'Mobile apps', title: 'Our mobile apps', body: 'For running the house, for watching, reading and listening, and for finding a home, shopping, school and getting around.' },
@@ -124,7 +146,9 @@ const en = {
     resume: 'Play the picture',
     soon: 'Coming soon',
     visit: 'Visit the site',
-    store: 'On the App Store',
+    store: 'App Store',
+    play: 'Google Play',
+    partner: 'Our partner',
     items: [
       { id: 'ichir', kind: 'games', name: 'Ichir', text: 'A boy, a sword and one night in the desert', parts: ['The boy', 'The sword', 'The night', 'The shooting star'] },
       { id: 'untitled', kind: 'games', name: 'Untitled game (work in progress)', text: 'A third-person shooter in the ruins of Nouakchott', parts: ['The town', 'On foot', 'At the wheel', 'Inside the houses'] },
@@ -132,6 +156,8 @@ const en = {
       { id: 'k-world', kind: 'websites', name: 'K-world', text: 'Skincare, perfumes and gift sets, ordered on WhatsApp', parts: ['Home', 'Products', 'Special order'] },
       { id: 'sqs', kind: 'websites', name: 'SQS', text: 'A body shop in Nouakchott, and cars bought at auction in the USA', parts: ['Home', 'Services', 'USA Import'] },
       { id: 'clean-team', kind: 'websites', name: 'Clean Team', text: 'Professional cleaning for homes, offices and building sites' },
+      { id: 'larkab', kind: 'websites', name: 'Larkab', text: 'Mauritanian news, gathered in one place' },
+      { id: 'overcode', kind: 'websites', name: 'Overcode', text: 'Mobile apps, websites and software for businesses' },
       { id: 'ark-home', kind: 'apps', name: 'Ark Home', text: 'The app that runs your whole house' },
       { id: 'tasufra', kind: 'apps', name: 'Tasufra', text: 'Films, music and books in one bag', parts: ['Music', 'Films', 'Books'] },
       { id: 'diwan', kind: 'apps', name: 'Diwan', text: 'A library of Arabic praise poetry, to read and to hear' },
@@ -146,9 +172,9 @@ const en = {
     ],
   },
   setup: {
-    kicker: '07 Your setup',
+    kicker: '06 Your setup',
     title: 'Build your own setup, tailored to you',
-    body: "Ark isn't one box for everyone. Tell us the place and how it's used: we design it, install it and look after it, and it runs right there, not on a server abroad.",
+    body: "Ark Home isn't one box for everyone. Tell us the place and how it's used: we design it, install it and look after it, and it runs right there, not on a server abroad.",
     choose: 'Choose a place',
     cta: 'Build mine',
     places: [
@@ -159,11 +185,11 @@ const en = {
     ],
   },
   reuse: {
-    kicker: '08 Digital independence',
+    kicker: '07 Digital independence',
     title: 'Give an old computer a second life',
-    body: 'A working laptop or desktop can become a home server. Ark checks the hardware, sets up the services you need and shows you how to keep your data backed up.',
+    body: 'A working laptop or desktop can become a home server. Ark Labs checks the hardware, sets up the services you need and shows you how to keep your data backed up.',
     reasons: [
-      { title: 'Keep useful hardware in service', text: 'A spare computer can run compatible cameras, lights and routines, store files and backups, or play your media across the house. Ark checks storage, reliability and power use before recommending it.' },
+      { title: 'Keep useful hardware in service', text: 'A spare computer can run compatible cameras, lights and routines, store files and backups, or play your media across the house. Ark Labs checks storage, reliability and power use before recommending it.' },
       { title: 'Choose what you pay for', text: 'Spotify announced Premium price increases in several markets in 2025. Running some services at home gives you one less subscription to depend on. Plan for electricity, storage and backups as well as installation.', source: sources.spotifyPrices },
       { title: 'Choose who you support', text: 'If you boycott a service over practices you disagree with, cancelling its subscription withdraws your payment. Keeping your files and recordings at home also lets you decide where that data lives.' },
     ],
@@ -180,16 +206,12 @@ const en = {
     body: 'We check your equipment and network, agree with you on what should run locally, then install it and show you how to use it.',
     offers: [
       { name: 'Ark Home', text: 'The app that runs your whole house' },
-      { name: 'Cinema', text: 'Tasufra: your movies, music and books, offline' },
+      { name: 'Tasufra', text: 'Your films, music and books, offline' },
       { name: 'Installation', text: 'In a home, an apartment building, an office or a store' },
     ],
-    contact: 'Talk to us',
-    soon: 'Contact details are coming soon.',
-    email: 'Email',
-    whatsapp: 'WhatsApp',
   },
   footer: {
-    tagline: 'Ark · Tech sovereignty',
+    tagline: 'Ark Labs · Made in Mauritania',
     privacy: 'No cookies. No trackers. No third parties.',
     credits: 'Credits',
     offline: 'Keep this site on this device',
@@ -213,6 +235,7 @@ const en = {
     'Belote, the film. Ellie Rig, Rain Rig and Snow Rig, © Blender Foundation, studio.blender.org (CC BY 4.0), changed',
     'Warsh Mushaf: text and font © King Fahd Glorious Quran Printing Complex, with its authorization. Seken: the photos of the sample homes are from Unsplash',
     'Tasufra apps: the posters and covers in the pictures belong to their owners',
+    'Websites: the photos, names and products in the pictures belong to their owners',
     'Design review: unslop by Damir Sokolovsky, CC BY 4.0',
     'Built the ponytail way: the least code that does the job (Dietrich Gebert, MIT)',
   ],
@@ -237,17 +260,45 @@ type Copy = typeof en;
 
 const fr: Copy = {
   meta: {
-    title: 'Ark · La souveraineté technologique commence chez vous',
+    title: 'Ark Labs Mauritania · Maisons connectées, jeux, sites web et applis mobiles',
     description:
-      'Ark rend la technologie de votre maison vraiment à vous : un système installé chez vous, une app pour le piloter, et un home cinéma hors ligne pour vos films, votre musique et vos livres.',
+      'Ark Labs crée des maisons connectées, des jeux, des sites web et des applis mobiles en Mauritanie.',
   },
   nav: { skip: 'Aller au contenu', language: 'Langue', chapters: 'Chapitres', menu: 'Menu', talk: 'Nous contacter', dark: 'Mode sombre', top: 'Retour en haut' },
+  home: {
+    title: 'Nous créons des maisons connectées, des jeux, des sites web et des apps mobiles en Mauritanie',
+    makes: ['Nous créons des maisons connectées.', 'Nous créons des jeux.', 'Nous créons des sites web.', 'Nous créons des apps mobiles.'],
+    where: 'En Mauritanie',
+    primary: 'Voir ce que nous créons',
+    doors: {
+      title: 'Ce que nous créons',
+      texts: { 'smart-home': 'Lumières, caméras et serrures qui obéissent à la maison', games: 'Une épée, une ville en ruines et une table de cartes', websites: "Boutiques, entreprises et actualité, déjà en ligne", apps: "Pour la maison, la lecture, les achats et l'école" },
+    },
+    goals: {
+      title: 'Ce que nous voulons',
+      items: [
+        { title: 'Créer ici', text: "Des apps, des jeux et des sites faits en Mauritanie, pour la vie d'ici" },
+        { title: 'Ce qui est à vous reste à vous', text: 'Dans une maison que nous équipons, lumières, caméras et fichiers obéissent à la maison, pas à un serveur à l\'étranger' },
+        { title: 'Parler nos langues', text: "L'arabe et le français comptent autant que l'anglais" },
+      ],
+    },
+    numbers: { title: "Jusqu'ici", games: 'jeux en préparation', websites: 'sites web en ligne', apps: 'applis mobiles', store: "sur l'App Store", play: 'sur Google Play' },
+    people: 'Qui nous sommes',
+    steps: { title: 'Comment nous travaillons', items: ["Vous nous dites ce qu'il vous faut", "Nous convenons de ce qu'il faut créer", "Nous le créons et vous montrons comment l'utiliser"] },
+  },
+  contact: {
+    title: 'Nous contacter',
+    soon: 'Nos coordonnées arrivent bientôt.',
+    email: 'E-mail',
+    whatsapp: 'WhatsApp',
+    partner: 'En partenariat avec',
+    hello: { home: "Bonjour Ark Labs, j'ai un projet", 'smart-home': 'Bonjour Ark Labs, je voudrais une maison connectée', games: "Bonjour Ark Labs, je voudrais vous parler d'un jeu", websites: 'Bonjour Ark Labs, je voudrais un site web', apps: 'Bonjour Ark Labs, je voudrais une appli mobile' },
+  },
   hero: {
     ledger: "Requêtes de cette page vers d'autres entreprises",
-    title: 'Votre maison, bureau, commerce ou immeuble. Sous votre contrôle',
     places: ['Votre maison.', 'Votre bureau.', 'Votre commerce.', 'Votre immeuble.'],
     control: 'Sous votre contrôle',
-    sub: 'Rien de loué, tout est à vous. Ark installe des systèmes locaux pour les caméras, les automatismes, les fichiers et les médias, sur du matériel qui vous appartient.',
+    sub: 'Rien de loué, tout est à vous. Ark Labs installe des systèmes locaux pour les caméras, les automatismes, les fichiers et les médias, sur du matériel qui vous appartient.',
     primary: 'Voir comment ça marche',
     secondary: 'Nous contacter',
   },
@@ -276,12 +327,12 @@ const fr: Copy = {
     },
     source: 'Source',
     lead: "Le progrès doit aussi arriver jusqu'à l'interrupteur. Une lumière doit répondre dans la maison, même quand internet est coupé.",
-    closing: 'Ark est conçu ici, et il tourne chez vous',
+    closing: 'Ark Home est conçu ici, et il tourne chez vous',
   },
   yours: {
     kicker: '02 À vous',
     title: 'Le cerveau de votre maison doit vivre chez vous',
-    body: 'Ark fonctionne sur une petite machine installée chez vous, ou sur un ordinateur adapté que vous possédez déjà. Lumières, serrures, caméras, climatisation, fichiers et médias lui obéissent, pas à un serveur sur un autre continent.',
+    body: 'Ark Home fonctionne sur une petite machine installée chez vous, ou sur un ordinateur adapté que vous possédez déjà. Lumières, serrures, caméras, climatisation, fichiers et médias lui obéissent, pas à un serveur sur un autre continent.',
     parts: [
       { name: 'Processeur', text: 'Chaque décision se prend ici, à la maison' },
       { name: 'Radios', text: 'Parle directement à vos appareils' },
@@ -316,18 +367,8 @@ const fr: Copy = {
     body: 'Lumières, climatisation, portail, caméras : Ark Home réunit toutes les pièces dans une seule app. En arabe, en français ou en anglais.',
     hint: 'Touchez une pièce ou le portail',
   },
-  cinema: {
-    kicker: '06 Cinéma',
-    title: 'Votre home cinéma. Hors ligne',
-    body: 'Films, séries, musique et livres, sur votre télé et votre téléphone. Stockés chez vous, ils se lancent même quand internet est coupé. Achetés une fois, gardés pour de bon. Pour les médias que vous possédez ou avez le droit de conserver.',
-    apps: [
-      { name: 'Tasufra films', text: 'Films et séries, sur la télé et le téléphone' },
-      { name: 'Tasufra musique', text: 'Votre musique, dans chaque pièce' },
-      { name: 'Tasufra livres', text: 'Livres et BD, où que vous lisiez' },
-    ],
-    kinds: { film: 'Film', album: 'Album', book: 'Livre' },
-  },
   kinds: {
+    'smart-home': { name: 'Maison connectée', title: 'Votre maison, bureau, commerce ou immeuble. Sous votre contrôle', body: 'Une maison connectée qui vous obéit : lumières, caméras, serrures et fichiers tournent sur une machine chez vous, même quand internet est coupé.' },
     games: { name: 'Jeux', title: 'Nos jeux', body: 'Ils arrivent. Chaque bande est une scène du jeu. Touchez celle qui est ouverte pour voir le film, avec le son.' },
     websites: { name: 'Sites web', title: 'Nos sites web', body: "En ligne. Touchez-en un pour l'ouvrir." },
     apps: { name: 'Applis mobiles', title: 'Nos applis mobiles', body: "Pour piloter la maison, regarder, lire et écouter, trouver un logement, faire ses achats, suivre l'école et se déplacer." },
@@ -343,7 +384,9 @@ const fr: Copy = {
     resume: "Relancer l'image",
     soon: 'Bientôt disponible',
     visit: 'Voir le site',
-    store: "Sur l'App Store",
+    store: 'App Store',
+    play: 'Google Play',
+    partner: 'Notre partenaire',
     items: [
       { id: 'ichir', kind: 'games', name: 'Ichir', text: 'Un garçon, une épée et une nuit dans le désert', parts: ['Le garçon', "L'épée", 'La nuit', "L'étoile filante"] },
       { id: 'untitled', kind: 'games', name: 'Jeu sans titre (en cours de création)', text: 'Un jeu de tir à la troisième personne dans les ruines de Nouakchott', parts: ['La ville', 'À pied', 'Au volant', 'Dans les maisons'] },
@@ -351,6 +394,8 @@ const fr: Copy = {
       { id: 'k-world', kind: 'websites', name: 'K-world', text: 'Soins, parfums et coffrets cadeaux, à commander sur WhatsApp', parts: ['Accueil', 'Produits', 'Sur commande'] },
       { id: 'sqs', kind: 'websites', name: 'SQS', text: 'Une carrosserie à Nouakchott, et des voitures achetées aux enchères aux États-Unis', parts: ['Accueil', 'Services', 'Import USA'] },
       { id: 'clean-team', kind: 'websites', name: 'Clean Team', text: 'Nettoyage professionnel de maisons, de bureaux et de chantiers' },
+      { id: 'larkab', kind: 'websites', name: 'Larkab', text: 'L\'actualité mauritanienne, réunie au même endroit' },
+      { id: 'overcode', kind: 'websites', name: 'Overcode', text: 'Applis mobiles, sites web et logiciels pour les entreprises' },
       { id: 'ark-home', kind: 'apps', name: 'Ark Home', text: "L'app qui pilote toute la maison" },
       { id: 'tasufra', kind: 'apps', name: 'Tasufra', text: 'Films, musique et livres dans un seul sac', parts: ['Musique', 'Films', 'Livres'] },
       { id: 'diwan', kind: 'apps', name: 'Diwan', text: 'Une bibliothèque de poésie arabe de louange, à lire et à écouter' },
@@ -365,9 +410,9 @@ const fr: Copy = {
     ],
   },
   setup: {
-    kicker: '07 Sur mesure',
+    kicker: '06 Sur mesure',
     title: 'Construisez votre installation, faite pour vous',
-    body: "Ark n'est pas une boîte unique pour tout le monde. Dites-nous le lieu et son usage : nous le concevons, l'installons et l'entretenons, et il tourne sur place, pas sur un serveur à l'étranger.",
+    body: "Ark Home n'est pas une boîte unique pour tout le monde. Dites-nous le lieu et son usage : nous le concevons, l'installons et l'entretenons, et il tourne sur place, pas sur un serveur à l'étranger.",
     choose: 'Choisissez un lieu',
     cta: 'Construire la mienne',
     places: [
@@ -378,11 +423,11 @@ const fr: Copy = {
     ],
   },
   reuse: {
-    kicker: '08 Indépendance numérique',
+    kicker: '07 Indépendance numérique',
     title: 'Donnez une seconde vie à votre ancien ordinateur',
-    body: 'Un ordinateur portable ou de bureau qui fonctionne encore peut devenir un serveur domestique. Ark vérifie le matériel, configure les services dont vous avez besoin et vous montre comment sauvegarder vos données.',
+    body: 'Un ordinateur portable ou de bureau qui fonctionne encore peut devenir un serveur domestique. Ark Labs vérifie le matériel, configure les services dont vous avez besoin et vous montre comment sauvegarder vos données.',
     reasons: [
-      { title: 'Prolonger la vie du matériel', text: "Un ordinateur inutilisé peut gérer des caméras, des lumières et des automatismes compatibles, stocker des fichiers et leurs sauvegardes, ou diffuser vos médias dans la maison. Ark vérifie le stockage, la fiabilité et la consommation électrique avant de vous le recommander." },
+      { title: 'Prolonger la vie du matériel', text: "Un ordinateur inutilisé peut gérer des caméras, des lumières et des automatismes compatibles, stocker des fichiers et leurs sauvegardes, ou diffuser vos médias dans la maison. Ark Labs vérifie le stockage, la fiabilité et la consommation électrique avant de vous le recommander." },
       { title: 'Choisir ce que vous payez', text: "En 2025, Spotify a annoncé une hausse des tarifs Premium sur plusieurs marchés. Faire tourner certains services chez vous, c'est un abonnement de moins dont dépendre. Prévoyez aussi l'électricité, le stockage et les sauvegardes, en plus de l'installation.", source: sources.spotifyPrices },
       { title: 'Choisir qui vous soutenez', text: "Si vous boycottez un service pour des pratiques que vous désapprouvez, résilier votre abonnement, c'est cesser de le financer. Garder vos fichiers et vos enregistrements chez vous vous laisse aussi choisir où se trouvent ces données." },
     ],
@@ -399,16 +444,12 @@ const fr: Copy = {
     body: "Nous vérifions votre équipement et votre réseau, décidons avec vous de ce qui doit tourner sur place, puis nous l'installons et vous montrons comment l'utiliser.",
     offers: [
       { name: 'Ark Home', text: "L'app qui pilote toute la maison" },
-      { name: 'Cinéma', text: 'Tasufra : vos films, votre musique et vos livres, hors ligne' },
+      { name: 'Tasufra', text: 'Vos films, votre musique et vos livres, hors ligne' },
       { name: 'Installation', text: 'Dans une maison, un immeuble, un bureau ou un commerce' },
     ],
-    contact: 'Nous contacter',
-    soon: 'Nos coordonnées arrivent bientôt.',
-    email: 'E-mail',
-    whatsapp: 'WhatsApp',
   },
   footer: {
-    tagline: 'Ark · Souveraineté technologique',
+    tagline: 'Ark Labs · Fait en Mauritanie',
     privacy: 'Pas de cookies. Pas de traceurs. Aucun tiers.',
     credits: 'Crédits',
     offline: 'Garder ce site sur cet appareil',
@@ -432,6 +473,7 @@ const fr: Copy = {
     'Belote, le film. Ellie Rig, Rain Rig et Snow Rig, © Blender Foundation, studio.blender.org (CC BY 4.0), modifiés',
     'Warsh Mushaf : texte et police © Complexe du Roi Fahd pour l’impression du Noble Coran, avec son autorisation. Seken : les photos des logements d’exemple viennent d’Unsplash',
     'Applis Tasufra : les affiches et les pochettes visibles sur les images appartiennent à leurs propriétaires',
+    'Sites web : les photos, noms et produits visibles sur les images appartiennent à leurs propriétaires',
     'Revue de design : unslop de Damir Sokolovsky, CC BY 4.0',
     'Construit à la manière ponytail : le moins de code possible (Dietrich Gebert, MIT)',
   ],
@@ -452,17 +494,45 @@ const fr: Copy = {
 
 const ar: Copy = {
   meta: {
-    title: 'Ark · السيادة التقنية تبدأ من بيتك',
+    title: 'Ark Labs Mauritania · بيوت ذكية وألعاب ومواقع وتطبيقات للهاتف',
     description:
-      'تجعل Ark تقنيات بيتك ملكًا لك فعلًا: نظام مُثبَّت في منزلك، وتطبيق للتحكّم فيه، وسينما منزلية تعمل دون إنترنت لأفلامك وموسيقاك وكتبك.',
+      'تصنع Ark Labs البيوت الذكية والألعاب والمواقع وتطبيقات الهاتف في موريتانيا.',
   },
   nav: { skip: 'تخطَّ إلى المحتوى', language: 'اللغة', chapters: 'الفصول', menu: 'القائمة', talk: 'تواصل معنا', dark: 'الوضع الداكن', top: 'العودة إلى الأعلى' },
+  home: {
+    title: 'نصنع البيوت الذكية والألعاب والمواقع وتطبيقات الهاتف في موريتانيا',
+    makes: ['نصنع البيوت الذكية', 'نصنع الألعاب', 'نصنع المواقع', 'نصنع تطبيقات الهاتف'],
+    where: 'في موريتانيا',
+    primary: 'شاهد ما نصنعه',
+    doors: {
+      title: 'ما نصنعه',
+      texts: { 'smart-home': 'أضواء وكاميرات وأقفال تستجيب للبيت', games: 'سيف ومدينة مهدّمة وطاولة ورق', websites: 'متاجر وشركات وأخبار، متاحة اليوم', apps: 'للبيت وللقراءة وللتسوّق وللمدرسة' },
+    },
+    goals: {
+      title: 'ما نريده',
+      items: [
+        { title: 'نصنع هنا', text: 'تطبيقات وألعاب ومواقع تُصنع في موريتانيا، لحياة الناس هنا' },
+        { title: 'ما هو لك يبقى لك', text: 'في البيت الذي نجهّزه، تستجيب الأضواء والكاميرات والملفات للبيت، لا لخادم في الخارج' },
+        { title: 'نتكلّم لغاتنا', text: 'العربية والفرنسية مهمّتان عندنا بقدر الإنجليزية' },
+      ],
+    },
+    numbers: { title: 'حتى الآن', games: 'ألعاب قيد التطوير', websites: 'مواقع على الإنترنت', apps: 'تطبيقات للهاتف', store: 'في App Store', play: 'على Google Play' },
+    people: 'من نحن',
+    steps: { title: 'كيف نعمل', items: ['تخبرنا بما تحتاجه', 'نتّفق على ما سنبنيه', 'نبنيه ونريك كيف تستخدمه'] },
+  },
+  contact: {
+    title: 'تواصل معنا',
+    soon: 'تفاصيل التواصل قريبًا.',
+    email: 'البريد الإلكتروني',
+    whatsapp: 'واتساب',
+    partner: 'بالشراكة مع',
+    hello: { home: 'السلام عليكم Ark Labs، لديّ مشروع', 'smart-home': 'السلام عليكم Ark Labs، أريد بيتًا ذكيًا', games: 'السلام عليكم Ark Labs، أريد التحدّث عن لعبة', websites: 'السلام عليكم Ark Labs، أريد موقعًا', apps: 'السلام عليكم Ark Labs، أريد تطبيقًا للهاتف' },
+  },
   hero: {
     ledger: 'طلبات هذه الصفحة إلى شركات أخرى',
-    title: 'بيتك أو مكتبك أو متجرك أو عمارتك، تحت سيطرتك',
     places: ['بيتك', 'مكتبك', 'متجرك', 'عمارتك'],
     control: 'تحت سيطرتك',
-    sub: 'لا شيء مُستأجَر، كلّ شيء لك. تركّب Ark أنظمة محلية للكاميرات والأتمتة والملفات والوسائط، على أجهزة تملكها.',
+    sub: 'لا شيء مُستأجَر، كلّ شيء لك. تركّب Ark Labs أنظمة محلية للكاميرات والأتمتة والملفات والوسائط، على أجهزة تملكها.',
     primary: 'شاهد كيف تعمل',
     secondary: 'تواصل معنا',
   },
@@ -491,12 +561,12 @@ const ar: Copy = {
     },
     source: 'المصدر',
     lead: 'التقدّم يجب أن يصل إلى مفتاح الضوء أيضًا. يجب أن يستجيب الضوء داخل البيت حتى عند انقطاع الإنترنت.',
-    closing: 'Ark صُنعت هنا، وتعمل في بيتك',
+    closing: 'Ark Home صُنع هنا، ويعمل في بيتك',
   },
   yours: {
     kicker: '02 مِلكك',
     title: 'عقل بيتك مكانه في بيتك',
-    body: 'تعمل Ark على جهاز صغير مُثبَّت في منزلك، أو على حاسوب مناسب تملكه بالفعل. الأضواء والأقفال والكاميرات والتكييف وملفاتك ووسائطك كلّها تستجيب له، لا لخادم في قارّة أخرى.',
+    body: 'يعمل Ark Home على جهاز صغير مُثبَّت في منزلك، أو على حاسوب مناسب تملكه بالفعل. الأضواء والأقفال والكاميرات والتكييف وملفاتك ووسائطك كلّها تستجيب له، لا لخادم في قارّة أخرى.',
     parts: [
       { name: 'المعالج', text: 'كلّ قرار يُتَّخذ هنا، داخل البيت' },
       { name: 'أجهزة الراديو', text: 'تتواصل مع أجهزتك مباشرة' },
@@ -531,18 +601,8 @@ const ar: Copy = {
     body: 'الأضواء والتكييف والبوّابة والكاميرات: يجمع Ark Home كلّ الغرف في تطبيق واحد. بالعربية أو الفرنسية أو الإنجليزية.',
     hint: 'المس غرفة أو البوّابة',
   },
-  cinema: {
-    kicker: '06 السينما',
-    title: 'سينماك المنزلية. دون إنترنت',
-    body: 'أفلام ومسلسلات وموسيقى وكتب، على تلفازك وهاتفك. محفوظة في بيتك، وتعمل حتى عند انقطاع الإنترنت. تشتريها مرة، وتبقى لك. للوسائط التي تملكها أو يحقّ لك تخزينها.',
-    apps: [
-      { name: 'Tasufra للأفلام', text: 'الأفلام والمسلسلات على التلفاز والهاتف' },
-      { name: 'Tasufra للموسيقى', text: 'موسيقاك في كلّ غرفة' },
-      { name: 'Tasufra للكتب', text: 'الكتب والقصص المصوّرة، أينما قرأت' },
-    ],
-    kinds: { film: 'فيلم', album: 'ألبوم', book: 'كتاب' },
-  },
   kinds: {
+    'smart-home': { name: 'البيت الذكي', title: 'بيتك أو مكتبك أو متجرك أو عمارتك، تحت سيطرتك', body: 'بيت ذكي يستجيب لك: الأضواء والكاميرات والأقفال والملفات تعمل على جهاز في بيتك، حتى عند انقطاع الإنترنت.' },
     games: { name: 'ألعاب', title: 'ألعابنا', body: 'في الطريق إليكم. كل شريط مشهد من اللعبة. اضغط على الشريط المفتوح لتشاهد الفيلم مع الصوت.' },
     websites: { name: 'مواقع', title: 'مواقعنا', body: 'متاحة الآن. اضغط على موقع لفتحه.' },
     apps: { name: 'تطبيقات الهاتف', title: 'تطبيقاتنا للهاتف', body: 'لإدارة البيت، وللمشاهدة والقراءة والاستماع، وللبحث عن سكن، وللتسوّق والمدرسة والتنقّل.' },
@@ -558,7 +618,9 @@ const ar: Copy = {
     resume: 'شغّل الصورة',
     soon: 'قريبًا',
     visit: 'زُر الموقع',
-    store: 'على App Store',
+    store: 'App Store',
+    play: 'Google Play',
+    partner: 'شريكنا',
     items: [
       { id: 'ichir', kind: 'games', name: 'Ichir', text: 'فتى وسيف وليلة في الصحراء', parts: ['الفتى', 'السيف', 'الليل', 'الشهاب'] },
       { id: 'untitled', kind: 'games', name: 'لعبة بلا عنوان (قيد التطوير)', text: 'لعبة تصويب من منظور الشخص الثالث بين أنقاض نواكشوط', parts: ['المدينة', 'سيرًا على الأقدام', 'خلف المقود', 'داخل البيوت'] },
@@ -566,6 +628,8 @@ const ar: Copy = {
       { id: 'k-world', kind: 'websites', name: 'K-world', text: 'عناية بالبشرة وعطور وأطقم هدايا، تُطلب عبر واتساب', parts: ['الرئيسية', 'المنتجات', 'طلب خاص'] },
       { id: 'sqs', kind: 'websites', name: 'SQS', text: 'ورشة سمكرة وطلاء في نواكشوط، وسيارات من المزادات الأمريكية', parts: ['الرئيسية', 'خدماتنا', 'الاستيراد من أمريكا'] },
       { id: 'clean-team', kind: 'websites', name: 'Clean Team', text: 'تنظيف احترافي للمنازل والمكاتب ومواقع البناء' },
+      { id: 'larkab', kind: 'websites', name: 'Larkab', text: 'أخبار موريتانيا في مكان واحد' },
+      { id: 'overcode', kind: 'websites', name: 'Overcode', text: 'تطبيقات للهاتف ومواقع وبرامج للشركات' },
       { id: 'ark-home', kind: 'apps', name: 'Ark Home', text: 'التطبيق الذي يدير بيتك كلّه' },
       { id: 'tasufra', kind: 'apps', name: 'Tasufra', text: 'أفلام وموسيقى وكتب في حقيبة واحدة', parts: ['موسيقى', 'أفلام', 'كتب'] },
       { id: 'diwan', kind: 'apps', name: 'Diwan', text: 'مكتبة لشعر المديح، قراءةً واستماعًا' },
@@ -580,9 +644,9 @@ const ar: Copy = {
     ],
   },
   setup: {
-    kicker: '07 على مقاسك',
+    kicker: '06 على مقاسك',
     title: 'ابنِ نظامك الخاص، مصمّمًا لك',
-    body: 'Ark ليست صندوقًا واحدًا للجميع. أخبرنا بالمكان وطريقة استخدامه، فنصمّمها ونركّبها ونتابعها، وتعمل هناك، لا على خادم في الخارج.',
+    body: 'Ark Home ليس صندوقًا واحدًا للجميع. أخبرنا بالمكان وطريقة استخدامه، فنصمّمه ونركّبه ونتابعه، ويعمل هناك، لا على خادم في الخارج.',
     choose: 'اختر مكانًا',
     cta: 'ابنِ نظامي',
     places: [
@@ -593,11 +657,11 @@ const ar: Copy = {
     ],
   },
   reuse: {
-    kicker: '08 الاستقلال الرقمي',
+    kicker: '07 الاستقلال الرقمي',
     title: 'امنح حاسوبك القديم حياة ثانية',
-    body: 'يمكن أن يصبح حاسوب محمول أو مكتبي ما زال يعمل خادمًا منزليًا. تفحص Ark الجهاز، وتضبط الخدمات التي تحتاجها، وتريك كيف تحتفظ بنسخ احتياطية من بياناتك.',
+    body: 'يمكن أن يصبح حاسوب محمول أو مكتبي ما زال يعمل خادمًا منزليًا. تفحص Ark Labs الجهاز، وتضبط الخدمات التي تحتاجها، وتريك كيف تحتفظ بنسخ احتياطية من بياناتك.',
     reasons: [
-      { title: 'استفد من أجهزتك مدّة أطول', text: 'يمكن لحاسوب غير مستخدَم أن يدير الكاميرات والأضواء والأتمتة المتوافقة، وأن يحفظ الملفات والنسخ الاحتياطية، وأن يشغّل وسائطك في أنحاء البيت. تفحص Ark سعة التخزين واعتمادية الجهاز واستهلاك الكهرباء قبل أن تنصح به.' },
+      { title: 'استفد من أجهزتك مدّة أطول', text: 'يمكن لحاسوب غير مستخدَم أن يدير الكاميرات والأضواء والأتمتة المتوافقة، وأن يحفظ الملفات والنسخ الاحتياطية، وأن يشغّل وسائطك في أنحاء البيت. تفحص Ark Labs سعة التخزين واعتمادية الجهاز واستهلاك الكهرباء قبل أن تنصح به.' },
       { title: 'اختر ما تدفع مقابله', text: 'في عام 2025 أعلنت Spotify رفع أسعار اشتراك Premium في عدّة أسواق. تشغيل بعض الخدمات في بيتك يعني اشتراكًا أقلّ تعتمد عليه. ضع في الحسبان كلفة الكهرباء والتخزين والنسخ الاحتياطي إلى جانب التركيب.', source: sources.spotifyPrices },
       { title: 'اختر من تدعم', text: 'إذا قاطعت خدمة اعتراضًا على ممارساتها، فإن إلغاء اشتراكك يوقف ما تدفعه لها. وحفظ ملفاتك وتسجيلاتك في بيتك يتيح لك أيضًا أن تختار أين تبقى بياناتك.' },
     ],
@@ -614,16 +678,12 @@ const ar: Copy = {
     body: 'نفحص أجهزتك وشبكتك، ونتّفق معك على ما ينبغي أن يعمل محليًا، ثم نركّبه ونريك كيف تستخدمه.',
     offers: [
       { name: 'Ark Home', text: 'التطبيق الذي يدير بيتك كلّه' },
-      { name: 'السينما', text: 'Tasufra: أفلامك وموسيقاك وكتبك، دون إنترنت' },
+      { name: 'Tasufra', text: 'أفلامك وموسيقاك وكتبك، دون إنترنت' },
       { name: 'التثبيت', text: 'في بيت أو عمارة سكنية أو مكتب أو متجر' },
     ],
-    contact: 'تواصل معنا',
-    soon: 'تفاصيل التواصل قريبًا.',
-    email: 'البريد الإلكتروني',
-    whatsapp: 'واتساب',
   },
   footer: {
-    tagline: 'Ark · السيادة التقنية',
+    tagline: 'Ark Labs · صُنع في موريتانيا',
     privacy: 'لا ملفّات تعريف ارتباط. لا تتبّع. لا أطراف ثالثة.',
     credits: 'الاعتمادات',
     offline: 'احتفظ بهذا الموقع على هذا الجهاز',
@@ -647,6 +707,7 @@ const ar: Copy = {
     'فيلم Belote. ‏Ellie Rig وRain Rig وSnow Rig، ‏© Blender Foundation, studio.blender.org ‏(CC BY 4.0)، مع تعديلات',
     'Warsh Mushaf: النص والخط ‏© مجمّع الملك فهد لطباعة المصحف الشريف، بإذن منه. Seken: صور البيوت في الأمثلة من Unsplash',
     'تطبيقات Tasufra: الملصقات والأغلفة الظاهرة في الصور ملك لأصحابها',
+    'المواقع: الصور والأسماء والمنتجات الظاهرة فيها ملك لأصحابها',
     'مراجعة التصميم: unslop لدامير سوكولوفسكي، CC BY 4.0',
     'بُني على طريقة ponytail: أقلّ قدر من الشيفرة يؤدي المهمّة (ديتريش غيبرت، MIT)',
   ],
@@ -676,10 +737,12 @@ export type Lang = keyof typeof copy;
 export const langs: Lang[] = ['en', 'fr', 'ar'];
 export const langLabels: Record<Lang, string> = { en: 'English', fr: 'Français', ar: 'العربية' };
 export const pathFor = (lang: Lang) => (lang === 'en' ? '/' : `/${lang}/`);
-/** The three project pages, in the order of the tabs. */
+/** The three project pages, and all pages behind a tab in the order of the tabs. */
 export const kinds = ['games', 'websites', 'apps'] as const;
 export type Kind = (typeof kinds)[number];
-export const kindFor = (lang: Lang, kind: Kind) => `${pathFor(lang)}${kind}/`;
+export const tabs = ['smart-home', ...kinds] as const;
+export type Tab = (typeof tabs)[number];
+export const pageFor = (lang: Lang, tab: Tab | 'home') => (tab === 'home' ? pathFor(lang) : `${pathFor(lang)}${tab}/`);
 export const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (_, k) => String(values[k] ?? ''));
 /** "1.2 MB"; « 1,2 Mo » in French. Always in Western digits, like every number on the site. */

@@ -7,7 +7,7 @@
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
-/media/*
+/share/*
   Cache-Control: public, max-age=86400
 
 /film/*
