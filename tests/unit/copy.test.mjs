@@ -29,9 +29,17 @@ test('no empty strings, no names the owner asked to keep off the site', () => {
 
 test('headlines carry no final period (unslop)', () => {
   for (const [lang, c] of Object.entries(copy)) {
-    for (const key of ['hero', 'rented', 'yours', 'connected', 'dawn', 'offline', 'control', 'cinema', 'work', 'projects', 'setup', 'reuse', 'proof', 'start']) {
-      assert.doesNotMatch(c[key].title, /\.$/, `${lang}.${key}.title`);
+    const parts = { ...c, ...c.kinds };
+    for (const key of ['hero', 'rented', 'yours', 'connected', 'offline', 'control', 'cinema', 'setup', 'reuse', 'dawn', 'start', 'games', 'websites', 'apps']) {
+      assert.doesNotMatch(parts[key].title, /\.$/, `${lang}.${key}.title`);
     }
+  }
+});
+
+test('the chapters are numbered 01 to 08, without a gap', () => {
+  for (const [lang, c] of Object.entries(copy)) {
+    const numbers = ['rented', 'yours', 'connected', 'offline', 'control', 'cinema', 'setup', 'reuse'].map((key) => c[key].kicker.split(' ')[0]);
+    assert.deepEqual(numbers, ['01', '02', '03', '04', '05', '06', '07', '08'], lang);
   }
 });
 

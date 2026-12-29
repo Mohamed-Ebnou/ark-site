@@ -6,8 +6,8 @@ import type { Chapter, SceneCtx } from './types';
 
 type Place = 'home' | 'building' | 'office' | 'store';
 
-/** 06 Your setup: the place you choose, drawn in letters. Choosing another pours this one away. */
-export function create(ctx: SceneCtx): Chapter {
+/** 07 Your setup: the place you choose, drawn in letters. Choosing another pours this one away. */
+export async function create(ctx: SceneCtx): Promise<Chapter> {
   const scene = new THREE.Scene();
   scene.environment = ctx.env;
   scene.background = new THREE.Color(0x000000);
@@ -28,12 +28,12 @@ export function create(ctx: SceneCtx): Chapter {
     return mesh;
   };
 
-  // Home: the courtyard house from the night chapters.
+  // Home: the villa from the night chapters. Its lights stay off: in letters, dark glass is what draws the windows.
   const home = new THREE.Group();
-  const house = buildHouse().group;
-  house.scale.setScalar(0.27);
-  house.position.set(0, -1.1, 0.3);
-  home.add(house);
+  const villa = await buildHouse(ctx.rtl);
+  villa.group.scale.multiplyScalar(0.25);
+  villa.group.position.set(0, -1.2, 0);
+  home.add(villa.group);
 
   // Apartment building: four floors of windows and balconies, a door, tanks on the roof.
   const building = new THREE.Group();
@@ -107,7 +107,7 @@ export function create(ctx: SceneCtx): Chapter {
       const side = ctx.rtl ? -1 : 1;
       holder.position.set(wide ? 2.7 * side : 0, wide ? -0.2 : 2.4, 0);
       holder.rotation.set(0.16, -0.5 * side + Math.sin(f.time * 0.35) * 0.22, 0);
-      holder.scale.setScalar((wide ? 0.86 : 0.7) * (shown === 'building' ? 0.9 : 1));
+      holder.scale.setScalar((wide ? 0.86 : 0.7) * (shown === 'building' || (shown === 'home' && !wide) ? 0.9 : 1));
       camera.aspect = f.aspect;
       camera.position.set(0, 0.6, wide ? 13 : 18);
       camera.lookAt(0, 0.2, 0);

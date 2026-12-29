@@ -1,23 +1,26 @@
-// The Ark mark, measured from the app icon: two identical chamfered L shapes,
-// each the other turned 180°, locking around a 2:1 window. Units: bar width = 1,
-// whole mark 4 × 3, y pointing down (SVG convention).
+// The Ark mark, copied point for point from the master drawing of the app icon (1024 × 1024, one shape in one colour).
+// Units here: the bar is 1 wide, the whole mark 4 wide, y pointing down as in SVG.
 export type Point = readonly [number, number];
 
-const C = 0.83; // chamfer leg length
+const LEFT = 156, TOP = 243, BAR = 178;
+const pts = (master: Point[]): readonly Point[] => master.map(([x, y]) => [(x - LEFT) / BAR, (y - TOP) / BAR] as Point);
 
-/** Upper piece: top bar + right bar, chamfered top-right corner. */
-export const UPPER: readonly Point[] = [
-  [1, 0], [4 - C, 0], [4, C], [4, 2], [3, 2], [3, 1], [1, 1],
-];
+/** The mark's outer edge and its window: what every flat drawing of it uses. */
+export const OUTLINE = pts([[330, 243], [720, 243], [868, 391], [868, 604], [694, 604], [694, 781], [304, 781], [156, 633], [156, 420], [330, 420]]);
+export const WINDOW = pts([[340, 428], [684, 428], [684, 596], [340, 596]]);
 
-/** Lower piece: the upper piece turned 180° about the window centre (2, 1.5). */
-export const LOWER: readonly Point[] = UPPER.map(([x, y]) => [4 - x, 3 - y] as Point);
+/** The same mark as two slabs that lock around the window, for 3D: the top and right bars, and those turned 180°. */
+export const UPPER = pts([[330, 243], [720, 243], [868, 391], [868, 604], [684, 604], [684, 428], [330, 428]]);
+export const LOWER: readonly Point[] = pts([[694, 781], [304, 781], [156, 633], [156, 420], [340, 420], [340, 596], [694, 596]]);
 
-export const WIDTH = 4;
-export const HEIGHT = 3;
+export const WIDTH = (868 - LEFT) / BAR;
+export const HEIGHT = (781 - TOP) / BAR;
 
-export const toPath = (pts: readonly Point[], s = 1) =>
+const toPath = (pts: readonly Point[], s = 1) =>
   'M' + pts.map(([x, y]) => `${+(x * s).toFixed(3)} ${+(y * s).toFixed(3)}`).join('L') + 'Z';
+
+/** The mark as one SVG path. The window is cut out with fill-rule="evenodd". */
+export const MARK = toPath(OUTLINE) + toPath(WINDOW);
 
 /** Even-odd point-in-polygon test, used to rasterise the mark into text. */
 export function inside(pts: readonly Point[], x: number, y: number): boolean {
@@ -43,7 +46,7 @@ export function asciiMark(cols: number, glyphs: string, aspect = 0.5): string {
     for (let c = 0; c < cols; c++) {
       const x = ((c + 0.5) / cols) * WIDTH;
       const y = ((r + 0.5) / rows) * HEIGHT;
-      line += inside(UPPER, x, y) || inside(LOWER, x, y) ? chars[n++ % chars.length] : ' ';
+      line += inside(OUTLINE, x, y) && !inside(WINDOW, x, y) ? chars[n++ % chars.length] : ' ';
     }
     lines.push(line.replace(/\s+$/, ''));
   }

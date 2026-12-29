@@ -1,8 +1,13 @@
 import * as THREE from 'three';
 import { easeOut, lerp, markGeometries, smooth } from './util';
 import type { Chapter, SceneCtx } from './types';
+import { UPPER, LOWER, WIDTH, HEIGHT, type Point } from '../../mark';
 
 const DEG = Math.PI / 180;
+
+/** A slab of the mark with its inner corner filled in, as five points for the shader: centred on the window, y up. */
+const block = ([a, b, c, d]: readonly Point[]) =>
+  [a, b, c, d, [a[0], d[1]] as Point].map(([x, y]) => `vec2(${(x - WIDTH / 2).toFixed(4)}, ${(HEIGHT / 2 - y).toFixed(4)})`).join(', ');
 
 /** The mark, in chrome, assembling from its two halves, with its outline rippling outward in glass. */
 export function create(ctx: SceneCtx): Chapter {
@@ -31,8 +36,8 @@ export function create(ctx: SceneCtx): Chapter {
         uniform float uTime;
         varying vec2 vPos;
         // The mark's two blocks, centred on the window (y up), clockwise.
-        const vec2 A[5] = vec2[5](vec2(-1.0, 1.5), vec2(1.17, 1.5), vec2(2.0, 0.67), vec2(2.0, -0.5), vec2(-1.0, -0.5));
-        const vec2 B[5] = vec2[5](vec2(-2.0, 0.5), vec2(1.0, 0.5), vec2(1.0, -1.5), vec2(-1.17, -1.5), vec2(-2.0, -0.67));
+        const vec2 A[5] = vec2[5](${block(UPPER)});
+        const vec2 B[5] = vec2[5](${block(LOWER)});
         // Mitred distance to a convex polygon, and the outward direction of the edge that decides it.
         float block(vec2 p, vec2 v[5], out vec2 n) {
           float d = -1e9;

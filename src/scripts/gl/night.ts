@@ -1,35 +1,37 @@
 import * as THREE from 'three';
-import { approach, breath, NOISE } from './util';
+import { approach, breath, clamp01, NOISE } from './util';
 import type { Chapter, SceneCtx } from './types';
-import { state, bus, update, ROOMS, type Room } from '../home';
-import { buildHouse } from './house';
+import { state, bus, ROOMS, type Room } from '../home';
+import { buildHouse, type Spot } from './house';
 
-/** The courtyard house at night: under clouds (03) or seen from above with its roof off (04). */
+/** The villa at night: under clouds (04), or seen from above with its roof off (05). */
 export async function create(ctx: SceneCtx): Promise<Chapter> {
   const touch = matchMedia('(hover: none)').matches;
   ctx.renderer.shadowMap.enabled = true;
-  ctx.renderer.shadowMap.type = THREE.PCFShadowMap;
+  // Phones get the plain kind of shadow. The soft kind asks the graphics chip to compare depths by itself, which old iPhones
+  // and Apple's simulator can't do: there the whole area under the moon turned dark.
+  ctx.renderer.shadowMap.type = touch ? THREE.BasicShadowMap : THREE.PCFShadowMap;
 
+  const side = ctx.rtl ? -1 : 1; // the whole picture is mirrored where one reads from right to left
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x04060b, 0.013);
-  scene.add(new THREE.HemisphereLight(0x8fa0c4, 0x1e1710, 0.8));
-  // Moonlight rakes in from the front-left so the plaster and parapets read; the moon itself
+  const fog = (scene.fog = new THREE.FogExp2(0x04060b, 0.013));
+  scene.add(new THREE.HemisphereLight(0x8fa0c4, 0x1e1710, 0.55));
+  // Moonlight rakes in from the front, over the visitor's shoulder, so the white blocks read; the moon itself
   // is drawn in the sky behind the house, where the eye expects it.
-  const moonDir = new THREE.Vector3(-0.42, 0.5, -0.76).normalize();
-  const moon = new THREE.DirectionalLight(0xc9d7f2, 2.4);
-  moon.position.set(-22, 30, 18);
+  const moonDir = new THREE.Vector3(-0.42 * side, 0.5, -0.76).normalize();
+  const moon = new THREE.DirectionalLight(0xc9d7f2, 1.1);
+  moon.position.set(-22 * side, 30, 18);
   moon.castShadow = true;
-  // Phones: a smaller shadow map with a softer filter costs a quarter of the memory and fill.
-  moon.shadow.mapSize.set(touch ? 512 : 2048, touch ? 512 : 2048);
+  moon.shadow.mapSize.setScalar(touch ? 1024 : 2048);
   Object.assign(moon.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 90 });
   moon.shadow.bias = -0.0004;
   moon.shadow.normalBias = 0.03;
-  moon.shadow.radius = touch ? 2 : 3;
-  // The house stands still: the shadow map is redrawn only when the gate swings or the roof comes off.
+  moon.shadow.radius = 3;
+  // The villa stands still: the shadow map is redrawn only while the gate swings or the roof lifts off.
   moon.shadow.autoUpdate = false;
   let shadowKey = '';
   scene.add(moon, moon.target);
-  const rim = new THREE.DirectionalLight(0x7f95c4, 0.9); // the moon's glow catching the far edges
+  const rim = new THREE.DirectionalLight(0x7f95c4, 0.5); // the moon's glow catching the far edges
   rim.position.copy(moonDir).multiplyScalar(40);
   scene.add(rim);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 500);
@@ -53,14 +55,8 @@ export async function create(ctx: SceneCtx): Promise<Chapter> {
   scene.add(ground);
 
   await breath();
-  const house = buildHouse();
+  const house = await buildHouse(ctx.rtl);
   scene.add(house.group);
-  const lights = {} as Record<Room, THREE.PointLight>;
-  for (const r of ROOMS) {
-    lights[r] = new THREE.PointLight(0xffb06a, 0, r === 'courtyard' ? 12 : 10, 1.3);
-    lights[r].position.copy(house.lightSpots[r]);
-    scene.add(lights[r]);
-  }
 
   // Sky: stars, the moon, and clouds over them. uCloud 1 = overcast, 0 = clear.
   const sky = new THREE.Mesh(
@@ -104,7 +100,7 @@ export async function create(ctx: SceneCtx): Promise<Chapter> {
   );
   scene.add(sky);
 
-  // Threads from the mast up into the cloud. A blue pulse travels them on each round trip.
+  // Threads from the mast up into the cloud, over the villa and clear of the words. A blue pulse travels them on each round trip.
   const threadMat = new THREE.ShaderMaterial({
     uniforms: { uPulse: { value: -1 }, uAlive: { value: 1 } },
     vertexShader: /* glsl */ `
@@ -131,8 +127,8 @@ export async function create(ctx: SceneCtx): Promise<Chapter> {
     depthWrite: false,
   });
   const threads = new THREE.Group();
-  const top = house.mastTop;
-  [[-40, 90, -120], [-8, 105, -140], [30, 95, -125]].forEach(([x, y, z]) => {
+  const top = house.mastTop.clone().setX(house.mastTop.x * side);
+  [[-8, 95, -125], [24, 105, -140], [62, 95, -125]].map(([x, y, z]) => [x * side, y, z]).forEach(([x, y, z]) => {
     const pts: number[] = [], ts: number[] = [];
     for (let i = 0; i <= 48; i++) {
       const t = i / 48;
@@ -150,25 +146,54 @@ export async function create(ctx: SceneCtx): Promise<Chapter> {
   let now = 0;
   bus.addEventListener('cloud-trip', (e) => (trip = { at: now, dur: (e as CustomEvent<number>).detail / 1000 }));
 
-  const feedCam = new THREE.PerspectiveCamera(64, 2.4, 0.1, 80);
-  feedCam.position.copy(house.feedFrom);
-  feedCam.lookAt(house.feedAt);
-
-  const glow = Object.fromEntries(ROOMS.map((r) => [r, 0])) as Record<Room, number>;
-  let cloud = 1, alive = 1, fanSpeed = 0, gate = 0;
-  const target = new THREE.Vector3();
-  const ray = new THREE.Raycaster();
+  let cloud = 1, alive = 1, fanSpeed = 0, gate = 0, open = 0, wait = 0;
   const [left, right] = house.gate;
-  // Seen from above, the house stands clear of the words, which reach further in some languages and on some screens.
-  const words = [...document.querySelectorAll('#control .head :is(.w, .body)')];
-  let aside = 3.5, measuredAt = '';
+  const ray = new THREE.Raycaster();
+
+  // The villa fills whatever part of the screen the words leave free: these points of it must all fit in there.
+  const outline = [[-10.5, 0, 8], [10.5, 0, 8], [10.5, 1.9, -8.2], [-10.5, 2, -8.2], [8.7, 7.2, 1.1], [8.7, 7.2, -6.9], [1.3, 7.2, -6.9], [-8.95, 4.2, -7]]
+    .map(([x, y, z]) => new THREE.Vector3(x * side, y, z));
+  /** How far words reach into the screen, from the side where reading starts. It differs from language to language. */
+  const reach = (selector: string, W: number) => Math.max(...[...document.querySelectorAll(selector)].map((el) => {
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    const box = text.getBoundingClientRect();
+    return ctx.rtl ? W - box.left : box.right;
+  }));
+  const target = new THREE.Vector3(), eye = new THREE.Vector3(), probe = new THREE.PerspectiveCamera();
+  const views = new Map<string, { far: number; x: number; y: number }>(); // worked out once per screen
+  /** Where to stand, looking along `from`, for the villa to fill a part of the screen: how far, and how far to slide the picture. */
+  const fit = (key: string, f: { W: number; H: number; aspect: number }, from: THREE.Vector3, fov: number, area: () => [number, number, number, number]) => {
+    const name = `${key} ${f.W}x${f.H}`;
+    if (!views.has(name)) {
+      const [x0, y0, x1, y1] = area();
+      let far = 40, x = 0, y = 0;
+      probe.fov = fov;
+      probe.aspect = f.aspect;
+      probe.updateProjectionMatrix();
+      for (let i = 0; i < 6; i++) {
+        probe.position.copy(from).multiplyScalar(far).add(target);
+        probe.lookAt(target);
+        probe.updateMatrixWorld();
+        const seen = outline.map((p) => p.clone().project(probe));
+        const xs = seen.map((p) => (p.x * f.W) / 2), ys = seen.map((p) => (-p.y * f.H) / 2);
+        const [l, r, t, b] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        far *= Math.max((r - l) / (x1 - x0), (b - t) / (y1 - y0));
+        x = (x0 + x1 - f.W - l - r) / 2;
+        y = (y0 + y1 - f.H - t - b) / 2;
+      }
+      views.set(name, { far, x, y });
+    }
+    return views.get(name)!;
+  };
 
   const ch: Chapter = {
     scene,
     camera,
     glyph: 0,
     fall: 0,
-    feed: null,
+    anchors: (['living', 'bedroom', 'kitchen', 'courtyard', 'gate'] as Spot[]).map((k) => house.spots[k].clone().setX(house.spots[k].x * side)),
+    anchorAlpha: 0,
     update(f) {
       now = f.time;
       const dt = f.dt;
@@ -181,54 +206,77 @@ export async function create(ctx: SceneCtx): Promise<Chapter> {
       const k = trip.at < 0 ? -1 : (f.time - trip.at) / trip.dur;
       threadMat.uniforms.uPulse.value = k < 0 || k > 1 ? -1 : k < 0.5 ? k * 2 : 2 - k * 2;
 
-      for (const r of ROOMS) {
-        glow[r] = approach(glow[r], state.lights[r] ? 1 : 0, dt, 7);
-        lights[r].intensity = glow[r] * (r === 'courtyard' ? 26 : 34);
-        house.windows[r].emissiveIntensity = glow[r] * 3.2;
-      }
+      for (const r of ROOMS) house.glow[r].value = approach(house.glow[r].value, state.lights[r] ? 1 : 0, dt, 6);
+      house.time.value = f.time;
       fanSpeed = approach(fanSpeed, state.ac ? 11 : 0, dt, 1.5);
       house.fan.rotation.z += fanSpeed * dt;
-      gate = approach(gate, state.gate ? 1.4 : 0, dt, 2.2);
-      left.rotation.y = -gate;
-      right.rotation.y = gate;
+      gate = approach(gate, state.gate ? 1.45 : 0, dt, 2.2);
+      left.rotation.y = gate;
+      right.rotation.y = -gate;
 
+      // Control: once the chapter has settled the roof lifts off, and the rooms can be seen and tapped.
       const cutaway = f.mode === 'cutaway';
-      house.roof.visible = !cutaway;
-      const key = `${cutaway}|${gate.toFixed(3)}`;
-      if (key !== shadowKey) { shadowKey = key; moon.shadow.needsUpdate = true; }
-      threads.visible = !cutaway;
-      ch.feed = cutaway ? feedCam : null;
-      const wide = f.aspect > 1.05;
-      const side = ctx.rtl ? -1 : 1;
-      const sway = Math.sin(f.time * 0.07) * 1.4;
-      if (cutaway) {
-        const screen = `${f.W}x${f.H}`;
-        if (wide && measuredAt !== screen) {
-          measuredAt = screen;
-          const reach = Math.max(...words.map((el) => { const b = el.getBoundingClientRect(); return ctx.rtl ? f.W - b.left : b.right; }));
-          // From up here 22.6 units fill the height of the screen, and the walls stand 8.25 from the middle of the house.
-          // At most the house moves right behind the phone, so both its wings stay in view.
-          aside = Math.min(7, Math.max(3.5, 8.25 + ((reach + 20 - f.W / 2) * 22.6) / f.H));
-        }
-        camera.fov = 34;
-        camera.position.set(sway - (wide ? aside * side : 0), wide ? 30 : 42, wide ? 22 : 27);
-        target.set(wide ? -aside * side : 0, 0, 0.4);
-      } else {
-        // High enough to see over the courtyard wall to the lit facade.
-        camera.fov = 34;
-        camera.position.set(-8 * side + sway, 13, wide ? 34 : 46);
-        target.set(wide ? -8.2 * side : 0, wide ? 5.2 : 3.2, -1);
+      wait = cutaway ? wait + dt : 0;
+      open = !cutaway ? 0 : ctx.reduced ? 1 : wait < 0.5 ? open : Math.min(1, open + dt / 1.5);
+      const lifted = open * open * (3 - 2 * open);
+      house.roof.position.y = lifted * 5;
+      house.open.value = clamp01((open - 0.25) / 0.6);
+      house.roof.visible = open < 0.9;
+      ch.anchorAlpha = cutaway && open >= 1 ? 1 : 0;
+      const key = `${Math.min(1, open * 1.2).toFixed(2)}|${gate.toFixed(3)}`;
+      if (key !== shadowKey) {
+        shadowKey = key;
+        house.roof.traverse((o) => (o.castShadow = open < 0.5));
+        moon.shadow.needsUpdate = true;
       }
+      threads.visible = !cutaway;
+
+      const wide = f.W >= 900, sway = Math.sin(f.time * 0.07);
+      // On a phone the words rest on the lower edge of the screen (site.css, .pinned), and the villa stands above them.
+      const rest = f.H - 16 - (f.el.querySelector<HTMLElement>('.pinned')?.offsetHeight ?? f.H * 0.45);
+      ch.words = wide ? undefined : 1 - rest / f.H - 0.06;
+      let view;
+      if (cutaway) {
+        camera.fov = 26;
+        target.set(0, 1.5, -0.5);
+        eye.set((wide ? -0.5 : -0.3) * side, wide ? 0.92 : 1.05, 0.86).normalize();
+        view = fit('above', f, eye, 26, () => {
+          // Beside the words; above them on a phone.
+          if (!wide) return [12, 74, f.W - 12, rest - 8];
+          const x = reach('#control .w, #control .pinned > :not(h2)', f.W) + 40;
+          return ctx.rtl ? [44, 84, f.W - x, f.H - 28] : [x, 84, f.W - 44, f.H - 28];
+        });
+        eye.x += sway * 0.02 + f.pointer.x * 0.03;
+        eye.y += f.pointer.y * 0.02 - (1 - lifted) * 0.25;
+      } else {
+        camera.fov = 30;
+        target.set(0, 2.4, 0);
+        eye.set(-0.34 * side, 0.2, 1).normalize();
+        view = fit('front', f, eye, 30, () => {
+          if (!wide) return [12, 0.2 * f.H, f.W - 12, rest - 8];
+          const x = Math.max(0.4 * f.W, reach('#offline .body', f.W) + 16); // its low wall may pass under the headline
+          return ctx.rtl ? [0.02 * f.W, 0.36 * f.H, f.W - x, 0.9 * f.H] : [x, 0.36 * f.H, 0.98 * f.W, 0.9 * f.H];
+        });
+        eye.x += sway * 0.03;
+      }
+      fog.density = 0.43 / view.far; // a phone stands further back: the air stays as clear
       camera.aspect = f.aspect;
+      camera.position.copy(eye).multiplyScalar(view.far * (cutaway ? 1 + (1 - lifted) * 0.12 : 1)).add(target);
       camera.lookAt(target);
-      camera.updateProjectionMatrix();
+      camera.setViewOffset(f.W, f.H, -view.x, -view.y, f.W, f.H);
     },
+    /** A tap on the villa: whichever room, or the gate, the finger meets first. */
     pick(ndc) {
+      if (open < 1) return false;
       ray.setFromCamera(ndc, camera);
-      const hit = ray.intersectObjects(house.floors)[0];
-      const room = hit?.object.userData.room as Room | undefined;
-      if (!room) return false;
-      update((s) => (s.lights[room] = !s.lights[room]));
+      ray.ray.applyMatrix4(house.group.matrixWorld.clone().invert());
+      const at = new THREE.Vector3();
+      const met = (Object.keys(house.zones) as Spot[])
+        .filter((k) => ray.ray.intersectBox(house.zones[k], at))
+        .map((k) => [k, ray.ray.intersectBox(house.zones[k], at)!.distanceTo(ray.ray.origin)] as const)
+        .sort((a, b) => a[1] - b[1])[0];
+      if (!met) return false;
+      bus.dispatchEvent(new CustomEvent('tap', { detail: met[0] }));
       return true;
     },
   };

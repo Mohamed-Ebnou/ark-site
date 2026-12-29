@@ -1,19 +1,16 @@
 ---
 import Mark from './Mark.astro';
 import Words from './Words.astro';
-import Work from './Work.astro';
 import Layout from './Layout.astro';
-import { copy, langs, langNames, pathFor, type Lang } from '../i18n';
+import { copy, pathFor, type Lang } from '../i18n';
 import { contact } from '../site';
 import { asciiMark } from '../mark';
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = copy[lang];
-const dir = lang === 'ar' ? 'rtl' : 'ltr';
 const glyphWord = t.glyphs.replace(/\s/g, '');
 const art = asciiMark(lang === 'ar' ? 40 : 56, glyphWord);
-const appStrings = Object.fromEntries(langs.map((l) => [l, copy[l].app]));
 const rooms = Object.keys(t.app.rooms) as (keyof typeof t.app.rooms)[];
 const whatsapp = contact.whatsapp.replace(/\D/g, '');
 // "01 Elsewhere" → number in the accent, label quiet.
@@ -22,13 +19,13 @@ const isFigure = (v: string) => /^\d{4}$/.test(v);
 const kick = (k: string) => { const [n, ...rest] = k.split(' '); return { n, label: rest.join(' ') }; };
 const chapters = [
   ['rented', t.rented.kicker], ['yours', t.yours.kicker], ['connected', t.connected.kicker], ['offline', t.offline.kicker], ['control', t.control.kicker],
-  ['cinema', t.cinema.kicker], ['work', t.work.kicker], ['setup', t.setup.kicker], ['reuse', t.reuse.kicker], ['proof', t.proof.kicker],
+  ['cinema', t.cinema.kicker], ['setup', t.setup.kicker], ['reuse', t.reuse.kicker],
 ].map(([id, k]) => ({ id, ...kick(k) }));
 // The hero's changing line: a first word every place shares ("Your", « Votre ») stands still beside the rest. Arabic has none.
 const first = t.hero.places[0].split(' ')[0] + ' ';
 const still = t.hero.places.every((p) => p.startsWith(first)) ? first : '';
 ---
-<Layout lang={lang} title={t.meta.title} description={t.meta.description} path={pathFor} stage>
+<Layout lang={lang} title={t.meta.title} description={t.meta.description} path={pathFor}>
     <nav class="rail full-only" aria-label={t.nav.chapters}>
       {chapters.map((c) => <a href={`#${c.id}`} data-rail={c.id}><span class="mono">{c.n}</span><span class="rail-label">{c.label}</span></a>)}
     </nav>
@@ -37,7 +34,7 @@ const still = t.hero.places.every((p) => p.startsWith(first)) ? first : '';
       <section class="chapter hero" id="top" data-scene="hero">
         <div class="wrap">
           <p class="meta ledger-line reveal"><span>{t.hero.ledger}</span> <output class="mono" data-third-party>0</output></p>
-          {/* The whole sentence is what is read aloud, and what text mode shows; the moving lines are for the eye only. */}
+          {/* The whole sentence is what is read aloud, and what the plain page shows; the moving lines are for the eye only. */}
           <h1>
             <span class="whole">{t.hero.title}</span>
             <span class="full-only" aria-hidden="true">
@@ -50,7 +47,7 @@ const still = t.hero.places.every((p) => p.startsWith(first)) ? first : '';
             <a class="btn primary" href="#rented" data-glass="blue">{t.hero.primary}</a>
             <a class="btn" href="#start" data-glass>{t.hero.secondary}</a>
           </div>
-          <pre class="art text-only" aria-hidden="true">{art}</pre>
+          <pre class="art plain-only" aria-hidden="true">{art}</pre>
         </div>
       </section>
 
@@ -157,60 +154,27 @@ const still = t.hero.places.every((p) => p.startsWith(first)) ? first : '';
       </section>
 
       <section class="chapter interactive" id="control" data-scene="night" data-night="cutaway" data-sky="night">
-        <div class="wrap split">
-          <header class="head">
+        <div class="wrap">
+          <div class="pinned">
             <p class="kicker reveal"><span class="kn">{kick(t.control.kicker).n}</span> {kick(t.control.kicker).label}</p>
             <Words text={t.control.title} />
             <p class="body reveal">{t.control.body}</p>
-            <p class="hint full-only reveal">{t.control.hint}</p>
-          </header>
-          <div class="phone reveal" data-phone lang={lang} dir={dir}>
-            <div class="phone-screen">
-              <div class="phone-status mono" aria-hidden="true"><span>22:36</span><span class="dots"><i></i><i></i><i></i></span></div>
-              <div class="phone-head">
-                <h3 data-t="title">{t.app.title}</h3>
-                <div class="seg" role="group" aria-label={t.nav.language}>
-                  {langs.map((l) => <button type="button" data-app-lang={l} aria-pressed={l === lang ? 'true' : 'false'}>{langNames[l]}</button>)}
-                </div>
-              </div>
-              <div class="rooms">
-                {rooms.map((r) => (
-                  <button type="button" class="room" data-room={r} aria-pressed="false">
-                    <span data-t={`rooms.${r}`}>{t.app.rooms[r]}</span>
-                    <span class="state mono" data-state>{t.app.off}</span>
-                  </button>
-                ))}
-              </div>
-              <div class="row">
-                <button type="button" class="row-main" data-ac aria-pressed="false"><span data-t="ac">{t.app.ac}</span><span class="state mono" data-state>{t.app.off}</span></button>
-                <div class="stepper"><button type="button" data-temp="-1" aria-label={t.app.cooler} data-t-label="cooler">−</button><output class="mono" data-temp-value>24°</output><button type="button" data-temp="1" aria-label={t.app.warmer} data-t-label="warmer">+</button></div>
-              </div>
-              <div class="row">
-                <span class="row-main"><span data-t="gate">{t.app.gate}</span><span class="state mono" data-gate-state>{t.app.closed}</span></span>
-                <button type="button" class="chip" data-gate>{t.app.openAction}</button>
-              </div>
-              <div class="cam full-only">
-                <div class="cam-head"><span data-t="camera">{t.app.camera}</span><span class="live mono"><i></i><span data-t="live">{t.app.live}</span></span></div>
-                <canvas class="feed" data-feed width="480" height="200" aria-hidden="true"></canvas>
-              </div>
-              <div class="scenes">
-                <span class="meta" data-t="scenes">{t.app.scenes}</span>
-                <div class="chips">
-                  <button type="button" class="chip" data-scene-preset="arrive" data-t="arrive">{t.app.arrive}</button>
-                  <button type="button" class="chip" data-scene-preset="night" data-t="night">{t.app.night}</button>
-                  <button type="button" class="chip" data-scene-preset="away" data-t="away">{t.app.away}</button>
-                </div>
-              </div>
-              <div class="sheet" data-sheet role="dialog" aria-labelledby="gate-question" hidden>
-                <p id="gate-question" data-t="confirm">{t.app.confirm}</p>
-                <div class="sheet-actions">
-                  <button type="button" class="btn" data-sheet-cancel data-t="cancel">{t.app.cancel}</button>
-                  <button type="button" class="btn primary" data-sheet-ok data-t="openAction">{t.app.openAction}</button>
-                </div>
-              </div>
+            <div class="scenes full-only reveal" role="group" aria-label={t.app.scenes} data-control>
+              {(['arrive', 'night', 'away'] as const).map((sc) => <button class="btn" type="button" data-scene-preset={sc} data-glass>{t.app[sc]}</button>)}
             </div>
+            <p class="hint full-only reveal">{t.control.hint}</p>
           </div>
-          <script type="application/json" id="app-strings" set:html={JSON.stringify(appStrings)} />
+        </div>
+        {/* One dot on each thing in the house that answers: the stage keeps them in place (gl/stage.ts, showMarkers). */}
+        <div class="markers full-only" data-spots>
+          {rooms.map((r) => (
+            <button class="marker spot" type="button" data-room={r} aria-pressed="false" data-on={t.app.on} data-off={t.app.off}>
+              <span class="spot-name">{t.app.rooms[r]} <span data-state>{t.app.off}</span></span>
+            </button>
+          ))}
+          <button class="marker spot" type="button" data-gate aria-pressed="false" data-on={t.app.open} data-off={t.app.closed}>
+            <span class="spot-name">{t.app.gate} <span data-state>{t.app.closed}</span></span>
+          </button>
         </div>
       </section>
 
@@ -235,8 +199,6 @@ const still = t.hero.places.every((p) => p.startsWith(first)) ? first : '';
           </div>
         </div>
       </section>
-
-      <Work lang={lang} />
 
       <section class="chapter interactive setup" id="setup" data-scene="places">
         <div class="wrap">
@@ -276,27 +238,6 @@ const still = t.hero.places.every((p) => p.startsWith(first)) ? first : '';
             ))}
           </ul>
           <div class="actions reveal"><a class="btn primary" href="#start" data-glass="blue">{t.reuse.cta}</a></div>
-        </div>
-      </section>
-
-      <section class="chapter plain proof" id="proof">
-        <div class="wrap">
-          <header class="head">
-            <p class="kicker reveal"><span class="kn">{kick(t.proof.kicker).n}</span> {kick(t.proof.kicker).label}</p>
-            <Words text={t.proof.title} />
-            <p class="body reveal">{t.proof.body}</p>
-          </header>
-          <dl class="figures reveal">
-            <div><dt>{t.proof.others}</dt><dd data-third-party>0</dd></div>
-            <div><dt>{t.proof.cookies}</dt><dd>0</dd></div>
-            <div><dt>{t.proof.trackers}</dt><dd>0</dd></div>
-            <div data-record hidden><dt>{t.proof.bytes}</dt><dd data-bytes></dd></div>
-          </dl>
-          <details class="record" data-record hidden><summary>{t.proof.list}</summary><ol class="mono" dir="ltr" data-rows></ol></details>
-          <div class="actions reveal">
-            <a class="btn" href={`/edition/${lang}/`} download={`ark-${lang}.html`} data-glass>{t.footer.edition}</a>
-            <p class="meta">{t.proof.edition}</p>
-          </div>
         </div>
       </section>
 
@@ -340,11 +281,16 @@ const still = t.hero.places.every((p) => p.startsWith(first)) ? first : '';
           <!--/email_off-->
         </div>
       </section>
-      <section class="chapter plain play" id="play" hidden data-words={JSON.stringify(t.game.words)}>
+      <section class="chapter plain play" id="play" hidden data-words={JSON.stringify(t.game.words)} data-stars={t.game.stars}>
         <div class="wrap">
           <p class="kicker">{t.game.kicker}</p>
           <div class="play-stage" data-glass>
-            <canvas class="play-canvas" width="256" height="120" tabindex="0" role="img" aria-label={t.game.label}></canvas>
+            <canvas class="play-canvas" width="320" height="160" tabindex="0" role="img" aria-label={t.game.label}></canvas>
+            {t.game.words.map((w) => <span class="play-word" aria-hidden="true">{w}</span>)}
+            <p class="play-stars" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2.6 2.9 6 6.5.9-4.7 4.6 1.1 6.6-5.8-3.1-5.8 3.1 1.1-6.6L2.6 9.500l6.500-.9Z" /></svg><span class="play-count"></span></p>
+            <button type="button" class="play-sound" aria-pressed="true" aria-label={t.game.sound}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 9.500v5h3.600l4.900 4V5.500l-4.900 4Z" /><path class="waves" d="M16 9a4.200 4.200 0 0 1 0 6M18.500 6.500a7.700 7.700 0 0 1 0 11" /><path class="no" d="m16.500 9.500 5 5m0-5-5 5" /></svg>
+            </button>
           </div>
           <div class="play-bar">
             <p class="play-hint">{t.game.hint}</p>

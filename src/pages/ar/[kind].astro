@@ -1,0 +1,7 @@
+---
+import Projects from '../../components/Projects.astro';
+import { kinds, type Kind } from '../../i18n';
+
+export const getStaticPaths = () => kinds.map((kind) => ({ params: { kind } }));
+---
+<Projects lang="ar" kind={Astro.params.kind as Kind} />

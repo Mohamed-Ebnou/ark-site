@@ -4,13 +4,16 @@ export const contact = {
   whatsapp: '+222 41 85 26 92', // shown as written here, starting with the country code
 };
 
-// Where each piece in Our work and on the projects page can be found. Without an address here it says "Coming soon": add the store link when
-// a game or an app is out. The names on the left are the ids in src/i18n.ts (work.items).
+// Where each website and app can be found. The names on the left are the ids in src/i18n.ts (work.items). An app or a
+// game without an address here says "Coming soon": add its store link once it is out.
 export const links: Record<string, string> = {
   'k-world': 'https://k-world.beauty/',
   sqs: 'https://sqs.best/',
   'clean-team': 'https://clean-team.mohamedebnou.workers.dev/',
+  diwan: 'https://apps.apple.com/us/app/diwan-%D8%AF%D9%8A%D9%88%D8%A7%D9%86/id6714480469',
 };
+// Shown without a label and without a link: Ark installs this one itself.
+export const quiet = ['ark-home'];
 
 // The footer's quiet easter egg: the centre of the Richat rings, Adrar.
 export const coordinates = '21.12° N · 11.40° W';

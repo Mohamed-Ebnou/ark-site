@@ -1,42 +1,72 @@
 ---
-// Every project on one page: games, websites and mobile apps, each kind apart. The pieces are those of 07 Our work
-// (src/pieces.ts), so one added there shows here too. No 3D behind it.
+// One kind of project on a page of its own: the games, the websites or the mobile apps (src/pieces.ts).
+// Each project is a card with three pictures. The one in the middle is always there; the other two wait behind it, and
+// slide out like a fan when the card is pointed at, reached with the keyboard, or in the middle of a phone's screen.
+// A game's card plays a silent piece of its film, and opens the whole film with sound (src/scripts/projects.ts).
 import Layout from './Layout.astro';
 import Words from './Words.astro';
-import { copy, projectsFor, type Lang } from '../i18n';
+import { copy, fill, kindFor, megabytes, type Kind, type Lang } from '../i18n';
 import { pieces } from '../pieces';
 
-interface Props { lang: Lang }
-const { lang } = Astro.props;
-const { projects: t, work } = copy[lang];
-const all = await pieces(lang);
-const kinds = work.groups.map((g) => ({ ...g, pieces: all.filter((p) => p.group === g.id) }));
+interface Props { lang: Lang; kind: Kind }
+const { lang, kind } = Astro.props;
+const t = copy[lang].kinds[kind], work = copy[lang].work;
+const list = await pieces(lang, kind);
 ---
-<Layout lang={lang} title={`${t.title} · Ark`} description={t.body} path={projectsFor}>
+<Layout lang={lang} title={`${t.title} · Ark`} description={t.body} path={(l) => kindFor(l, kind)} kind={kind}>
     <main id="main" class="projects">
       <div class="wrap">
         <header class="head">
           <Words as="h1" text={t.title} />
           <p class="body reveal">{t.body}</p>
-          <nav class="actions reveal" aria-label={t.title}>
-            {kinds.map((k) => <a class="btn" href={`#${k.id}`} data-glass>{k.name}</a>)}
-          </nav>
         </header>
-        {kinds.map((k) => (
-          <section class="kind" id={k.id} aria-labelledby={`${k.id}-name`}>
-            <h2 class="reveal" id={`${k.id}-name`}>{k.name}</h2>
-            <ul class="pieces">
-              {k.pieces.map((p, i) => (
-                <li class="piece reveal" style={`--i:${i * 2}`}>
-                  <div class="piece-front"><img src={p.src} width={p.w} height={p.h} alt="" loading="lazy" decoding="async" /></div>
-                  <h3>{p.link ? <a href={p.link} target="_blank" rel="noreferrer noopener">{p.name}</a> : p.name}</h3>
+        <ul class={`pieces of-${kind}`}>
+          {list.map((p, i) => {
+            const [front, before, after] = p.pictures;
+            const eager = i === 0 ? 'eager' : 'lazy';
+            return (
+              <li class="piece reveal" data-piece={p.id}>
+                {/* Without a link of its own the card can still be reached with the keyboard, so its fan opens there too. */}
+                <div class="fan" style={p.tints} role={p.link || p.film ? undefined : 'group'} aria-label={p.link || p.film ? undefined : p.name} tabindex={p.link || p.film ? undefined : 0}>
+                  <img class="side" style="--dir:-1" src={before.src} width={before.width} height={before.height} alt="" loading={eager} decoding="async" />
+                  <img class="side" style="--dir:1" src={after.src} width={after.width} height={after.height} alt="" loading={eager} decoding="async" />
+                  <div class="front">
+                    <img src={front.src} width={front.width} height={front.height} alt="" loading={eager} decoding="async" />
+                    {p.film && <video data-loop={p.film.loop} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>}
+                  </div>
+                </div>
+                <div class="piece-words">
+                  <h2>
+                    {p.film ? <a href={p.film.src} data-film aria-describedby={`${p.id}-note`}>{p.name}</a>
+                      : p.link ? <a href={p.link} target="_blank" rel="noreferrer noopener">{p.name}</a>
+                      : p.name}
+                  </h2>
+                  {!p.quiet && <p class="piece-label">{p.link ? (kind === 'websites' ? work.visit : work.store) : work.soon}{p.link && <span class="go" aria-hidden="true"></span>}</p>}
                   <p>{p.text}</p>
-                  <p class="meta">{p.link ? work.visit : work.soon}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+                  {p.film && (
+                    <p class="piece-note" id={`${p.id}-note`}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+                      <span>{work.watch} · {fill(work.note, { s: p.film.seconds, size: megabytes(p.film.bytes, lang) })}{p.film.bright && ` · ${work.flashes}`}</span>
+                    </p>
+                  )}
+                </div>
+                {p.film && (
+                  <button class="btn round pause" type="button" data-pause data-glass hidden aria-label={work.pause} data-off={work.pause} data-on={work.resume}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5h3v14H8zM13 5h3v14h-3z" /><path class="i-play" d="M8 5.5v13l10.5-6.5z" /></svg>
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </main>
+    {kind === 'games' && (
+      <dialog class="film-box" data-film-box data-loading={work.loading} data-fail={work.fail}>
+        <button class="btn round" type="button" data-film-close aria-label={work.close}>✕</button>
+        {/* No poster: Safari on the iPhone kept showing it, stretched, over the playing film. */}
+        <video controls playsinline preload="none"></video>
+        <p class="mono" data-film-status aria-live="polite"></p>
+      </dialog>
+    )}
 </Layout>

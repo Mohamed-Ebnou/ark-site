@@ -16,12 +16,11 @@ const SCENES: Record<string, () => Promise<{ create: Factory }>> = {
   dawn: () => import('./dawn'),
 };
 
-/** The single WebGL stage behind the page. Returns a handle to stop it (text mode). */
+/** The single WebGL stage behind the page. Returns a handle to stop it. */
 export async function startStage() {
   const root = document.documentElement;
   const canvas = document.getElementById('stage') as HTMLCanvasElement;
   const markers = [...document.querySelectorAll<HTMLElement>('.marker')];
-  const feedCanvas = document.querySelector<HTMLCanvasElement>('[data-feed]');
   const rtl = root.dir === 'rtl';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const touch = matchMedia('(hover: none)').matches;
@@ -151,86 +150,48 @@ export async function startStage() {
   let sky = -1; // what the story asks for: 0 day, 1 night, -1 not known yet
   let night = root.dataset.theme === 'dark' || !canMix ? 1 : 0, shownNight = -1, skip = false;
 
-  // Clicking a room in the 3D house toggles its light (the scene decides what was hit).
+  // A tap on the 3D itself: the scene decides what was hit.
   let active: Chapter | undefined;
   const onClick = (e: MouseEvent) => {
-    if (!active?.pick || (e.target as Element).closest('a, button, input, select, label, .card, .phone, .bar')) return;
+    if (!active?.pick || (e.target as Element).closest('a, button, input, label, summary, .bar')) return;
     active.pick(new THREE.Vector2((e.clientX / W) * 2 - 1, -(e.clientY / H) * 2 + 1));
   };
   addEventListener('click', onClick);
 
-  // The phone's camera card: the courtyard, drawn in the same letters.
-  const feedCols = 48, feedRows = 12;
-  const feedSceneRT = new THREE.WebGLRenderTarget(feedCols * 4, feedRows * 6);
-  const feedCellRT = new THREE.WebGLRenderTarget(feedCols, feedRows, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
-  const feedPixels = new Uint8Array(feedCols * feedRows * 4);
-  const feedCtx = feedCanvas?.getContext('2d');
-  let feedVisible = false;
-  if (feedCanvas) new IntersectionObserver(([e]) => (feedVisible = e.isIntersecting)).observe(feedCanvas);
-  let lastFeed = 0, reading = false;
-  const drawFeed = async (ch: Chapter) => {
-    if (!ch.feed || !feedCtx || !feedCanvas || reading) return;
-    renderer.setRenderTarget(feedSceneRT);
-    renderer.render(ch.scene, ch.feed);
-    cellMat.uniforms.tScene.value = feedSceneRT.texture;
-    cellMat.uniforms.uCells.value.set(feedCols, feedRows);
-    cellMat.uniforms.uGain.value = 3.2; // night camera: lift the exposure like a real one would
-    renderer.setRenderTarget(feedCellRT);
-    renderer.render(cellQuad, quadCam);
-    cellMat.uniforms.uCells.value.copy(baseMat.uniforms.uCells.value);
-    cellMat.uniforms.uGain.value = ch.gain ?? 1;
-    // Collected once it is ready. Waiting for it here would stop the whole page until the graphics chip has caught up.
-    reading = true;
-    const done = await renderer.readRenderTargetPixelsAsync(feedCellRT, 0, 0, feedCols, feedRows, feedPixels).catch(() => null);
-    reading = false;
-    if (!done) return;
-    const cw = feedCanvas.width / feedCols, chh = feedCanvas.height / feedRows;
-    feedCtx.globalCompositeOperation = 'source-over';
-    feedCtx.globalAlpha = 1;
-    feedCtx.fillStyle = '#080807';
-    feedCtx.fillRect(0, 0, feedCanvas.width, feedCanvas.height);
-    for (let y = 0; y < feedRows; y++) {
-      for (let x = 0; x < feedCols; x++) {
-        const i = ((feedRows - 1 - y) * feedCols + x) * 4;
-        const idx = feedPixels[i];
-        if (idx < 1) continue;
-        const sx = (idx % glyphs.grid[0]) * glyphs.cellW, sy = Math.floor(idx / glyphs.grid[0]) * glyphs.cellH;
-        feedCtx.globalAlpha = 0.35 + (Math.max(feedPixels[i + 1], feedPixels[i + 2], feedPixels[i + 3]) / 255) * 0.65;
-        feedCtx.drawImage(glyphs.atlas, sx, sy, glyphs.cellW, glyphs.cellH, x * cw, y * chh, cw, chh);
-      }
-    }
-    feedCtx.globalAlpha = 1;
-    feedCtx.globalCompositeOperation = 'multiply';
-    feedCtx.fillStyle = '#efe2cc';
-    feedCtx.fillRect(0, 0, feedCanvas.width, feedCanvas.height);
-    feedCtx.globalCompositeOperation = 'source-over';
-  };
-
+  const hide = (m: HTMLElement) => { m.style.opacity = '0'; m.style.visibility = 'hidden'; }; // hidden, a dot can't be tapped or reached
   const showMarkers = (ch: Chapter | undefined, alpha: number, el?: HTMLElement) => {
     let k = 0;
-    // On phones the words scroll up through the picture: a label waits until they have passed it.
-    const words = alpha > 0 && W < 900 ? el?.querySelector('.head .body')?.getBoundingClientRect().bottom ?? -1 : -1;
+    // On phones the words scroll up through the picture: a label waits until they have passed it, and a dot of Control
+    // shows only above them.
+    const small = alpha > 0 && W < 900;
+    const words = small ? el?.querySelector('.head .body')?.getBoundingClientRect().bottom ?? -1 : -1;
+    const below = small ? el?.querySelector('.pinned')?.getBoundingClientRect().top ?? H : H;
     markers.forEach((m) => {
       const i = el?.contains(m) ? k++ : -1; // anchor i drives the i-th marker of the chapter's own section
       const a = i >= 0 ? ch?.anchors?.[i] : undefined;
-      if (!a || !ch || alpha <= 0) { m.style.opacity = '0'; return; }
+      if (!a || !ch || alpha <= 0) return hide(m);
       const v = a.clone().project(ch.camera);
-      if (!Number.isFinite(v.x) || !Number.isFinite(v.y)) return;
+      if (!Number.isFinite(v.x) || !Number.isFinite(v.y)) return hide(m);
       // Keep every label whole on screen: a name near the edge slides in rather than being cut off.
       const half = m.classList.contains('device-tag') ? m.offsetWidth / 2 : 14;
       const x = Math.min(W - half - 8, Math.max(half + 8, ((v.x + 1) / 2) * W));
       const y = ((1 - v.y) / 2) * H;
+      if (y - 20 <= words || y + 20 >= below) return hide(m);
       m.style.transform = `translate(${x}px, ${y}px)`;
-      m.style.opacity = y - 20 > words ? String(alpha) : '0';
+      m.style.opacity = String(alpha);
+      m.style.visibility = 'visible';
     });
   };
 
   let raf = 0, last = performance.now(), time = 0;
-  let frames = 0, slow = 0, spent = 0, lastTune = performance.now();
+  let spent = 0, weighed = 0, slow = 0; // seconds since the resolution was last looked at
+  let before = 1, quickest = 1; // the last wait between two frames; the shortest this browser has ever kept up twice in a row
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const took = (now - last) / 1000, prior = before, dt = Math.min(0.05, took);
     last = now;
+    before = took;
+    quickest = Math.min(quickest, Math.max(took, prior));
     if (!reduced) time += dt;
 
     const center = scrollY + H / 2;
@@ -299,6 +260,7 @@ export async function startStage() {
     ub.uGlyphMix.value = glyphOn && ch ? ch.glyph : 0;
     ub.uFade.value = ch && span ? fade : 0; // no scene here: only paper and mosaics under the glass
     ub.uFall.value = ch?.fall ?? 0;
+    ub.uWords.value = ch?.words ?? 0.56;
     ub.uPointer.value.set(pointer.x * pr, (H - pointer.y) * pr, pointer.on);
     pointer.on = approach(pointer.on, performance.now() - pointer.at < 1600 ? 1 : 0, dt, 5);
     if (seamK > 0.004) {
@@ -312,27 +274,22 @@ export async function startStage() {
       renderer.setRenderTarget(null);
       renderer.render(baseQuad, quadCam);
     }
-    if (!ch) return;
-
-    if (ch.feed && feedVisible && now - lastFeed > 150) {
-      lastFeed = now;
-      drawFeed(ch);
-    }
+    if (!ch && took < 0.1) return; // paper alone is quick to draw, and says nothing about a scene
 
     // Adaptive resolution: aim for a steady frame rate on every device.
-    frames++;
-    spent += dt;
-    if (dt > 1 / 28) slow++;
-    const struggling = slow > 8 && slow > frames * 0.8; // nearly every frame is far too slow: don't wait, and take a big step
-    if (struggling || (now - lastTune > 2000 && frames > 30)) {
-      const avg = spent / frames;
-      if (avg > 1 / 40 && scale > 0.55) { scale = Math.max(0.55, scale - (struggling ? 0.3 : 0.15)); resize(); }
-      else if (avg < 1 / 57 && scale < 1) { scale = Math.min(1, scale + 0.1); resize(); }
-      frames = 0;
-      slow = 0;
-      spent = 0;
-      lastTune = now;
-    }
+    // One long wait is another tab, or a scene being prepared. Only when they follow each other is the device slow.
+    if (took > 0.25 && prior < 0.25) return;
+    spent += took;
+    weighed += took * took;
+    if (took > 1 / 28) slow += took;
+    const struggling = slow > 1 && slow > spent * 0.8; // far too slow nearly all the time: don't wait, and take a big step
+    if (!struggling && spent < 2) return;
+    const pace = weighed / spent, was = scale; // how long a picture stays, each one counting for as long as it is seen
+    // A browser that saves power gives 30 frames a second whatever they show: a coarser picture would only look worse there.
+    if (pace > Math.max(1 / 36, quickest * 1.25)) scale = Math.min(scale, Math.max(pace > 1 / 28 ? 0.55 : 0.7, scale - (struggling ? 0.3 : 0.15)));
+    else if (pace < Math.max(1 / 55, quickest * 1.1)) scale = Math.min(1, scale + 0.1);
+    if (scale !== was) resize();
+    spent = weighed = slow = 0;
   };
   get('hero');
   raf = requestAnimationFrame(frame);

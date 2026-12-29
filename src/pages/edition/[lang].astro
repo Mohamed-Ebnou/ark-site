@@ -2,7 +2,7 @@
 // The one-file edition: the whole story as a single self-contained HTML file.
 // No scripts, no fonts, no images, no requests. Opens from a download, offline.
 import { copy, langs, type Lang } from '../../i18n';
-import { contact, coordinates, links } from '../../site';
+import { contact, coordinates } from '../../site';
 import { asciiMark } from '../../mark';
 
 export function getStaticPaths() {
@@ -20,7 +20,6 @@ const chapters = [
   { k: t.offline.kicker, h: t.offline.title, p: t.offline.after },
   { k: t.control.kicker, h: t.control.title, p: t.control.body },
   { k: t.cinema.kicker, h: t.cinema.title, p: t.cinema.body },
-  { k: t.work.kicker, h: t.work.title, p: t.work.body },
   { k: t.setup.kicker, h: t.setup.title, p: t.setup.body },
   { k: t.reuse.kicker, h: t.reuse.title, p: t.reuse.body },
 ];
@@ -74,9 +73,8 @@ const chapters = [
           )}
           {i === 1 && <ul>{t.yours.parts.map((p) => <li><strong>{p.name}</strong> {p.text}</li>)}</ul>}
           {i === 5 && <ul>{t.cinema.apps.map((a) => <li><strong>{a.name}</strong> {a.text}</li>)}</ul>}
-          {i === 6 && <ul>{t.work.items.map((w) => <li><strong>{w.name}</strong> {w.text}. {links[w.id] ? <a href={links[w.id]} rel="noreferrer">{t.work.visit}</a> : t.work.soon}</li>)}</ul>}
-          {i === 7 && t.setup.places.map((pl) => <><h3>{pl.name}</h3><ul>{pl.items.map((it) => <li>{it}</li>)}</ul></>)}
-          {i === 8 && <ul>{t.reuse.reasons.map((r) => <li><strong>{r.title}.</strong> {r.text} {r.source && <a href={r.source} rel="noreferrer">{t.rented.source}</a>}</li>)}</ul>}
+          {i === 6 && t.setup.places.map((pl) => <><h3>{pl.name}</h3><ul>{pl.items.map((it) => <li>{it}</li>)}</ul></>)}
+          {i === 7 && <ul>{t.reuse.reasons.map((r) => <li><strong>{r.title}.</strong> {r.text} {r.source && <a href={r.source} rel="noreferrer">{t.rented.source}</a>}</li>)}</ul>}
         </section>
       ))}
 

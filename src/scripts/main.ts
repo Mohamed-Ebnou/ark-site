@@ -1,96 +1,86 @@
 import { state, update, bus, anyLight, ROOMS, type Room } from './home';
 import { startLedger } from './ledger';
-import type { Lang } from '../i18n';
 
 const root = document.documentElement;
-const lang = root.lang as Lang;
 const fill = (tpl: string, v: Record<string, string | number>) => tpl.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
 const $ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode = document) => scope.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode = document) => [...scope.querySelectorAll<T>(sel)];
 
 startLedger();
 
-/* ---------- Mode: full (3D) or text ---------- */
+/* ---------- The 3D, or a plain page where the browser can't draw it ---------- */
 
-// The full layout lives inside @media (scripting: enabled). Browsers too old to know that query keep the text
-// layout, so they never start a 3D stage that nobody could see.
-const canFull = matchMedia('(scripting: enabled)').matches && (() => {
+// The full layout lives inside @media (scripting: enabled). Browsers too old to know that query keep the plain page,
+// so they never start a 3D stage that nobody could see.
+const canvas = $<HTMLCanvasElement>('#stage'); // only the home page has one
+const canDraw = matchMedia('(scripting: enabled)').matches && (() => {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
 })();
-const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
-const toggle = $<HTMLButtonElement>('[data-mode-toggle]');
-type Stage = { stop(): void };
-let stage: Stage | null = null;
-let starting = false;
+const plain = () => { root.dataset.plain = ''; };
+let stage: { stop(): void } | null = null;
 
-const showMode = (mode: 'full' | 'text') => {
-  root.dataset.mode = mode;
-  if (!toggle) return;
-  toggle.setAttribute('aria-pressed', String(mode === 'text'));
-  toggle.textContent = mode === 'text' ? toggle.dataset.on! : toggle.dataset.off!;
-};
-const stopStage = () => { stage?.stop(); stage = null; };
-
-async function setMode(mode: 'full' | 'text') {
-  showMode(mode);
-  if (mode === 'text') return stopStage();
-  if (stage || starting) return; // a start already under way serves this press too
-  starting = true;
+async function startStage() {
   try {
     import('./gl/hero').catch(() => {}); // the opening scene, fetched beside the engine instead of after it
-    const { startStage } = await import('./gl/stage');
-    stage = await startStage();
-    // The 3D takes a while on a slow connection: the visitor may have chosen text in the meantime.
-    if (root.dataset.mode === 'text') stopStage();
+    stage = await (await import('./gl/stage')).startStage();
   } catch (err) {
-    console.warn('3D stage unavailable, staying in text mode', err);
-    showMode('text');
-  } finally {
-    starting = false;
+    console.warn('The 3D is not available, so this is the plain page', err);
+    plain();
   }
 }
-toggle?.addEventListener('click', () => setMode(root.dataset.mode === 'text' ? 'full' : 'text'));
-if (toggle && !canFull) toggle.hidden = true; // nothing to switch to
-// The projects page has no 3D: there the full layout is only type and glass, so it stays as it is.
-if ($('#stage')) setMode(canFull && !saveData ? 'full' : 'text');
-// Phones take the graphics away from a tab left in the background. What was only on the graphics chip (the light the
-// metal reflects, the shadows) is gone when they come back, so the stage starts afresh.
-$('#stage')?.addEventListener('webglcontextrestored', () => { if (stage) { stopStage(); setMode('full'); } });
+if (canvas) {
+  if (canDraw) startStage();
+  else plain();
+  // Phones take the graphics away from a tab left in the background. What was only on the graphics chip (the light the
+  // metal reflects, the shadows) is gone when they come back, so the stage starts afresh.
+  canvas.addEventListener('webglcontextrestored', () => { if (stage) { stage.stop(); stage = null; startStage(); } });
+}
 
 /* ---------- Theme: the story's own day and night, or night throughout ---------- */
 
 const themeBtn = $<HTMLButtonElement>('[data-theme-toggle]');
-const setTheme = (dark: boolean, save = true) => {
+const setTheme = (dark: boolean) => {
   if (dark) root.dataset.theme = 'dark';
   else delete root.dataset.theme;
-  if (themeBtn) {
-    const label = dark ? themeBtn.dataset.light! : themeBtn.dataset.dark!;
-    themeBtn.setAttribute('aria-pressed', String(dark));
-    $('[data-theme-label]', themeBtn)!.textContent = label;
-  }
-  // A per-visitor convenience only; the page works the same without it.
-  if (save) try { localStorage.setItem('ark-theme', dark ? 'dark' : 'story'); } catch { /* private mode */ }
+  themeBtn?.setAttribute('aria-pressed', String(dark));
 };
-let savedTheme: string | null = null;
-try { savedTheme = localStorage.getItem('ark-theme'); } catch { /* private mode */ }
-setTheme(savedTheme === 'dark', false);
-themeBtn?.addEventListener('click', () => setTheme(root.dataset.theme !== 'dark'));
+// A per-visitor convenience only; the page works the same where storage is blocked (private mode).
+try { setTheme(localStorage.getItem('ark-theme') === 'dark'); } catch { /* the story's own day and night */ }
+themeBtn?.addEventListener('click', () => {
+  const dark = root.dataset.theme !== 'dark';
+  setTheme(dark);
+  try { localStorage.setItem('ark-theme', dark ? 'dark' : 'story'); } catch { /* kept for this page only */ }
+});
 
-/* ---------- Header: steps aside while reading down, returns on the way up ---------- */
+/* ---------- Header: steps aside while reading down, returns on the way up; its two lists; the way back up ---------- */
 
-const bar = $('.bar');
-if (bar) {
-  let lastY = scrollY, rest = 0;
-  addEventListener('scroll', () => {
-    // Once scrolling stops, the header comes back, so its buttons are always within reach.
-    clearTimeout(rest);
-    rest = window.setTimeout(() => bar.classList.remove('is-hidden'), 1200);
-    const y = scrollY;
-    if (Math.abs(y - lastY) < 6) return;
-    bar.classList.toggle('is-hidden', y > lastY && y > 160);
-    lastY = y;
-  }, { passive: true });
-}
+const bar = $('.bar')!, menus = $$<HTMLDetailsElement>('.menu', bar), toTop = $('[data-to-top]')!;
+const shut = (except?: Element | null) => menus.forEach((m) => { if (m !== except) m.open = false; });
+let lastY = scrollY, rest = 0, back = false;
+const moved = () => {
+  const y = scrollY;
+  if (Math.abs(y - lastY) >= 6) back = y < lastY;
+  // On a phone the way to the top would lie on the words, so there it waits until somebody turns back or nears the end.
+  const free = innerWidth >= 900 || back || y + 2 * innerHeight > document.body.scrollHeight;
+  toTop.classList.toggle('on', y > 3 * innerHeight && free);
+  // Once scrolling stops, the header comes back, so its buttons are always within reach.
+  clearTimeout(rest);
+  rest = window.setTimeout(() => bar.classList.remove('is-hidden'), 1200);
+  if (Math.abs(y - lastY) < 6) return;
+  shut();
+  bar.classList.toggle('is-hidden', !back && y > 160);
+  lastY = y;
+};
+addEventListener('scroll', moved, { passive: true });
+moved();
+document.addEventListener('pointerdown', (e) => shut((e.target as Element).closest('.menu')));
+document.addEventListener('keydown', (e) => {
+  const open = e.key === 'Escape' && menus.find((m) => m.open);
+  if (!open) return;
+  open.open = false;
+  $('summary', open)!.focus();
+});
+addEventListener('pagehide', () => shut()); // so that coming back finds the page as it was, not a list lying open
 
 /* ---------- 01: the receipt prints as it scrolls in, and drops away as it leaves ---------- */
 
@@ -138,7 +128,7 @@ if (railLinks.length) {
   ['dawn', 'start'].forEach((id) => { const s = document.getElementById(id); if (s) rail.observe(s); });
 }
 
-/* ---------- 03 Offline: cut the cloud ---------- */
+/* ---------- 04 Offline: cut the cloud ---------- */
 
 const demo = $('[data-demo]');
 if (demo) {
@@ -184,78 +174,61 @@ if (demo) {
   });
 }
 
-/* ---------- 04 Control: the phone ---------- */
+/* ---------- 05 Control: three buttons for the whole house, and a dot on everything in it that answers ---------- */
 
-const phone = $('[data-phone]');
-if (phone) {
-  const strings = JSON.parse($('#app-strings')!.textContent!) as Record<Lang, Record<string, string>>;
-  let appLang: Lang = lang;
-  const s = () => strings[appLang];
-  const sheet = $('[data-sheet]', phone)!;
-
+const scenes = $('[data-control]'), spots = $('[data-spots]');
+if (scenes && spots) {
+  const lit = (...rooms: Room[]) => Object.fromEntries(ROOMS.map((r) => [r, rooms.includes(r)])) as Record<Room, boolean>;
+  const PRESETS: Record<string, Partial<typeof state>> = {
+    arrive: { lights: lit('living', 'kitchen', 'courtyard'), ac: true, gate: true },
+    night: { lights: lit('bedroom'), ac: true, gate: false },
+    away: { lights: lit(), ac: false, gate: false },
+  };
+  const presets = $$<HTMLButtonElement>('[data-scene-preset]', scenes), dots = $$<HTMLButtonElement>('.spot', spots);
+  const isOn = (dot: HTMLElement) => (dot.dataset.room ? state.lights[dot.dataset.room as Room] : state.gate);
+  const same = (name: string) => {
+    const { lights, gate } = PRESETS[name];
+    return gate === state.gate && ROOMS.every((r) => lights![r] === state.lights[r]);
+  };
   const paint = () => {
-    for (const r of ROOMS) {
-      const btn = $(`[data-room="${r}"]`, phone)!;
-      btn.setAttribute('aria-pressed', String(state.lights[r]));
-      $('[data-state]', btn)!.textContent = state.lights[r] ? s().on : s().off;
+    for (const dot of dots) {
+      const on = isOn(dot), was = dot.getAttribute('aria-pressed') === 'true';
+      if (on === was) continue;
+      dot.setAttribute('aria-pressed', String(on));
+      $('[data-state]', dot)!.textContent = on ? dot.dataset.on! : dot.dataset.off!;
     }
-    const ac = $('[data-ac]', phone)!;
-    ac.setAttribute('aria-pressed', String(state.ac));
-    $('[data-state]', ac)!.textContent = state.ac ? `${s().on} · ${state.temp}°` : s().off;
-    $('[data-temp-value]', phone)!.textContent = `${state.temp}°`;
-    $('[data-gate-state]', phone)!.textContent = state.gate ? s().open : s().closed;
-    $('[data-gate]', phone)!.textContent = state.gate ? s().closeAction : s().openAction;
+    for (const b of presets) b.setAttribute('aria-pressed', String(same(b.dataset.scenePreset!)));
   };
-  const translate = () => {
-    phone.lang = appLang;
-    phone.dir = appLang === 'ar' ? 'rtl' : 'ltr';
-    $$('[data-t]', phone).forEach((el) => {
-      const value = el.dataset.t!.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown>)?.[k], s());
-      if (typeof value === 'string') el.textContent = value;
+  // What was just changed says so for a moment: on a touch screen there is no pointing at it to read its name.
+  const said = new WeakMap<Element, number>();
+  const say = (dot: Element) => {
+    dot.classList.add('said');
+    clearTimeout(said.get(dot));
+    said.set(dot, window.setTimeout(() => dot.classList.remove('said'), 1800));
+  };
+  let touched = false;
+  const turn = (what: string) => {
+    touched = true;
+    update((s) => {
+      if (what === 'gate') s.gate = !s.gate;
+      else s.lights[what as Room] = !s.lights[what as Room];
     });
-    $$('[data-t-label]', phone).forEach((el) => el.setAttribute('aria-label', s()[el.dataset.tLabel!]));
-    $$('[data-app-lang]', phone).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.appLang === appLang)));
-    paint();
+    const dot = dots.find((d) => (d.dataset.room ?? 'gate') === what);
+    if (dot) say(dot);
   };
-
-  // Answering the question hands the keyboard back to the button that asked it.
-  const closeSheet = () => { sheet.hidden = true; $<HTMLButtonElement>('[data-gate]', phone)!.focus(); };
-
-  phone.addEventListener('click', (e) => {
-    const el = (e.target as Element).closest<HTMLElement>('button');
-    if (!el) return;
-    if (el.dataset.room) update((st) => (st.lights[el.dataset.room as Room] = !st.lights[el.dataset.room as Room]));
-    else if ('ac' in el.dataset) update((st) => (st.ac = !st.ac));
-    else if (el.dataset.temp) update((st) => (st.temp = Math.min(30, Math.max(16, st.temp + Number(el.dataset.temp)))));
-    else if ('gate' in el.dataset) {
-      // Opening asks first; closing never needs to.
-      if (state.gate) update((st) => (st.gate = false));
-      else { sheet.hidden = false; $<HTMLButtonElement>('[data-sheet-ok]', sheet)!.focus(); }
-    } else if ('sheetOk' in el.dataset) { closeSheet(); update((st) => (st.gate = true)); }
-    else if ('sheetCancel' in el.dataset) closeSheet();
-    else if (el.dataset.appLang) { appLang = el.dataset.appLang as Lang; translate(); }
-    else if (el.dataset.scenePreset) {
-      const preset = el.dataset.scenePreset;
-      update((st) => {
-        if (preset === 'arrive') { st.lights = { living: true, bedroom: false, kitchen: true, courtyard: true }; st.ac = true; st.temp = 24; }
-        if (preset === 'night') { st.lights = { living: false, bedroom: true, kitchen: false, courtyard: false }; st.ac = true; st.temp = 26; st.gate = false; }
-        if (preset === 'away') { st.lights = { living: false, bedroom: false, kitchen: false, courtyard: false }; st.ac = false; st.gate = false; }
-      });
-    }
-  });
-  sheet.addEventListener('keydown', (e) => e.key === 'Escape' && closeSheet());
+  dots.forEach((d) => d.addEventListener('click', () => turn(d.dataset.room ?? 'gate')));
+  bus.addEventListener('tap', (e) => turn((e as CustomEvent<string>).detail)); // on the house itself (gl/night.ts)
+  const set = (name: string) => update((s) => Object.assign(s, structuredClone(PRESETS[name])));
+  presets.forEach((b) => b.addEventListener('click', () => { touched = true; set(b.dataset.scenePreset!); }));
   bus.addEventListener('change', paint);
   paint();
 
-  // The first time Control comes into view, the house comes home by itself,
-  // unless the visitor has already been playing with it.
-  let touched = false;
-  document.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-phone], [data-demo]')) touched = true; }, true);
-  new IntersectionObserver((entries, obs) => {
+  // The first time Control comes into view somebody comes home, unless the visitor was quicker.
+  new IntersectionObserver((entries, io) => {
     if (!entries.some((e) => e.isIntersecting)) return;
-    obs.disconnect();
-    setTimeout(() => !touched && $<HTMLButtonElement>('[data-scene-preset="arrive"]', phone)?.click(), 900);
-  }, { threshold: 0.4 }).observe(phone);
+    io.disconnect();
+    setTimeout(() => touched || set('arrive'), 900);
+  }, { threshold: 1 }).observe(scenes);
 }
 
 /* ---------- Footer: keep the site offline, only when asked ---------- */
@@ -306,16 +279,19 @@ if (offlineBtn && offlineStatus) {
   }
 }
 
-// Our work (the film and the wheel) and the small game at the end of the page: loaded only when they come near.
-const near = (id: string, load: () => Promise<{ start(el: HTMLElement): void }>) => {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.hidden = false;
+// The small game at the end of the page: loaded only when it comes near.
+const play = $('#play');
+if (play) {
+  play.hidden = false;
   new IntersectionObserver((entries, io) => {
     if (!entries[0].isIntersecting) return;
     io.disconnect();
-    load().then((m) => m.start(el));
-  }, { rootMargin: '600px 0px' }).observe(el);
-};
-near('work', () => import('./work'));
-near('play', () => import('./game'));
+    import('./game').then((m) => m.start(play));
+  }, { rootMargin: '600px 0px' }).observe(play);
+  // Its buttons are under the thumb: the way back up keeps out of their way.
+  new IntersectionObserver(([e]) => toTop.classList.toggle('away', e.isIntersecting)).observe(play);
+}
+
+// The project pages: the fans on a touch screen, and the films of the games.
+const projects = $('.projects');
+if (projects) import('./projects').then((m) => m.start(projects));

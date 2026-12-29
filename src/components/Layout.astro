@@ -5,7 +5,7 @@ import '../styles/site.css';
 import Mark from './Mark.astro';
 import LangScript from './LangScript.astro';
 import RepairScript from './RepairScript.astro';
-import { copy, langs, langNames, langLabels, pathFor, projectsFor, type Lang } from '../i18n';
+import { copy, kindFor, kinds, langs, langLabels, pathFor, type Kind, type Lang } from '../i18n';
 import { coordinates } from '../site';
 
 interface Props {
@@ -13,9 +13,9 @@ interface Props {
   title: string;
   description: string;
   path: (lang: Lang) => string; // where this same page is in each language
-  stage?: boolean; // the home page: the 3D behind it, and the switch to text mode
+  kind?: Kind; // which of the three project pages this is; without it, the home page with its 3D
 }
-const { lang, title, description, path, stage = false } = Astro.props;
+const { lang, title, description, path, kind } = Astro.props;
 const t = copy[lang];
 const dir = lang === 'ar' ? 'rtl' : 'ltr';
 const glyphWord = t.glyphs.replace(/\s/g, '');
@@ -23,10 +23,12 @@ const url = (l: Lang) => new URL(path(l), Astro.site).href;
 const locales: Record<Lang, string> = { en: 'en_US', fr: 'fr_FR', ar: 'ar_AR' };
 // The main address opens in the language of the device (scripts/lang.js). Going there from another page keeps the
 // language being read: a link that names its language counts as choosing it.
-const stay = stage ? undefined : lang;
+const stay = kind && lang;
+const talk = kind ? `${pathFor(lang)}#contact` : '#contact';
+const tabs = kinds.map((k) => ({ href: kindFor(lang, k), name: t.kinds[k].name, current: k === kind ? ('page' as const) : undefined }));
 ---
 <!doctype html>
-<html lang={lang} dir={dir} data-mode="full" data-glyphs={glyphWord}>
+<html lang={lang} dir={dir} data-glyphs={glyphWord}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -58,23 +60,36 @@ const stay = stage ? undefined : lang;
   </head>
   <body>
     <a class="skip" href="#main">{t.nav.skip}</a>
-    {stage && <canvas id="stage" aria-hidden="true"></canvas>}
+    {!kind && <canvas id="stage" aria-hidden="true"></canvas>}
 
     <header class="bar" data-glass>
       <a class="brand" href={pathFor(lang)} hreflang={stay} aria-label="Ark"><Mark size={30} /><span>Ark</span></a>
+      <nav class="tabs" aria-label={t.nav.menu}>
+        {tabs.map((tab) => <a href={tab.href} aria-current={tab.current}>{tab.name}</a>)}
+      </nav>
       <div class="bar-end">
-        <a class="bar-link" href={projectsFor(lang)} aria-current={stage ? undefined : 'page'}>{t.nav.projects}</a>
-        <nav class="langs" aria-label={t.nav.language}>
-          {langs.map((l) => (
-            <a href={path(l)} hreflang={l} lang={l} aria-current={l === lang ? 'page' : undefined} title={langLabels[l]}>{langNames[l]}</a>
-          ))}
-        </nav>
-        <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" data-dark={t.nav.dark} data-light={t.nav.light}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M12 3.75a8.25 8.25 0 0 1 0 16.5z" fill="currentColor" /></svg>
-          <span data-theme-label>{t.nav.dark}</span>
+        <details class="menu" name="bar">
+          <summary class="icon" aria-label={t.nav.language} title={t.nav.language}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.75" /><ellipse cx="12" cy="12" rx="3.9" ry="8.75" /><path d="M3.25 12h17.5" /></svg>
+          </summary>
+          <ul class="menu-list">
+            {langs.map((l) => <li><a href={path(l)} hreflang={l} lang={l} aria-current={l === lang ? 'page' : undefined}>{langLabels[l]}</a></li>)}
+          </ul>
+        </details>
+        <button class="icon" type="button" data-theme-toggle aria-pressed="false" aria-label={t.nav.dark} title={t.nav.dark}>
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.4A8.6 8.6 0 0 1 9.6 3.8a8.6 8.6 0 1 0 10.6 10.6z" /></svg>
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4" /></svg>
         </button>
-        {stage && <button class="mode-toggle" type="button" data-mode-toggle aria-pressed="false" data-on={t.nav.fullMode} data-off={t.nav.textMode}>{t.nav.textMode}</button>}
-        <a class="btn primary small" href={stage ? '#contact' : `${pathFor(lang)}#contact`} hreflang={stay}>{t.nav.talk}</a>
+        <a class="btn primary small" href={talk} hreflang={stay}>{t.nav.talk}</a>
+        <details class="menu phones" name="bar">
+          <summary class="icon" aria-label={t.nav.menu} title={t.nav.menu}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16" /></svg>
+          </summary>
+          <ul class="menu-list">
+            {tabs.map((tab) => <li><a href={tab.href} aria-current={tab.current}>{tab.name}</a></li>)}
+            <li><a class="btn primary" href={talk} hreflang={stay}>{t.nav.talk}</a></li>
+          </ul>
+        </details>
       </div>
     </header>
 
@@ -92,14 +107,16 @@ const stay = stage ? undefined : lang;
           <ul>{t.credits.map((c) => <li>{c}</li>)}</ul>
         </details>
         <p class="foot-links">
-          <a class="link" href={projectsFor(lang)} aria-current={stage ? undefined : 'page'}>{t.nav.projects}</a>
+          {tabs.map((tab) => <a class="link" href={tab.href} aria-current={tab.current}>{tab.name}</a>)}
           <button class="link" type="button" data-offline data-progress={t.footer.offlineProgress} data-done={t.footer.offlineDone} data-remove={t.footer.offlineRemove} data-save={t.footer.offline} data-fail={t.footer.offlineFail}>{t.footer.offline}</button>
           <a class="link" href={`/edition/${lang}/`} download={`ark-${lang}.html`}>{t.footer.edition}</a>
         </p>
         <p class="meta" data-offline-status aria-live="polite"></p>
-        {stage && <p class="meta text-only">{t.footer.textNote}</p>}
         <p class="meta mono coords"><bdi dir="ltr">{coordinates}</bdi></p>
       </div>
     </footer>
+    <a class="btn round to-top" href="#top" data-glass data-to-top aria-label={t.nav.top} title={t.nav.top}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.5V5M5.5 11.5 12 5l6.5 6.5" /></svg>
+    </a>
   </body>
 </html>

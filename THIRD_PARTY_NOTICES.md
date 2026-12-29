@@ -112,9 +112,11 @@ their geometry (textures and other attributes removed, simplified, quantized) fo
 - **Fence** (`public/models/fence.glb`) from Quaternius' Cyberpunk pack, CC0 (via [trebeljahr/quaternius-showcase](https://github.com/trebeljahr/quaternius-showcase)). Reduced to shape.
 - **Globe land mask** (`src/scripts/gl/earth-mask.ts`): reduced and inverted from the three.js `earth_specular_2048` texture (MIT repository), derived from NASA Blue Marble imagery (public domain).
 
-## The Ichir film (`public/film/`, `src/assets/work/film-*.webp`, `ichir.webp`)
+## The films of the games (`public/film/`, and the pictures of the same names in `src/assets/work/`)
 
-The owner's own work, made with:
+All three are recordings of the owner's own games. None of the files the games are made of is on this site.
+
+**Ichir** (`ichir.mp4`, `ichir-loop.mp4`):
 
 - **Face:** [ICT-FaceKit](https://github.com/ICT-VGL/ICT-FaceKit), © 2020 USC Institute for Creative Technologies, MIT License (same terms as printed above).
 - **Body:** [MakeHuman](http://www.makehumancommunity.org/), CC0.
@@ -122,6 +124,23 @@ The owner's own work, made with:
 - **Stars:** [d3-celestial](https://github.com/ofrohn/d3-celestial), © 2015 Olaf Frohn, BSD 3-Clause License. Only its star catalogue was used, to draw the sky in the film; none of its code is on this site.
 - **Milky Way:** NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC.
 
-## The Belote picture (`src/assets/work/belote.webp`)
+**Sarag** (`sarag.mp4`, `sarag-loop.mp4`):
 
-From the owner's own game. Its characters began as **Ellie Rig**, **Rain Rig** and **Snow Rig**, © Blender Foundation, [studio.blender.org](https://studio.blender.org), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Modified: proportions, clothes, hair, colours, fewer triangles.
+- **Bodies:** "Reom", from [CharMorph-db](https://github.com/Upliner/CharMorph-db), mesh by ComplexAce, morphs and textures by Hope, licensed under [Creative Commons Attribution](https://creativecommons.org/licenses/by/4.0/). Modified: face and build shaped anew, skin repainted, clothes and gear made for the game.
+- **Movement:** [AGLS](https://www.patreon.com/JakubW) (Adventure Game Locomotion System) by Jakub W (Jakub Wos), used with his permission.
+- **Milky Way:** [The Milky Way panorama](https://www.eso.org/public/images/eso0932a/) by ESO/S. Brunier, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shown by the add-on [Sky3D](https://github.com/TokisanGames/Sky3D) (MIT License).
+- **Town plan:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, Open Database License 1.0.
+- **Models and textures:** [Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com), CC0.
+
+**Belote** (`belote.mp4`, `belote-loop.mp4`): its characters began as **Ellie Rig**, **Rain Rig** and **Snow Rig**, © Blender Foundation, [studio.blender.org](https://studio.blender.org), licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Modified: proportions, clothes, hair, colours, fewer triangles.
+
+## The pictures of the apps (`src/assets/work/`)
+
+Screenshots of the owner's own apps.
+
+- **Warsh Mushaf:** the text and the font on its pages are © King Fahd Glorious Quran Printing Complex, used with its written authorization.
+- **Seken:** the homes are samples, not real offers. Their photos are from [Unsplash](https://unsplash.com/license).
+
+## The villa (`public/models/villa.glb`)
+
+Made for this site by `scripts/villa/build.py`, in [Blender](https://www.blender.org). Nothing in it comes from anyone else.

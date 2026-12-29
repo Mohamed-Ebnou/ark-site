@@ -1,18 +1,43 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { UPPER, LOWER, inside, asciiMark } from '../../src/mark.ts';
-import { classify, kindOf, formatBytes } from '../../src/scripts/ledger-core.ts';
+import { readFileSync } from 'node:fs';
+import { OUTLINE, WINDOW, UPPER, LOWER, WIDTH, HEIGHT, MARK, inside, asciiMark } from '../../src/mark.ts';
+import { others } from '../../src/scripts/ledger-core.ts';
 import { regionCoverage, normalise, nearest } from '../../src/scripts/gl/glyph-math.ts';
 
-test('the mark is two halves, each the other turned 180° about the window centre', () => {
-  UPPER.forEach(([x, y], i) => assert.deepEqual(LOWER[i], [4 - x, 3 - y]));
-  assert.equal(inside(UPPER, 2, 0.5), true, 'top bar is solid');
-  assert.equal(inside(LOWER, 1, 2.5), true, 'bottom bar is solid');
-  assert.equal(inside(UPPER, 2, 1.5) || inside(LOWER, 2, 1.5), false, 'the window is open');
-  assert.equal(inside(UPPER, 3.95, 0.05), false, 'the chamfered corner is cut');
+// The owner's own drawing: ArkIcon.icon/Assets/mark-flat.svg in the Ark Home app, 1024 × 1024.
+const MASTER = 'M330 243 H720 L868 391 V604 H694 V781 H304 L156 633 V420 H330 Z M340 428 H684 V596 H340 Z';
+/** The corners of a path that uses only M, H, V, L and Z, one list for each of its shapes. */
+const corners = (d) => d.split(/z/i).filter((part) => part.trim()).map((part) => {
+  let x = 0, y = 0;
+  return [...part.matchAll(/([MHVL])\s*(-?[\d.]+)(?:[\s,]+(-?[\d.]+))?/g)].map(([, step, a, b]) => {
+    if (step === 'H') x = +a;
+    else if (step === 'V') y = +a;
+    else [x, y] = [+a, +b];
+    return [x, y];
+  });
 });
 
-test('the text-mode mark is written in the given word, row by row', () => {
+test('the logo is the owner\'s drawing, point for point', () => {
+  const [edge, window] = corners(MASTER);
+  const back = (pts) => pts.map(([x, y]) => [Math.round((x * 178 + 156) * 1e6) / 1e6, Math.round((y * 178 + 243) * 1e6) / 1e6]);
+  assert.deepEqual(back(OUTLINE), edge);
+  assert.deepEqual(back(WINDOW), window);
+  assert.deepEqual(corners(readFileSync('public/favicon.svg', 'utf8').match(/ d="([^"]+)"/)[1]), [edge, window], 'the tab icon too');
+  assert.equal(corners(MARK.replace(/L/g, ' L')).flat().length, edge.length + window.length);
+});
+
+test('in 3D the logo is two halves, each the other turned 180°, and together they are the same drawing', () => {
+  UPPER.forEach(([x, y], i) => {
+    assert.ok(Math.abs(LOWER[i][0] - (WIDTH - x)) < 1e-9 && Math.abs(LOWER[i][1] - (HEIGHT - y)) < 1e-9, `corner ${i}`);
+  });
+  const step = 0.0317; // no point of this grid lies on an edge
+  for (let x = step / 2; x < WIDTH; x += step) for (let y = step / 2; y < HEIGHT; y += step) {
+    assert.equal(inside(UPPER, x, y) || inside(LOWER, x, y), inside(OUTLINE, x, y) && !inside(WINDOW, x, y), `at ${x}, ${y}`);
+  }
+});
+
+test('the logo of the plain page is written in the given word, row by row', () => {
   const art = asciiMark(40, 'ark');
   const lines = art.split('\n');
   assert.equal(lines.length, 15);
@@ -20,37 +45,20 @@ test('the text-mode mark is written in the given word, row by row', () => {
   assert.ok(lines[7].includes('  '), 'the window shows as a gap in the middle rows');
 });
 
-test('the ledger counts every other company, and only bytes from this site', () => {
-  const origin = 'https://ark.example';
-  const { rows, thirdParty, bytes, byKind } = classify([
-    { name: 'https://ark.example/', initiatorType: 'navigation', transferSize: 1000 },
-    { name: 'https://ark.example/_astro/a.js', initiatorType: 'script', transferSize: 500 },
-    { name: 'https://ark.example/_astro/f.woff2', initiatorType: 'css', transferSize: 0, encodedBodySize: 300 },
-    { name: 'https://tracker.example/pixel.gif', initiatorType: 'img', transferSize: 43 },
-    { name: 'data:image/png;base64,AAAA', initiatorType: 'img' },
-  ], origin);
-  assert.equal(rows.length, 4, 'data: URLs are not requests');
-  assert.equal(thirdParty, 1);
-  assert.equal(bytes, 1800, 'cached files still count by size, other companies do not count');
-  assert.deepEqual(byKind, { page: 1000, script: 500, font: 300 });
-  assert.equal(kindOf({ name: 'https://x/y.css?v=1', initiatorType: 'link' }), 'style');
-  assert.equal(formatBytes(2048), '2 kB');
-  assert.equal(formatBytes(48_200), '48 kB');
-  assert.equal(formatBytes(1_230_000), '1.2 MB');
-  assert.match(formatBytes(1_230_000, 'fr'), /^1,2\sMo$/);
-  assert.match(formatBytes(1_230_000, 'ar'), /1\.2/, 'Western digits in Arabic too');
-});
-
-test('files from the visitor\'s own browser extensions are not counted', () => {
-  const { rows, thirdParty } = classify([
-    { name: 'https://ark.example/', initiatorType: 'navigation' },
-    { name: 'chrome-extension://abcdef/inject.js', initiatorType: 'script' },
-    { name: 'moz-extension://1234/style.css', initiatorType: 'link' },
-    { name: 'safari-web-extension://5678/font.woff2', initiatorType: 'css' },
-    { name: 'blob:https://ark.example/9abc', initiatorType: 'video' },
-  ], 'https://ark.example');
-  assert.equal(rows.length, 1);
-  assert.equal(thirdParty, 0);
+test('the counter on the first screen counts every other company, and nothing else', () => {
+  assert.equal(others([
+    'https://ark.example/',
+    'https://ark.example/_astro/a.js',
+    'https://tracker.example/pixel.gif',
+    'https://fonts.example/f.woff2',
+    'data:image/png;base64,AAAA',
+    'blob:https://ark.example/9abc',
+    // Files the visitor's own browser extensions put into every page.
+    'chrome-extension://abcdef/inject.js',
+    'moz-extension://1234/style.css',
+    'safari-web-extension://5678/font.woff2',
+    'not an address',
+  ], 'https://ark.example'), 2);
 });
 
 test('glyph shape vectors measure ink per region and pick the closest letter', () => {

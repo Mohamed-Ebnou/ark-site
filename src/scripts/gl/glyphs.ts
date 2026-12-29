@@ -163,6 +163,7 @@ export function baseMaterial(set: GlyphSet) {
       uFall: { value: 0 },
       uTime: { value: 0 },
       uScrim: { value: new THREE.Vector2(1, 0) },
+      uWords: { value: 0.56 },
       uScroll: { value: 0 },
       uNight: { value: 0 },
       uSky: { value: 1 },
@@ -177,6 +178,7 @@ export function baseMaterial(set: GlyphSet) {
       uniform sampler2D tScene, tCells, tAtlas;
       uniform vec2 uCells, uRes, uGrid;
       uniform vec2 uScrim;    // text side: (1,0) left, (-1,0) right, (0,1) bottom
+      uniform float uWords;   // on phones: how far up the screen the words reach
       uniform float uCount, uGlyphMix, uPx, uFade, uFall, uTime, uScroll, uNight;
       varying vec2 vUv;
       ${COMMON}
@@ -187,6 +189,13 @@ export function baseMaterial(set: GlyphSet) {
         const mat3 A = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
         const mat3 B = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
         return clamp(B * fit(A * (c / 0.6)), 0.0, 1.0);
+      }
+
+      // A blurred look at the scene: four neighbours of a small copy of it, so its blocks don't show.
+      vec3 soft(float lod) {
+        vec2 t = exp2(lod) * 0.8 / vec2(textureSize(tScene, 0));
+        return (textureLod(tScene, vUv + t * vec2(0.5, 1.0), lod).rgb + textureLod(tScene, vUv + t * vec2(-1.0, 0.5), lod).rgb
+          + textureLod(tScene, vUv + t * vec2(-0.5, -1.0), lod).rgb + textureLod(tScene, vUv + t * vec2(1.0, -0.5), lod).rgb) * 0.25;
       }
 
       // The letter at pixel p: rgb = the scene's tint there, a = how much ink the letter puts down.
@@ -251,7 +260,7 @@ export function baseMaterial(set: GlyphSet) {
         // 0 on the side where the words are, 1 on the scene's side.
         float side = uScrim.y > 0.5 ? vUv.y : (uScrim.x > 0.0 ? vUv.x : 1.0 - vUv.x);
         // On phones the words sit low on the screen: letters stay clear of that half.
-        float open = uScrim.y > 0.5 ? smoothstep(0.46, 0.66, side) : smoothstep(0.0, 0.56, side);
+        float open = uScrim.y > 0.5 ? smoothstep(uWords - 0.1, uWords + 0.1, side) : smoothstep(0.0, 0.56, side);
 
         // Paper: by day a pale sky, deeper toward the top, with slow lighter drifts; by night, black.
         float up = smoothstep(0.2, 1.0, vUv.y);
@@ -266,9 +275,12 @@ export function baseMaterial(set: GlyphSet) {
         // so lamps, LEDs and lit windows glow.
         vec4 rs = uGlyphMix < 1.0 ? texture2D(tScene, vUv) : vec4(0.0);
         vec3 real = rs.rgb;
-        vec3 bloom = uGlyphMix < 1.0
-          ? max(textureLod(tScene, vUv, 3.0).rgb * 0.55 + textureLod(tScene, vUv, 5.0).rgb * 0.6 - 0.55, 0.0)
-          : vec3(0.0);
+        vec3 bloom = vec3(0.0);
+        if (uGlyphMix < 1.0) {
+          vec3 halo = soft(3.0) * 0.55 + soft(5.0) * 0.6;
+          float top = max(halo.r, max(halo.g, halo.b));
+          bloom = halo * max(0.0, 1.0 - 0.55 / max(top, 0.001)) * 0.8; // what is over the limit, in its own colour
+        }
         vec4 tiles = mosaic(p, side);
 
         // Night: letters and image give light on black.

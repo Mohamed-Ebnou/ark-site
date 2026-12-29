@@ -22,11 +22,12 @@ export interface Chapter {
   glyph: number;
   /** Exposure for the letters (default 1): dim scenes can lift it so faint things still get letters. */
   gain?: number;
+  /** Phones: how far up the screen the words reach, 0..1. The picture is dimmed below that (default 0.56). */
+  words?: number;
   /** 0..1: the letters pour away (rented things losing their server). */
   fall: number;
   anchors?: THREE.Vector3[];
   anchorAlpha?: number;
-  feed?: THREE.Camera | null;
   update(f: FrameInfo): void;
   pick?(ndc: THREE.Vector2): boolean;
 }

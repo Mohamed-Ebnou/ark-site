@@ -4,7 +4,7 @@ import { buildHouse } from './house';
 import type { Chapter, SceneCtx } from './types';
 
 /** The closing scene: the sun rises behind the dunes and the house, with rays turning slowly. */
-export function create(ctx: SceneCtx): Chapter {
+export async function create(ctx: SceneCtx): Promise<Chapter> {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x000000);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x3a2f20, 0.5));
@@ -48,12 +48,11 @@ export function create(ctx: SceneCtx): Chapter {
   }
   scene.add(rays, sun);
 
-  const house = buildHouse().group;
+  const house = (await buildHouse(ctx.rtl)).group;
   // Drawn in letters, glass and dark trim would leave holes: one plain lime-wash finish makes the
   // whole house a solid shape that the low light shades wall by wall.
   const lime = new THREE.MeshStandardMaterial({ color: 0xf4ecdc, roughness: 0.9, emissive: 0x6e665a }); // dawn glow, so walls in shade still read
   house.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = lime; });
-  house.scale.setScalar(0.3);
   scene.add(house);
 
   const ch: Chapter = {
@@ -79,8 +78,8 @@ export function create(ctx: SceneCtx): Chapter {
 
       // The house stands back on the rise beside the sun, whole in the frame; on phones it sits on the
       // horizon above the words.
-      const hx = wide ? 2.4 * side : 2.2 * side, hz = wide ? -7 : -9;
-      house.scale.setScalar(wide ? 0.36 : 0.5);
+      const hx = (wide ? 2.4 : -0.4) * side, hz = wide ? -7 : -9, size = 0.32;
+      house.scale.set(size * side, size, size);
       house.position.set(hx, heightAt(hx, hz) * smooth(8, -18, hz) - 1.6 + 0.05, hz);
       house.rotation.y = -0.5 * side;
 

@@ -36,15 +36,12 @@ for (const [lang, file] of [['en', 'dist/index.html'], ['fr', 'dist/fr/index.htm
     return face.replace(/url\((\/_astro\/[^)]+\.woff2)\)/g, (_, p) => `url(${dataUri(p)})`).replace(/,url\([^)]+\.woff\)\s*format\("woff"\)/g, '');
   });
   html = html
-    // Our work: its pictures go in. Its films stay files of their own, so here the still picture stands in for them.
-    .replace(/<source[^>]*srcset="\/_astro\/[^>]*>/g, '')
-    .replace(/"(\/_astro\/[^"]+\.webp)"/g, (_, p) => `"data:image/webp;base64,${readFileSync(`dist${p}`).toString('base64')}"`)
     .replace(/<script(?: type="module"[^>]*)?>[^]*?<\/script>/g, '') // the page's own scripts; its data (type="application/json") stays
     .replace(/<link rel="(icon|apple-touch-icon|canonical|alternate)"[^>]*>/g, '')
     // A downloaded copy of the edition makes no sense where the page is a preview.
     .replace(/<a class="link" href="\/edition\/[^"]*"[^>]*>[^<]*<\/a>/g, '')
-    // Nor do links to the projects page, which is not in the file.
-    .replace(/<a [^>]*href="[^"]*\/projects\/"[^>]*>[^<]*<\/a>/g, '')
+    // Nor do links to the project pages, which are not in the file.
+    .replace(/<a [^>]*href="[^"]*\/(games|websites|apps)\/"[^>]*>[^<]*<\/a>/g, '')
     .replace(/<meta (charset|name="viewport")[^>]*>/g, '')
     .replace(/<!DOCTYPE html>|<\/?html[^>]*>|<\/?head>|<\/?body>/gi, '');
   if (published) {
@@ -54,9 +51,10 @@ for (const [lang, file] of [['en', 'dist/index.html'], ['fr', 'dist/fr/index.htm
   }
   const setRoot = Object.entries(attrs).map(([k, v]) => `r.setAttribute(${JSON.stringify(k)},${JSON.stringify(v)});`).join('');
   html =
+    '<meta charset="utf-8">' + // for a copy opened from the disk; a host that adds its own does not mind a second one
     `<script>(function(r){${setRoot}})(document.documentElement);window.__arkMedia=${JSON.stringify(media)};window.__arkModels=${JSON.stringify(models)};</script>` +
     // The host's frame sets a small system font on body; the site's type lives on :root.
-    `<style>body{font:inherit;color:inherit;background:var(--bg)}[data-film-ask]{display:none!important}</style>` +
+    `<style>body{font:inherit;color:inherit;background:var(--bg)}</style>` +
     html +
     `<script>${js}</script>`;
   writeFileSync(`${out}/${lang}.html`, html);
