@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const PORT = 4329, BASE = `http://127.0.0.1:${PORT}`;
 const HOMES = [['/', 'en', 'ltr'], ['/fr/', 'fr', 'ltr'], ['/ar/', 'ar', 'rtl']];
 const CHAPTERS = ['rented', 'yours', 'connected', 'offline', 'control', 'setup', 'reuse'];
-const TABS = ['smart-home', 'games', 'websites', 'apps'];
+const TABS = ['smart-home', 'games', 'websites', 'apps', 'experimental'];
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 // A Mac draws the 3D on its graphics chip. Elsewhere the processor does it, a few frames a second, and takes its time.
 const MAC = process.platform === 'darwin', WAIT = MAC ? 20_000 : 120_000;
@@ -59,18 +59,19 @@ const press = async (page, selector) => page.mouse.click(...await point(page, se
 const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 const parts = {
-  /* The home page, in every language: who we are, and four doors to what we make. */
+  /* The home page, in every language: who we are, and five doors to what we make. */
   async home(check) {
     await Promise.all(HOMES.map(async ([path, lang]) => {
       const page = await visit(path), t = copy[lang];
       check(await page.evaluate(() => !!document.querySelector('#stage') && !('plain' in document.documentElement.dataset)), `${path} draws the logo in 3D`);
       check((await page.textContent('h1 .whole')) === t.home.title && await page.$$eval('.turns > span', (all) => new Set(all.map((s) => s.textContent)).size) === 4, `${path} its headline goes through four things`);
-      check((await page.$$eval('.door a', (all) => all.map((a) => a.getAttribute('href')))).join() === TABS.map((tab) => `${path}${tab}/`).join(), `${path} four doors lead to the four pages`);
+      check((await page.$$eval('.door a', (all) => all.map((a) => a.getAttribute('href')))).join() === TABS.map((tab) => `${path}${tab}/`).join(), `${path} five doors lead to the five pages`);
       const moves = {
         'smart-home': () => { const v = document.querySelector('[data-door="smart-home"] video'); return v.muted && !v.paused && v.currentTime > 0.2; },
         games: () => { const v = document.querySelector('[data-door="games"] video'); return v.muted && !v.paused && v.currentTime > 0.2; },
         websites: () => new DOMMatrix(getComputedStyle(document.querySelector('[data-door="websites"] .page img')).transform).f < -10,
         apps: () => document.querySelector('[data-door="apps"]').matches('.open'),
+        experimental: () => { const v = document.querySelector('[data-door="experimental"] video'); return v.muted && !v.paused && v.currentTime > 0.2; },
       };
       for (const tab of TABS) {
         await page.$eval(`[data-door="${tab}"]`, (el) => el.scrollIntoView({ block: 'center' }));
@@ -98,7 +99,7 @@ const parts = {
       const said = new URL(html.match(/href="(https:\/\/wa\.me\/[^"]+)"/)[1].replaceAll('&#39;', "'")).searchParams.get('text');
       if (said !== copy[lang].contact.hello[page].replaceAll('\u00a0', ' ') && said !== copy[lang].contact.hello[page]) check(false, `${lang} ${page}: WhatsApp starts with "${said}"`);
     }
-    check(true, 'all fifteen pages end with the way to reach us');
+    check(true, 'all eighteen pages end with the way to reach us');
   },
 
   /* The smart home in every language, from the first screen to the last. */
@@ -116,11 +117,11 @@ const parts = {
     }));
   },
 
-  /* The bar: four tabs, the globe with its list, the moon; on a phone the menu. */
+  /* The bar: five tabs, the globe with its list, the moon; on a phone the menu. */
   async bar(check) {
     const page = await visit('/games/');
     const tabs = await page.$$eval('.tabs a', (all) => all.map((a) => a.getAttribute('href')));
-    check(tabs.join() === '/smart-home/,/games/,/websites/,/apps/' && await page.isVisible('.tabs a'), 'four tabs lead to the smart home, the games, the websites and the apps');
+    check(tabs.join() === '/smart-home/,/games/,/websites/,/apps/,/experimental/' && await page.isVisible('.tabs a'), 'five tabs lead to the smart home, the games, the websites, the apps and the experiments');
     check((await page.$$eval('.tabs [aria-current="page"]', (all) => all.map((a) => a.getAttribute('href')))).join() === '/games/', 'the tab of this page is marked');
     const globe = '.menu:not(.phones) summary', list = '.menu:not(.phones) .menu-list';
     await page.click(globe);
@@ -145,7 +146,7 @@ const parts = {
     check(!(await phone.isVisible('.tabs a')) && await phone.isVisible('.phones summary'), 'a phone has a menu instead of tabs');
     await phone.tap('.phones summary');
     const links = await phone.$$eval('.phones .menu-list a', (all) => all.map((a) => a.getAttribute('href')));
-    check(links.join() === '/ar/smart-home/,/ar/games/,/ar/websites/,/ar/apps/,#contact' && await phone.isVisible('.phones .menu-list a'), 'the menu holds the four pages and the way to talk to us');
+    check(links.join() === '/ar/smart-home/,/ar/games/,/ar/websites/,/ar/apps/,/ar/experimental/,#contact' && await phone.isVisible('.phones .menu-list a'), 'the menu holds the five pages and the way to talk to us');
     await phone.tap('.phones .menu-list li:nth-child(2) a');
     await phone.waitForURL('**/ar/games/');
     check(await fits(phone), 'and opens them');
@@ -153,8 +154,8 @@ const parts = {
 
     // At every width, in every language: nothing in the bar touches its neighbour, and nothing is pushed off the screen.
     await Promise.all(HOMES.map(async ([path]) => {
-      const page = await visit(`${path}websites/`), bad = [];
-      for (const width of [320, 375, 430, 600, 768, 900, 940, 941, 960, 1024, 1180, 1280, 1440, 1920]) {
+      const page = await visit(`${path}experimental/`), bad = []; // the longest name, and in bold: it is this page's tab
+      for (const width of [320, 375, 430, 600, 768, 900, 960, 1000, 1001, 1024, 1100, 1180, 1280, 1440, 1920]) {
         await page.setViewportSize({ width, height: 800 });
         await page.waitForTimeout(60);
         const ok = await page.evaluate(() => {
@@ -560,6 +561,54 @@ const parts = {
     await leave(page);
   },
 
+  /* The experiments: the tab in every language, by mouse and by finger, and the hands behind its button. */
+  async hands(check) {
+    const film = () => { const v = document.querySelector('.lab video'); return !v.paused && v.currentTime > 0.2; };
+    await Promise.all(HOMES.map(async ([path, lang, dir]) => {
+      const at = `${path}experimental/`, finger = lang !== 'en', page = await visit(at, finger ? PHONE : {}), t = copy[lang].lab, asked = [];
+      page.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/hands/')) asked.push(r.url()); });
+      check((await page.textContent('.lab h2')) === t.hands.name && (await page.$$eval('.next .offers h3', (all) => all.map((h) => h.textContent))).join() === t.next.items.map((it) => it.title).join(), `${at} shows the hands, and what comes next for them`);
+      check(await fits(page) && !(await page.$('#stage')), `${at} fits the screen, no 3D`);
+      if (await page.evaluate(() => document.createElement('video').canPlayType('video/mp4; codecs="avc1.640028"'))) {
+        await page.$eval('.lab .view', (el) => el.scrollIntoView({ block: 'center' }));
+        await until(page, film);
+        await page.$eval('.lab [data-pause]', (b) => b.click());
+        await until(page, () => document.querySelector('.lab video').paused);
+        check(true, `${at} their film goes round while it is seen, and its button stops it`);
+      }
+      check(!asked.length, `${at} the hands themselves are not asked for before somebody wants them`);
+      const button = '.lab .piece .btn.primary';
+      await page.locator(button).scrollIntoViewIfNeeded();
+      await (finger ? page.tap(button) : page.click(button));
+      await page.waitForURL(`${BASE}/hands/${lang === 'en' ? '' : `${lang}/`}`);
+      await until(page, () => window.hands?.ready);
+      check(await page.evaluate(([l, d]) => document.documentElement.lang === l && document.documentElement.dir === d && !document.querySelector('#copy, #rate'), [lang, dir]), `${at} its button opens them in the same language, without the tools of the workshop`);
+      const spot = await page.evaluate(() => { // a place on a card of the fan, where nothing lies over it
+        for (let y = innerHeight * 0.2; y < innerHeight * 0.9; y += 6) for (let x = 8; x < innerWidth - 8; x += 6) {
+          const id = hands.cardAt(x, y, 0);
+          if (id !== null && hands.cardAt(x + 8, y + 8, 0) === id && document.elementFromPoint(x + 4, y + 4)?.id === 'view') return [x + 4, y + 4];
+        }
+      });
+      await (finger ? page.touchscreen.tap(...spot) : page.mouse.click(...spot));
+      await until(page, () => hands.play.fan.count === 7 && hands.play.table.length === 1);
+      check(true, `${at} a ${finger ? 'tap' : 'click'} on a card plays it`);
+      check(page.errors.length === 0 && page.foreign.length === 0, `${at} no errors ${[...page.errors, ...page.foreign].join(' | ')}`);
+      await (finger ? page.tap('#home') : page.click('#home'));
+      await page.waitForURL(BASE + at);
+      check(true, `${at} and the arrow leads back`);
+      await leave(page);
+    }));
+
+    const calm = await visit('/experimental/', { reducedMotion: 'reduce' });
+    await calm.$eval('.lab .view', (el) => el.scrollIntoView({ block: 'center' }));
+    await calm.waitForTimeout(500);
+    check(await calm.$eval('.lab video', (v) => !v.src), 'asked for less motion: the film is not even fetched, its still picture stays');
+    await leave(calm);
+    const nojs = await visit('/experimental/', { javaScriptEnabled: false });
+    check(await nojs.isVisible('.lab .view img') && await nojs.isVisible('.lab .piece .btn.primary') && !(await nojs.isVisible('.lab [data-pause]')), 'without JavaScript everything is there to read, and no button that would do nothing');
+    await leave(nojs);
+  },
+
   /* The villa: cut the cloud (04), then tap its rooms and its gate (05). */
   async villa(check) {
     const page = await visit('/smart-home/');
@@ -750,8 +799,8 @@ const parts = {
     await until(page, () => getComputedStyle(document.querySelector('.spot')).visibility === 'visible');
     check(true, 'without the internet the saved copy opens, villa included');
     await page.goto(`${BASE}/`, { waitUntil: 'load' });
-    check(await page.$$eval('.door', (all) => all.length) === 4 && await page.$eval('.door .view img', async (i) => { i.loading = 'eager'; await i.decode(); return i.naturalWidth > 0; }), 'the home page too, with a picture on its first door');
-    for (const path of ['/games/', '/ar/apps/', '/websites/']) {
+    check(await page.$$eval('.door', (all) => all.length) === 5 && await page.$eval('.door .view img', async (i) => { i.loading = 'eager'; await i.decode(); return i.naturalWidth > 0; }), 'the home page too, with a picture on its first door');
+    for (const path of ['/games/', '/ar/apps/', '/websites/', '/fr/experimental/']) {
       await page.goto(BASE + path, { waitUntil: 'load' });
       // The tall pages of the websites are not kept: their sites can't be opened without the internet either.
       check(await page.isVisible('.piece h2') && (path === '/websites/' || await page.$eval('.piece img', (i) => i.naturalWidth > 0)), `without the internet ${path} opens`);
@@ -772,7 +821,7 @@ const parts = {
     check(await page.isVisible('.menu:not(.phones) .menu-list a'), 'without JavaScript the globe still opens its list');
     await leave(page);
     const home = await visit('/ar/', nojs);
-    check(await home.isVisible('h1 .whole') && (await home.$$eval('.door h3, .people li, .figures dd', (all) => all.filter((el) => el.checkVisibility()).length)) === 13, 'without JavaScript the home page still says it all');
+    check(await home.isVisible('h1 .whole') && (await home.$$eval('.door h3, .people li, .figures dd', (all) => all.filter((el) => el.checkVisibility()).length)) === 14, 'without JavaScript the home page still says it all');
     await leave(home);
     const apps = await visit('/fr/apps/', nojs);
     check((await apps.$$eval('.piece h2', (all) => all.filter((h) => h.checkVisibility()).length)) === copy.fr.work.items.filter((it) => it.kind === 'apps').length && await apps.isVisible('.trio img') && await apps.isVisible('.bag .phone img'), 'without JavaScript the projects still show');

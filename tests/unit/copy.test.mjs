@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { copy } from '../../src/i18n.ts';
+import { copy, tabs } from '../../src/i18n.ts';
 
 const shape = (v, path = '') =>
   Array.isArray(v) ? [`${path}[${v.length}]`, ...v.flatMap((x, i) => shape(x, `${path}[${i}]`))]
@@ -29,8 +29,8 @@ test('no empty strings, no names the owner asked to keep off the site', () => {
 
 test('headlines carry no final period (unslop)', () => {
   for (const [lang, c] of Object.entries(copy)) {
-    const parts = { ...c, ...c.kinds, ...c.home };
-    for (const key of ['home', 'doors', 'goals', 'numbers', 'steps', 'rented', 'yours', 'connected', 'offline', 'control', 'setup', 'reuse', 'dawn', 'start', 'contact', 'smart-home', 'games', 'websites', 'apps']) {
+    const parts = { ...c, ...c.kinds, ...c.home, ...c.lab };
+    for (const key of ['home', 'doors', 'goals', 'numbers', 'steps', 'rented', 'yours', 'connected', 'offline', 'control', 'setup', 'reuse', 'dawn', 'start', 'contact', ...tabs, 'next']) {
       assert.doesNotMatch(parts[key].title, /\.$/, `${lang}.${key}.title`);
     }
   }
@@ -55,7 +55,7 @@ test('nothing is left of the chapter Cinema and its covers', () => {
 test('on WhatsApp every page starts with a sentence of its own', () => {
   for (const [lang, c] of Object.entries(copy)) {
     const all = Object.values(c.contact.hello);
-    assert.ok(new Set(all).size === 5 && all.every((s) => s.includes('Ark Labs')), lang);
+    assert.ok(new Set(all).size === tabs.length + 1 && all.every((s) => s.includes('Ark Labs')), lang);
   }
 });
 

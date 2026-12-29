@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" data-visitor data-files="/hands/files/4d8396734c/">
+<head>
+<meta charset="utf-8">
+<title>Des mains qui jouent aux cartes · Ark Labs Mauritania</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#17110d">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root { color-scheme: dark; --ink: #f6efe6; --dim: #c3b6a5; --line: rgba(246, 239, 230, .20); --panel: rgba(27, 19, 14, .86); --on: #f0c284; --on-ink: #2a1a0c; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: #17110d; color: var(--ink); font: 16px/1.35 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; overflow: hidden; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#view { touch-action: none; cursor: grab; outline-offset: -4px; }
+#view:active { cursor: grabbing; }
+#over { pointer-events: none; }
+button, input { font: inherit; color: inherit; }
+button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: transparent; cursor: pointer; }
+button:hover { border-color: var(--dim); }
+button[aria-pressed="true"] { background: var(--on); border-color: var(--on); color: var(--on-ink); font-weight: 600; }
+button:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 3px solid var(--on); outline-offset: 2px; }
+#top { position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; }
+#top > * { pointer-events: auto; }
+#top button { background: var(--panel); flex: none; white-space: nowrap; }
+h1 { font-size: 16px; font-weight: 600; margin: 0; padding: 11px 0; text-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+h1 b { font-weight: inherit; }
+h1 span { font-weight: 400; color: var(--dim); }
+#lead { display: flex; align-items: center; gap: 12px; }
+#home { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); color: inherit; }
+#home:hover { border-color: var(--dim); }
+#home svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:dir(rtl) > #home svg { scale: -1 1; }
+#wait a { color: inherit; } #again { justify-self: center; }
+#panel { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); translate: -50% 0; width: min(760px, calc(100% - 24px)); background: var(--panel); border-radius: 18px; padding: 12px; display: grid; gap: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.group > .name { color: var(--dim); margin-inline-end: 4px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.hint { margin: 0; color: var(--dim); font-size: 15px; }
+#clock { min-width: 3.4em; text-align: end; font-weight: 400; }
+.count { min-width: 1.6em; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.square { width: 44px; padding: 0; font-size: 20px; line-height: 1; }
+.tone { width: 44px; padding: 0; position: relative; }
+.tone::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--c); }
+.tone[aria-pressed="true"] { background: transparent; border: 3px solid var(--on); }
+input[type="range"] { width: min(240px, 52vw); height: 44px; margin: 0; accent-color: var(--on); }
+[hidden] { display: none !important; }
+#rate { color: var(--dim); font-variant-numeric: tabular-nums; }
+#wait { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; background: #17110d; padding: 24px; }
+#wait progress { width: min(280px, 70vw); height: 10px; accent-color: var(--on); }
+#wait p { margin: 0; max-width: 34ch; }
+/* On a wide screen the buttons stand at the side, so nothing covers the hands. Copying the moment is always in sight. */
+@media (min-width: 900px) {
+  #panel { left: auto; translate: none; right: max(16px, env(safe-area-inset-right)); top: 68px; bottom: auto; width: 276px; padding: 14px; gap: 12px; max-height: calc(100% - 84px); overflow-y: auto; scrollbar-width: thin; }
+  .row { flex-direction: column; align-items: stretch; gap: 12px; } #panel button { padding: 0 11px; } #panel .tabs button { padding: 0 6px; } #panel .square, #panel .tone { padding: 0; } input[type="range"] { width: 100%; } #g-tone { justify-content: space-between; } #g-tone > .name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #g-style > .name, #g-bend > .name { width: 100%; } #clock { margin-inline-start: auto; } #when { order: 1; }
+  #g-copy { position: sticky; bottom: -14px; margin: 0 -14px -14px; padding: 10px 14px 14px; background: #1d1510; border-top: 1px solid var(--line); border-radius: 0 0 18px 18px; justify-content: space-between; } #rate { font-size: 14px; }
+}
+/* A language that reads from the right has them on the left. */
+@media (min-width: 900px) { [dir="rtl"] #panel { right: auto; left: max(16px, env(safe-area-inset-left)); } }
+@media (min-width: 900px) and (pointer: fine) { #panel button { min-height: 38px; } #panel .square { width: 40px; } #panel .tone { height: 44px; } }
+/* On a narrow one they stand at the bottom, packed into as few lines as they'll go. */
+@media (max-width: 899px) {
+  #panel { padding: 10px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; width: min(620px, calc(100% - 20px)); } .row { display: contents; } .tabs { flex: 1 0 100%; } button { padding: 0 11px; } .square, .tone { padding: 0; }
+  .group { gap: 4px; } .group > span.name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #g-from, #g-what, #g-part, #g-how, #g-time, #g-seen { flex: 1 0 100%; } #g-from button, #g-what button, #g-part button, #g-how button, #g-seen button { flex: 1 1 auto; padding: 0 6px; } #g-time input { flex: 1 1 60px; width: auto; min-width: 0; } .hint { display: none; } #g-light [data-v="cafe"] { display: none; } #rate:empty { display: none; } #about { display: none; }
+}
+/* A phone held sideways: everything in as few lines as it takes, beside one another. */
+@media (max-width: 899px) and (max-height: 520px) { #panel { width: calc(100% - 24px); max-height: calc(100% - 66px); overflow-y: auto; padding: 8px; gap: 6px 12px; bottom: max(8px, env(safe-area-inset-bottom)); } #panel button { min-height: 40px; } #panel .square, #panel .tone { width: 40px; } .tabs { flex: 0 1 230px; } #g-from, #g-what, #g-how, #g-part, #g-seen { flex: 0 1 auto; } #g-time { flex: 1 1 300px; } #rate { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Deux mains qui tiennent des cartes. Touchez une carte pour la jouer, ou appuyez sur 1 à 8. Faites glisser à côté des cartes pour regarder autour."></canvas>
+<canvas id="over" aria-hidden="true"></canvas>
+<div id="top">
+  <div id="lead"><a id="home" href="/fr/experimental/" aria-label="Retour à Ark Labs" title="Retour à Ark Labs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12H5M11.500 5.500 5 12l6.500 6.500"/></svg></a><h1><b>Les mains</b> <span><span>Version 2</span><span id="about"> : jouer une carte</span></span></h1></div>
+  <button id="hide" aria-expanded="true" aria-controls="panel">Masquer</button>
+</div>
+<div id="panel">
+  <div class="tabs" role="group" aria-label="Vue">
+    <button id="t-play" aria-pressed="true">Jouer</button>
+    <button id="t-look" aria-pressed="false">Regarder</button>
+    <button id="t-moves" aria-pressed="false">Gestes</button>
+  </div>
+  <div class="row" id="r-play">
+    <div class="group" id="g-style"><span class="name">Jouer une carte</span><button data-v="lay">Posée</button><button data-v="toss">Lancée</button><button data-v="slam">Claquée</button></div>
+    <div class="group"><button id="deal">Nouvelle donne</button></div>
+    <p class="hint">Touchez une carte pour la jouer. Touchez-la encore en chemin, et elle revient. Tirez-en une pour la prendre en main.</p>
+  </div>
+  <div class="row" id="r-look" hidden>
+    <div class="group" id="g-what"><button data-v="open">Main ouverte</button><button data-v="hold">Avec les cartes</button></div>
+    <div class="group" id="g-from"><button data-v="eyes">Vos yeux</button><button data-v="back">Dos</button><button data-v="palm">Paume</button><button data-v="tips">Doigts</button><button data-v="nails">Ongles</button><button data-v="knuckles">Jointures</button></div>
+    <div class="group" id="g-bend"><label class="name" for="bend">Plier les doigts</label><input type="range" id="bend" min="0" max="100" value="0"></div>
+    <div class="group" id="g-count"><span class="name">Cartes</span><button class="square" id="less" aria-label="Une carte de moins">−</button><span class="count" id="count" aria-live="polite">8</span><button class="square" id="more" aria-label="Une carte de plus">+</button></div>
+    <div class="group" id="g-size"><span class="name">Taille des cartes</span><button data-v="real">Réelle</button><button data-v="game">Comme dans le jeu</button></div>
+    <div class="group" id="g-show"><button data-v="clay">Forme nue</button><button data-v="bones">Squelette</button></div>
+  </div>
+  <div class="row" id="r-moves" hidden>
+    <div class="group" id="g-how"><button data-v="lay">Posée</button><button data-v="toss">Lancée</button><button data-v="slam">Claquée</button><button data-v="back">Reprise</button></div>
+    <div class="group" id="g-which"><span class="name">Carte</span><span class="group" dir="ltr"><button class="square" id="before" aria-label="La carte de gauche">−</button><span class="count" id="which" aria-live="polite">4</span><button class="square" id="next" aria-label="La carte de droite">+</button></span></div>
+    <div class="group" id="g-part"></div>
+    <div class="group" id="g-time" dir="ltr"><button class="square" id="run" aria-label="Pause">❚❚</button><button class="square" id="step-back" aria-label="Une image en arrière">‹</button><button class="square" id="step-on" aria-label="Une image en avant">›</button><input type="range" id="when" min="0" max="1000" value="0" aria-label="Moment"><span class="count" id="clock"></span></div>
+    <div class="group" id="g-speed"><span class="name">Vitesse</span><button data-v="1">Réelle</button><button data-v="0.25">¼</button><button data-v="0.1">1/10</button></div>
+    <div class="group" id="g-seen"><span class="name">Point de vue</span><button data-v="eyes">Vos yeux</button><button data-v="side">De côté</button><button data-v="behind">De derrière</button><button data-v="near">De près</button></div>
+  </div>
+  <div class="row">
+    <div class="group" id="g-tone"><span class="name">Peau</span></div>
+    <div class="group" id="g-light"><span class="name">Lumière</span><button data-v="cafe">Café</button><button data-v="day">Jour</button></div>
+  </div>
+  </div>
+<div id="wait"><p id="said">Les mains se préparent</p><progress id="bar" max="1" value="0"></progress><button id="again" hidden>Réessayer</button></div>
+<script type="module" src="/hands/files/4d8396734c/hands.js"></script>
+</body>
+</html>

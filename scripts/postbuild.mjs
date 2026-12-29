@@ -17,16 +17,17 @@ async function walk(dir) {
 }
 
 const files = (await walk(dist)).sort();
-// Cloudflare compresses text and code on its own, but not 3D models. src/scripts/gl/util.ts unpacks these.
-for (const f of files.filter((f) => f.endsWith('.glb'))) await writeFile(f, gzipSync(await readFile(f), { level: 9 }));
+// Cloudflare compresses text and code on its own, but not 3D models. src/scripts/gl/util.ts unpacks these, and the page of
+// the hands (public/hands) its own.
+for (const f of files.filter((f) => /\.(glb|bin)$/.test(f))) await writeFile(f, gzipSync(await readFile(f), { level: 9 }));
 // Left out of the offline copy: files for hosts, search engines and link previews, which no page loads; the films, which
-// are several times the size of everything else (without the internet their still pictures stand in); and the tall
-// pictures of the websites, which can't be visited without the internet either.
+// are several times the size of everything else (without the internet their still pictures stand in); the hands, for the
+// same reason; and the tall pictures of the websites, which can't be visited without the internet either.
 const notNeeded = new Set(['/sw.js', '/_headers', '/_redirects', '/404.html', '/robots.txt', '/sitemap.xml']);
 const urls = [], build = createHash('sha256');
 for (const f of files) {
   const url = '/' + relative(dist, f).split(sep).join('/');
-  if (notNeeded.has(url) || url.startsWith('/film/') || url.startsWith('/share/') || /^\/_astro\/page-.+\.webp$/.test(url)) continue;
+  if (notNeeded.has(url) || /^\/(film|hands|share)\//.test(url) || /^\/_astro\/page-.+\.webp$/.test(url)) continue;
   urls.push(url.replace(/index\.html$/, ''));
   build.update(url).update(await readFile(f));
 }

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && node scripts/postbuild.mjs",
+    "hands": "node ../card-hands/pack.mjs .",
     "build:single": "npm run build && node scripts/single-file.mjs",
     "preview": "astro preview",
     "test": "node --test tests/unit/*.test.mjs",

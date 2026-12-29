@@ -29,7 +29,7 @@ const en = {
     primary: 'See what we make',
     doors: {
       title: 'What we make',
-      texts: { 'smart-home': 'Lights, cameras and locks that answer to the house', games: 'A sword, a ruined town and a card table', websites: 'Shops, companies and the news, online today', apps: 'For the house, for reading, for shopping and for school' },
+      texts: { 'smart-home': 'Lights, cameras and locks that answer to the house', games: 'A sword, a ruined town and a card table', websites: 'Shops, companies and the news, online today', apps: 'For the house, for reading, for shopping and for school', experimental: 'Hands that play cards, to try in your browser' },
     },
     goals: {
       title: 'What we want',
@@ -50,7 +50,7 @@ const en = {
     email: 'Email',
     whatsapp: 'WhatsApp',
     partner: 'In partnership with',
-    hello: { home: 'Hello Ark Labs, I have a project', 'smart-home': 'Hello Ark Labs, I want a smart home', games: 'Hello Ark Labs, I want to talk about a game', websites: 'Hello Ark Labs, I want a website', apps: 'Hello Ark Labs, I want a mobile app' },
+    hello: { home: 'Hello Ark Labs, I have a project', 'smart-home': 'Hello Ark Labs, I want a smart home', games: 'Hello Ark Labs, I want to talk about a game', websites: 'Hello Ark Labs, I want a website', apps: 'Hello Ark Labs, I want a mobile app', experimental: 'Hello Ark Labs, I tried the hands that play cards' },
   },
   hero: {
     ledger: 'Requests from this page to other companies',
@@ -126,14 +126,36 @@ const en = {
     body: 'Lights, climate, the gate, the cameras: Ark Home brings every room into one app. In Arabic, French or English.',
     hint: 'Tap a room or the gate',
   },
-  // The pages behind the tabs: the smart home (src/components/SmartHome.astro) and the three kinds of projects
-  // (src/components/Projects.astro). In work.items, `parts` are the names of
+  // The pages behind the tabs: the smart home (src/components/SmartHome.astro), the three kinds of projects
+  // (src/components/Projects.astro) and what we are trying out (src/components/Experimental.astro). In work.items, `parts` are the names of
   // a game's four strips, of a website's pages, or of the three apps in the bag.
   kinds: {
     'smart-home': { name: 'Smart home', title: 'Your home, office, store or building. Under your control', body: 'A smart home that answers to you: lights, cameras, locks and files run on a machine in your house, also when the internet is down.' },
     games: { name: 'Games', title: 'Our games', body: 'On their way. Every strip is a scene from the game. Press the open one to watch the film, with sound.' },
     websites: { name: 'Websites', title: 'Our websites', body: 'Live now. Press one to open it.' },
     apps: { name: 'Mobile apps', title: 'Our mobile apps', body: 'For running the house, for watching, reading and listening, and for finding a home, shopping, school and getting around.' },
+    experimental: { name: 'Experimental', title: 'Our experiments', body: 'Things we are still trying out. You can already play with them.' },
+  },
+  // The tab for experiments. The hands are a page of their own (public/hands); their version and their weight come from
+  // src/hands.json. When a new version of them goes online, look here first: `next` tells what is still to come.
+  lab: {
+    hands: {
+      name: 'Hands that play cards',
+      version: 'Version {n}',
+      text: 'Drawn live in your browser. Tap a card and the right hand lays, tosses or slams it down. Turn the hands round, look at the skin up close, or slow a move down. We are making them for Belote, our card game.',
+      open: 'Try the hands',
+      size: '{computer}, or {phone} on a phone',
+    },
+    next: {
+      title: 'Next: the hands of a real person',
+      body: 'The hands you see now were made on a computer. Version 3 takes skin and movement from a real pair.',
+      items: [
+        { title: 'The skin', text: 'Six photos give them their colour, lines, veins and nails' },
+        { title: 'The movement', text: 'A one-minute film shows how fast the fingers go, and what shapes they make around a card' },
+        { title: 'What stays private', text: 'The photos and the film never go online, and the fingerprints you will see are made up' },
+      ],
+      after: 'After that comes the rest of the table: picking up the cards, sorting, dealing, cutting and shuffling.',
+    },
   },
   work: {
     watch: 'Watch with sound',
@@ -233,6 +255,7 @@ const en = {
     'Ichir, the film. Face: ICT-FaceKit, © 2020 USC Institute for Creative Technologies, MIT License. Body: MakeHuman (CC0). Stars: d3-celestial, © 2015 Olaf Frohn, BSD 3-Clause. Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC. Motion: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.',
     'Untitled game, the film. Body: "Reom" from CharMorph-db, mesh by ComplexAce, morphs and textures by Hope (CC BY), changed. Movement: AGLS by Jakub W, with his permission. Milky Way: ESO/S. Brunier (CC BY 4.0). Town plan: © OpenStreetMap contributors (ODbL). Models and textures: Poly Haven and ambientCG (CC0)',
     'Belote, the film. Ellie Rig, Rain Rig and Snow Rig, © Blender Foundation, studio.blender.org (CC BY 4.0), changed',
+    'The hands. Shape: MakeHuman (CC0). 3D: three.js, MIT License. Cards: Dmitry Fomin and Austin Gabriel (CC0)',
     'Warsh Mushaf: text and font © King Fahd Glorious Quran Printing Complex, with its authorization. Seken: the photos of the sample homes are from Unsplash',
     'Tasufra apps: the posters and covers in the pictures belong to their owners',
     'Websites: the photos, names and products in the pictures belong to their owners',
@@ -272,7 +295,7 @@ const fr: Copy = {
     primary: 'Voir ce que nous créons',
     doors: {
       title: 'Ce que nous créons',
-      texts: { 'smart-home': 'Lumières, caméras et serrures qui obéissent à la maison', games: 'Une épée, une ville en ruines et une table de cartes', websites: "Boutiques, entreprises et actualité, déjà en ligne", apps: "Pour la maison, la lecture, les achats et l'école" },
+      texts: { 'smart-home': 'Lumières, caméras et serrures qui obéissent à la maison', games: 'Une épée, une ville en ruines et une table de cartes', websites: "Boutiques, entreprises et actualité, déjà en ligne", apps: "Pour la maison, la lecture, les achats et l'école", experimental: 'Des mains qui jouent aux cartes, à essayer dans votre navigateur' },
     },
     goals: {
       title: 'Ce que nous voulons',
@@ -292,7 +315,7 @@ const fr: Copy = {
     email: 'E-mail',
     whatsapp: 'WhatsApp',
     partner: 'En partenariat avec',
-    hello: { home: "Bonjour Ark Labs, j'ai un projet", 'smart-home': 'Bonjour Ark Labs, je voudrais une maison connectée', games: "Bonjour Ark Labs, je voudrais vous parler d'un jeu", websites: 'Bonjour Ark Labs, je voudrais un site web', apps: 'Bonjour Ark Labs, je voudrais une appli mobile' },
+    hello: { home: "Bonjour Ark Labs, j'ai un projet", 'smart-home': 'Bonjour Ark Labs, je voudrais une maison connectée', games: "Bonjour Ark Labs, je voudrais vous parler d'un jeu", websites: 'Bonjour Ark Labs, je voudrais un site web', apps: 'Bonjour Ark Labs, je voudrais une appli mobile', experimental: "Bonjour Ark Labs, j'ai essayé les mains qui jouent aux cartes" },
   },
   hero: {
     ledger: "Requêtes de cette page vers d'autres entreprises",
@@ -372,6 +395,26 @@ const fr: Copy = {
     games: { name: 'Jeux', title: 'Nos jeux', body: 'Ils arrivent. Chaque bande est une scène du jeu. Touchez celle qui est ouverte pour voir le film, avec le son.' },
     websites: { name: 'Sites web', title: 'Nos sites web', body: "En ligne. Touchez-en un pour l'ouvrir." },
     apps: { name: 'Applis mobiles', title: 'Nos applis mobiles', body: "Pour piloter la maison, regarder, lire et écouter, trouver un logement, faire ses achats, suivre l'école et se déplacer." },
+    experimental: { name: 'Expérimental', title: 'Nos expériences', body: 'Des essais encore en cours. Vous pouvez déjà jouer avec.' },
+  },
+  lab: {
+    hands: {
+      name: 'Des mains qui jouent aux cartes',
+      version: 'Version {n}',
+      text: 'Dessinées en direct dans votre navigateur. Touchez une carte : la main droite la pose, la lance ou la claque sur la table. Tournez autour des mains, regardez la peau de près ou ralentissez un geste. Nous les créons pour Belote, notre jeu de cartes.',
+      open: 'Essayer les mains',
+      size: '{computer}, ou {phone} sur un téléphone',
+    },
+    next: {
+      title: "La suite : les mains d'une vraie personne",
+      body: 'Les mains que vous voyez ont été faites sur ordinateur. La version 3 reprend la peau et les gestes de vraies mains.',
+      items: [
+        { title: 'La peau', text: 'Six photos leur donnent leur couleur, leurs lignes, leurs veines et leurs ongles' },
+        { title: 'Les gestes', text: "Un film d'une minute montre la vitesse des doigts et les formes qu'ils prennent autour d'une carte" },
+        { title: 'Ce qui reste privé', text: 'Les photos et le film ne seront jamais mis en ligne, et les empreintes que vous verrez sont inventées' },
+      ],
+      after: 'Viendra ensuite le reste de la table : ramasser les cartes, les trier, distribuer, couper et mélanger.',
+    },
   },
   work: {
     watch: 'Voir avec le son',
@@ -471,6 +514,7 @@ const fr: Copy = {
     'Ichir, le film. Visage : ICT-FaceKit, © 2020 USC Institute for Creative Technologies, licence MIT. Corps : MakeHuman (CC0). Étoiles : d3-celestial, © 2015 Olaf Frohn, BSD 3-Clause. Voie lactée : NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2 : ESA/Gaia/DPAC. Mouvement : The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.',
     'Jeu sans titre, le film. Corps : « Reom » de CharMorph-db, maillage de ComplexAce, formes et textures de Hope (CC BY), modifié. Mouvements : AGLS de Jakub W, avec sa permission. Voie lactée : ESO/S. Brunier (CC BY 4.0). Plan de la ville : © les contributeurs d’OpenStreetMap (ODbL). Modèles et textures : Poly Haven et ambientCG (CC0)',
     'Belote, le film. Ellie Rig, Rain Rig et Snow Rig, © Blender Foundation, studio.blender.org (CC BY 4.0), modifiés',
+    'Les mains. Forme : MakeHuman (CC0). 3D : three.js, licence MIT. Cartes : Dmitry Fomin et Austin Gabriel (CC0)',
     'Warsh Mushaf : texte et police © Complexe du Roi Fahd pour l’impression du Noble Coran, avec son autorisation. Seken : les photos des logements d’exemple viennent d’Unsplash',
     'Applis Tasufra : les affiches et les pochettes visibles sur les images appartiennent à leurs propriétaires',
     'Sites web : les photos, noms et produits visibles sur les images appartiennent à leurs propriétaires',
@@ -506,7 +550,7 @@ const ar: Copy = {
     primary: 'شاهد ما نصنعه',
     doors: {
       title: 'ما نصنعه',
-      texts: { 'smart-home': 'أضواء وكاميرات وأقفال تستجيب للبيت', games: 'سيف ومدينة مهدّمة وطاولة ورق', websites: 'متاجر وشركات وأخبار، متاحة اليوم', apps: 'للبيت وللقراءة وللتسوّق وللمدرسة' },
+      texts: { 'smart-home': 'أضواء وكاميرات وأقفال تستجيب للبيت', games: 'سيف ومدينة مهدّمة وطاولة ورق', websites: 'متاجر وشركات وأخبار، متاحة اليوم', apps: 'للبيت وللقراءة وللتسوّق وللمدرسة', experimental: 'يدان تلعبان الورق، تجرّبهما في متصفّحك' },
     },
     goals: {
       title: 'ما نريده',
@@ -526,7 +570,7 @@ const ar: Copy = {
     email: 'البريد الإلكتروني',
     whatsapp: 'واتساب',
     partner: 'بالشراكة مع',
-    hello: { home: 'السلام عليكم Ark Labs، لديّ مشروع', 'smart-home': 'السلام عليكم Ark Labs، أريد بيتًا ذكيًا', games: 'السلام عليكم Ark Labs، أريد التحدّث عن لعبة', websites: 'السلام عليكم Ark Labs، أريد موقعًا', apps: 'السلام عليكم Ark Labs، أريد تطبيقًا للهاتف' },
+    hello: { home: 'السلام عليكم Ark Labs، لديّ مشروع', 'smart-home': 'السلام عليكم Ark Labs، أريد بيتًا ذكيًا', games: 'السلام عليكم Ark Labs، أريد التحدّث عن لعبة', websites: 'السلام عليكم Ark Labs، أريد موقعًا', apps: 'السلام عليكم Ark Labs، أريد تطبيقًا للهاتف', experimental: 'السلام عليكم Ark Labs، جرّبت اليدين اللتين تلعبان الورق' },
   },
   hero: {
     ledger: 'طلبات هذه الصفحة إلى شركات أخرى',
@@ -606,6 +650,26 @@ const ar: Copy = {
     games: { name: 'ألعاب', title: 'ألعابنا', body: 'في الطريق إليكم. كل شريط مشهد من اللعبة. اضغط على الشريط المفتوح لتشاهد الفيلم مع الصوت.' },
     websites: { name: 'مواقع', title: 'مواقعنا', body: 'متاحة الآن. اضغط على موقع لفتحه.' },
     apps: { name: 'تطبيقات الهاتف', title: 'تطبيقاتنا للهاتف', body: 'لإدارة البيت، وللمشاهدة والقراءة والاستماع، وللبحث عن سكن، وللتسوّق والمدرسة والتنقّل.' },
+    experimental: { name: 'تجارب', title: 'تجاربنا', body: 'أشياء ما زلنا نجرّبها، ويمكنك أن تلعب بها من الآن.' },
+  },
+  lab: {
+    hands: {
+      name: 'يدان تلعبان الورق',
+      version: 'الإصدار {n}',
+      text: 'تُرسمان مباشرة في متصفّحك. المس ورقة، فتضعها اليد اليمنى بهدوء، أو ترميها، أو تضرب بها الطاولة. أدِر اليدين، وتأمّل البشرة عن قرب، أو أبطئ الحركة. نصنعهما من أجل Belote، لعبة الورق التي نطوّرها.',
+      open: 'جرّب اليدين',
+      size: '{computer}، أو {phone} على الهاتف',
+    },
+    next: {
+      title: 'الخطوة التالية: يدا شخص حقيقي',
+      body: 'اليدان اللتان تراهما الآن صُنعتا على الحاسوب. أمّا الإصدار 3 فيأخذ البشرة والحركة من يدين حقيقيتين.',
+      items: [
+        { title: 'البشرة', text: 'ستّ صور تمنحهما اللون والخطوط والعروق والأظافر' },
+        { title: 'الحركة', text: 'فيلم من دقيقة واحدة يبيّن سرعة الأصابع، والأشكال التي تتّخذها حول الورقة' },
+        { title: 'ما يبقى خاصًا', text: 'لن تُنشر الصور ولا الفيلم على الإنترنت أبدًا، وبصمات الأصابع التي ستراها ليست حقيقية' },
+      ],
+      after: 'وبعد ذلك يأتي ما بقي من اللعب حول الطاولة: التقاط الأوراق وترتيبها وتوزيعها وقطعها وخلطها.',
+    },
   },
   work: {
     watch: 'شاهد مع الصوت',
@@ -705,6 +769,7 @@ const ar: Copy = {
     'فيلم Ichir. الوجه: ICT-FaceKit، ‏© 2020 USC Institute for Creative Technologies، برخصة MIT. الجسم: MakeHuman ‏(CC0). النجوم: d3-celestial، ‏© 2015 Olaf Frohn، برخصة BSD 3-Clause. درب التبانة: NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC. الحركة: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.',
     'فيلم اللعبة التي بلا عنوان. الجسم: Reom من CharMorph-db، شكله من ComplexAce وملامحه وخاماته من Hope ‏(CC BY)، مع تعديلات. الحركة: AGLS من Jakub W، بإذنه. درب التبانة: ESO/S. Brunier ‏(CC BY 4.0). مخطّط المدينة: ‏© مساهمو OpenStreetMap ‏(ODbL). النماذج والخامات: Poly Haven وambientCG ‏(CC0)',
     'فيلم Belote. ‏Ellie Rig وRain Rig وSnow Rig، ‏© Blender Foundation, studio.blender.org ‏(CC BY 4.0)، مع تعديلات',
+    'اليدان. الشكل: MakeHuman ‏(CC0). الأبعاد الثلاثية: three.js، برخصة MIT. الأوراق: Dmitry Fomin وAustin Gabriel ‏(CC0)',
     'Warsh Mushaf: النص والخط ‏© مجمّع الملك فهد لطباعة المصحف الشريف، بإذن منه. Seken: صور البيوت في الأمثلة من Unsplash',
     'تطبيقات Tasufra: الملصقات والأغلفة الظاهرة في الصور ملك لأصحابها',
     'المواقع: الصور والأسماء والمنتجات الظاهرة فيها ملك لأصحابها',
@@ -737,10 +802,11 @@ export type Lang = keyof typeof copy;
 export const langs: Lang[] = ['en', 'fr', 'ar'];
 export const langLabels: Record<Lang, string> = { en: 'English', fr: 'Français', ar: 'العربية' };
 export const pathFor = (lang: Lang) => (lang === 'en' ? '/' : `/${lang}/`);
-/** The three project pages, and all pages behind a tab in the order of the tabs. */
+/** The three project pages, and all pages behind a tab in the order of the tabs. The bar, its menu, the footer, the doors
+    of the home page and the list for search engines all follow the tabs. */
 export const kinds = ['games', 'websites', 'apps'] as const;
 export type Kind = (typeof kinds)[number];
-export const tabs = ['smart-home', ...kinds] as const;
+export const tabs = ['smart-home', ...kinds, 'experimental'] as const;
 export type Tab = (typeof tabs)[number];
 export const pageFor = (lang: Lang, tab: Tab | 'home') => (tab === 'home' ? pathFor(lang) : `${pathFor(lang)}${tab}/`);
 export const fill = (template: string, values: Record<string, string | number>) =>

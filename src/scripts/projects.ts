@@ -1,5 +1,6 @@
 // What moves on the project pages: the strips of the games, the windows of the websites, the phones of the apps on a touch
-// screen. And the films of the games, with sound. On the home page: the pictures behind its four doors.
+// screen. And the films of the games, with sound. On the home page: the pictures behind its doors. On the page of the
+// experiments: the hands.
 
 const $ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode) => scope.querySelector<T>(sel);
 const $$ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode) => [...scope.querySelectorAll<T>(sel)];
@@ -16,7 +17,7 @@ export function start(page: HTMLElement) {
   for (const card of $$('.piece, .door', page)) {
     if ($('.strips', card)) strips(card);
     else if ($('.window', card)) pages(card);
-    else if (card.matches('.door')) door(card);
+    else if (card.matches('.door') || $('.view', card)) door(card);
     else if (!hovers) middle.observe(card);
   }
   // On an Android phone a press on the phones of an app opens Google Play, where the app is there.
@@ -29,7 +30,7 @@ export function start(page: HTMLElement) {
 const moving: (() => void)[] = [];
 
 function moves(card: HTMLElement, go: (on: boolean) => void) {
-  const button = ($<HTMLButtonElement>('[data-pause]', card) ?? $<HTMLButtonElement>('[data-pause]', document))!; // the four doors share one
+  const button = ($<HTMLButtonElement>('[data-pause]', card) ?? $<HTMLButtonElement>('[data-pause]', document))!; // the doors share one
   let stopped = calm, seen = false;
   const run = () => {
     button.dataset.stopped = String(stopped);
@@ -95,7 +96,7 @@ function strips(card: HTMLElement) {
   moves(card, (now) => { on = now; play(); });
 }
 
-/* ---------- A door of the home page: a short silent film that goes round, or the phones that rise out of the bag ---------- */
+/* ---------- A door of the home page, or the hands: a short silent film that goes round. Or the phones that rise out of the bag ---------- */
 
 function door(card: HTMLElement) {
   const clip = $<HTMLVideoElement>('video', card);

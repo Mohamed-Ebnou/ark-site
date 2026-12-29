@@ -1,10 +1,11 @@
 # Ark Labs — website
 
-The website of Ark Labs, who make smart homes, games, websites and mobile apps in Mauritania. Five pages:
+The website of Ark Labs, who make smart homes, games, websites and mobile apps in Mauritania. Six pages:
 
 - **Home** says who Ark Labs are: what they make, what they want, their numbers, their names, and how they work.
 - **[Smart home](#the-smart-home-scene-by-scene)** tells one story, whose motto is **tech sovereignty**: you pay for technology you never really own; Ark Labs puts the hardware in your house; your home keeps working without the cloud; you control all of it yourself, in your language; and the house does what *you* want.
 - **[Games, Websites and Mobile apps](#the-three-project-pages)** show the projects.
+- **[Experimental](#the-experiments)** shows what is still being tried out: for now two hands that play cards, to try in the browser, and what comes next for them.
 
 Two names, not to be mixed: **Ark Labs** is the company, **Ark Home** is the system it puts in a house (and the app that goes with it).
 
@@ -58,7 +59,7 @@ The host is **Cloudflare Workers**, serving files only, with its settings in `wr
 3. **Address.** Once the domain is *Active*: in the Worker's *Settings*, under *Domains & Routes*, add `arkmauritania.com` and `www.arkmauritania.com` as custom domains.
 4. **Always secure.** For the domain, under *SSL/TLS* > *Edge Certificates*, turn on *Always Use HTTPS*. The offline copy, and the faster connections browsers use, need https.
 5. **No tracker.** Cloudflare adds its own analytics script to pages by default; the Content-Security-Policy blocks it, but this site promises none. Turn off *Web Analytics* for the domain. Where that switch is missing, as it was here, add a *Configuration Rule* under *Rules* instead: name `No analytics`, all incoming requests, *Disable Real User Monitoring (RUM)*. Then switch off *Network Error Logging* under *Network*, which asks browsers to report failed visits to Cloudflare. Both were done on 27 December 2026.
-6. **Look.** Open `/`, `/fr/`, `/ar/`, `/smart-home/`, the three [project pages](#the-three-project-pages), `/projects/` (it should forward to `/games/`), a made-up address (it should say 404) and `/sitemap.xml`.
+6. **Look.** Open `/`, `/fr/`, `/ar/`, `/smart-home/`, the three [project pages](#the-three-project-pages), `/experimental/` and the hands behind its button, `/projects/` (it should forward to `/games/`), a made-up address (it should say 404) and `/sitemap.xml`.
 
 Good to know:
 - **Headers:** `public/_headers` carries a strict Content-Security-Policy, privacy headers and caching, in the format Cloudflare and Netlify read. On another host, set the headers of the built `dist/_headers`, which has the fingerprint of the one inline script.
@@ -75,7 +76,7 @@ Good to know:
 `src/components/Home.astro`. From top to bottom:
 
 - **First screen:** the Ark logo and its rippling outline drawn in blue letters (`gl/hero.ts`). *We make smart homes* turns into *games*, *websites* and *mobile apps*, every 3 seconds. Both lines stand on the same spot, so nothing around them moves. Screen readers and pages without JavaScript get one sentence with all four; with reduced motion it stands still. The logo leans toward the pointer; scrolling flies the camera through its window.
-- **Four doors,** each a link to its page: the villa with its lights coming on (a silent film of the 3D scene, `public/film/villa.mp4`), a scene of a game, a website scrolling by, and phones rising from the bag. They move only while they are on screen, and one button stops all of them.
+- **Five doors,** each a link to its page: the villa with its lights coming on (a silent film of the 3D scene, `public/film/villa.mp4`), a scene of a game, a website scrolling by, phones rising from the bag, and, across the whole width, two hands playing cards (`public/film/hands.mp4`). They move only while they are on screen, and one button stops all of them.
 - **What we want,** three short goals.
 - **Numbers.** Nobody types them: `counts()` in `src/pieces.ts` counts the site's own lists. The partner's site isn't counted.
 - **Four names,** without titles, as the owner gave them.
@@ -129,6 +130,17 @@ The pictures stand on the page itself, without a box or a frame. Each page moves
 | App | `<id>-1.webp` stands in the middle, `-2` slides out before it, `-3` after it; all 600 × 1305, a whole iPhone screen. Or only `-1`: then its phone stands alone. Tasufra's are `music-…`, `films-…` and `books-…` | |
 | Game | four stills, `<id>-1.webp` to `-4`, 16:9; the point a closed strip should show is in `focus` (`src/pieces.ts`) | four names in `parts`; in `public/film/` a silent clip for each strip (`<id>-1.mp4` to `-4`) and the film (`<id>.mp4`), whose length and size the build reads and writes on the page |
 | Website | each page as one tall picture: `page-<id>-<n>-<language>.webp`, 1920 px wide, and `…-phone.webp`, 780 px wide; without the language if the site has only one | the names of its pages in `parts` |
+
+### The experiments
+
+`/experimental/`, `/fr/experimental/` and `/ar/experimental/` (`src/components/Experimental.astro`). For now there is one experiment: two hands that play cards, made for *Belote*.
+
+- **The tab is light.** It shows a silent film of the hands, says what they are, and explains what their next version will bring. It needs no 3D and works without JavaScript.
+- **The hands are a page of their own,** `/hands/`, `/hands/fr/` and `/hands/ar/`, and fill the whole window. They are downloaded only after a press on *Try the hands*: 9 MB on a computer, 7 MB on a phone. The button says so. An arrow leads back. They need WebGL 2, and say so where it is missing.
+- **They are made in another repository, `card-hands`, which is private.** This one is public, so only the finished page comes here, packed. Nothing in `public/hands/` or `src/hands.json` is edited by hand.
+- **To put a new version online,** once the owner has approved it: with both repositories side by side, run `npm run hands` here. It packs the page and writes the version and the sizes that the tab shows. Then look at the words in `lab` (`src/i18n.ts`): *next* tells what is still to come. The film and its still picture come from `clip.mjs` in the other repository.
+- **Their words** in the three languages are in the other repository too (`site/words.js`).
+- **What must never come here:** photos or films of the real hands that version 3 will be made from.
 
 ### Where there is no 3D
 
@@ -218,7 +230,7 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
   - If the script fails, all text simply stays visible. Off for reduced motion and on the plain page.
 - **Layout:** the scene owns one half of the screen and the text the other, mirrored for Arabic. On phones the scene sits above and the text low on the screen.
   - A quiet chapter rail on the edge shows where you are and hides over the hero. Only its small lines can be pressed; the names appear when a line is pointed at, and until then presses go through to what lies behind them.
-  - The top bar holds the logo, the four tabs, a globe (the three languages), a moon (dark, or following the story) and *Talk to us*. On phones the tabs move behind a menu button. It steps aside while reading down and returns on the way up.
+  - The top bar holds the logo, the five tabs, a globe (the three languages), a moon (dark, or following the story) and *Talk to us*. On screens up to 1000 px wide the tabs move behind a menu button, because in French they no longer fit. It steps aside while reading down and returns on the way up.
   - A small round button leads back to the top after about three screens. On phones it shows only on the way up or near the end, and it hides while the small game is on screen.
 - **Motion:** one easing curve (`cubic-bezier(0.22, 1, 0.36, 1)`); only colour, opacity, transform and filter animate.
 - **Mauritania, subtly:** nothing is labelled.
@@ -235,7 +247,7 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
 ## Privacy, offline, security
 
 - **No third parties.** No CDNs, no Google Fonts, no analytics, no cookies. Fonts, scripts and everything else are served from the site itself. The counter on the first screen of the smart home page shows this live, from the browser's own record.
-- **Offline copy, only on request.** "Keep this site on this device" (a footer link) registers `public/sw.js`, which downloads the file list written at build time by `scripts/postbuild.mjs` (106 files at the last build). The films and the tall pictures of the websites stay out of it. From then on the copy answers first. A second press removes it all.
+- **Offline copy, only on request.** "Keep this site on this device" (a footer link) registers `public/sw.js`, which downloads the file list written at build time by `scripts/postbuild.mjs` (110 files at the last build). The films, the tall pictures of the websites and the hands stay out of it. From then on the copy answers first. A second press removes it all.
   - **All or nothing:** if a file still fails on the second try, nothing is kept and the visitor is told.
   - **Updates:** every build puts a new fingerprint in `sw.js`, so a saved copy notices a newer site, downloads it behind the page and shows it on the next visit. An update that fails leaves the old copy whole.
 - **One-file edition.** `/edition/en/`, `/edition/fr/` and `/edition/ar/` are complete, self-contained HTML files: inline CSS, system fonts, no scripts, no requests. They download as `ark-en.html` and so on.
@@ -244,7 +256,7 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
   - `Referrer-Policy: no-referrer`;
   - `nosniff`;
   - a restrictive Permissions-Policy;
-  - caching: built files (`/_astro/`) for a year, since their names change with their content; share pictures, films and models for a day; `sw.js` is always checked.
+  - caching: built files (`/_astro/`) for a year, since their names change with their content; share pictures, films, models and the hands' files for a day; `sw.js` is always checked.
 - **Repairs itself after an update.** For up to a minute after a deploy, Cloudflare can answer "not found" for a new file, and that answer carries the same one-year rule, so a browser would keep it. `src/scripts/repair.js`, written into every page, asks again past the browser's copy, up to four times in a minute, and opens the page once more if its main code was missing. When nothing is missing it does nothing.
 - **The films stay out of the offline copy:** they weigh about five times as much as the rest. Without the internet their still picture stands in.
 - **External links** (fact sources, our websites) open with `noreferrer noopener`.
@@ -255,7 +267,7 @@ The direction came from the owner's requests: a cool, edgy site, not literally a
 ## Languages
 
 - **Copy:** all words live in `src/i18n.ts`, in English, French and Arabic. Change copy there; the pages pick it up. A unit test fails if any language is missing a key or has an empty string.
-- **Routes:** `/` (English), `/fr/`, `/ar/`, and under each `smart-home/`, `games/`, `websites/` and `apps/`. Arabic pages get `dir="rtl"` and the layout uses logical CSS properties, so everything mirrors, including the 3D composition, the villa, the rail, the fans and the small game. A wrong address gets one 404 page in all three languages.
+- **Routes:** `/` (English), `/fr/`, `/ar/`, and under each `smart-home/`, `games/`, `websites/`, `apps/` and `experimental/`. Arabic pages get `dir="rtl"` and the layout uses logical CSS properties, so everything mirrors, including the 3D composition, the villa, the rail, the fans and the small game. A wrong address gets one 404 page in all three languages.
 - **The main address** (`/`) opens in the visitor's own language: the one they last chose on the site, or else the first language of their phone or computer that the site speaks, or else English. `/fr/` and `/ar/` never move anyone, so a shared link opens as it was shared. The choice is kept in the browser, like the moon's, not in a cookie. The code is `src/scripts/lang.js`.
 - **Mixed text:** numbers and mixed-direction values that must stay left to right (like "7.6 MB") are marked so.
 
@@ -316,6 +328,7 @@ The four services are named on the receipt, each linked to its source.
 | **Belote, the film and pictures** | Recorded from the owner's own game, four computer players at the table | Its three characters started as Blender Studio's Ellie, Rain and Snow rigs (CC BY 4.0), changed. Credited in the footer. |
 | **Pictures of the apps and websites** (`src/assets/work/`) | The owner's own apps and sites | See [Content and claims](#content-and-claims). |
 | **Covers inside the Tasufra pictures** | Real covers of world-famous films, series, albums and books, found through Apple's public search (music, books), TVmaze (series), Wikipedia (films) and Open Library | They belong to their owners; used at the owner's risk, see [Content and claims](#content-and-claims). Said in the footer and in `THIRD_PARTY_NOTICES.md`. |
+| **The hands** (`public/hands/`, and their film) | The owner's own work, from the private repository `card-hands`. Their shape started as MakeHuman's (CC0); the cards are by Dmitry Fomin, their back by Austin Gabriel (both CC0) | Drawn with three.js r188 (MIT), which is packed into their script; its licence lies beside it. Notices in `THIRD_PARTY_NOTICES.md`; credited in the footer. |
 | **The film of the villa, the share pictures** | Recorded and taken from this site itself | The first door of the home page; the pictures shown when a link is shared. |
 | **A modern living room** (Andy Bob, [Unsplash](https://unsplash.com/photos/modern-living-room-with-beige-sofa-and-contemporary-lamp-e29s9vkVUIg)) | Free photo, Unsplash License | The room in one of Ark Home's pictures. |
 | **Blender 4.5** | GPL tool; what is made with it is the maker's own | Made the villa and its light, and the bag. Nothing of Blender is in the site. |
@@ -333,13 +346,14 @@ wrangler.jsonc          Cloudflare Workers settings
 THIRD_PARTY_NOTICES.md  licence notices for what was adapted from others
 public/
   models/               3D models: the villa, and shapes for the timeline and Connected
-  film/                 for each game, the film with sound and the four silent scenes of its strips; the villa of the home page
+  film/                 for each game, the film with sound and the four silent scenes of its strips; the villa and the hands of the home page
   share/                the picture of each page for shared links
+  hands/                the hands that play cards, a page of their own; packed by `npm run hands`, never edited here
   _headers              CSP, privacy headers and caching (Netlify / Cloudflare format)
   _redirects            the old address of the projects
   sw.js                 offline copy, installed only on request
   favicon.svg, apple-touch-icon.png
-scripts/postbuild.mjs   compresses the 3D models; writes the offline file list; allows the inline script; fails on banned names; reminds of a missing domain or contact
+scripts/postbuild.mjs   compresses the 3D models and the hands; writes the offline file list; allows the inline script; fails on banned names; reminds of a missing domain or contact
 scripts/single-file.mjs one self-contained page per language, for previews
 scripts/villa/build.py  models, furnishes and lights the villa, in Blender
 scripts/tasufra/build.py  makes the leather bag of the apps page, in Blender
@@ -347,8 +361,9 @@ src/
   i18n.ts               every word, in en / fr / ar
   site.ts               contact details, addresses of the projects in both stores, the partner, the four names, footer coordinates
   pieces.ts             the projects of one kind with their pictures, films, colours and addresses; counts them
+  hands.json            the version of the hands and their weight, written by `npm run hands`
   assets/work/          the pictures of the projects
-  assets/home/          the still picture of the villa's film
+  assets/home/          the still pictures of the villa's film and the hands'
   mark.ts               the logo's points (single source of truth)
   components/
     Layout.astro        what every page shares: head, top bar, back to top, footer
@@ -357,6 +372,7 @@ src/
     Contact.astro       the end of every page: email and WhatsApp
     Turning.astro       a headline whose first line changes
     Projects.astro      one project page: games, websites or apps
+    Experimental.astro  what is still being tried out: the hands, and what comes next for them
     Words.astro         headlines split into words for the focus pull
     Mark.astro          SVG logo
     LangScript.astro, RepairScript.astro    write lang.js and repair.js into the page
@@ -364,6 +380,7 @@ src/
     index.astro, fr/, ar/      the home page in three languages
     smart-home.astro           the smart home, also in fr/ and ar/
     [kind].astro               the three project pages, also in fr/ and ar/
+    experimental.astro         the experiments, also in fr/ and ar/
     edition/[lang].astro       the one-file editions
     404.astro                  wrong addresses, in all three languages
     sitemap.xml.ts, robots.txt.ts   for search engines, built from the site URL
@@ -372,7 +389,7 @@ src/
     fonts.css           the eleven font files the site needs
   scripts/
     main.ts             top bar, theme, focus pull, rail, cloud demo, Control, offline copy, old links
-    projects.ts         the strips, the windows, the phones on touch screens, the films, and the four doors
+    projects.ts         the strips, the windows, the phones on touch screens, the films, the five doors and the film of the hands
     flow.ts             the flowing colours of the apps page
     game-core.ts, game.ts   the small game of the games page
     lang.js             opens the main address in the visitor's language
@@ -389,19 +406,20 @@ tests/
   unit/logic.test.mjs   the logo, the count, glyph maths
   unit/copy.test.mjs    translations complete, no empty strings, no banned names, no headline periods, chapters numbered, built output clean, models compressed
   unit/projects.test.mjs   pictures and their shapes, clips and films, languages, addresses, labels, the old address and the old name
+  unit/hands.test.mjs   the hands' page: three languages, nothing private in it, its weight as the tab says it, compressed in the build
   unit/game.test.mjs    plays the small game to its end, in both directions
   unit/lang.test.mjs    the language the main address opens in
   unit/offline.test.mjs the offline copy: all or nothing, safe updates, answers without the internet
   e2e/run.mjs           browser checks against the build
 ```
 
-About 6,600 lines of source, 1,100 for the two Blender scripts and 1,300 of tests.
+About 6,800 lines of source, 1,100 for the two Blender scripts and 1,400 of tests. The packed hands are not counted.
 
 ---
 
 ## Tests and checks
 
-- **Unit tests** (`npm test`): 40 tests, **all passing** at the last run.
+- **Unit tests** (`npm test`): 44 tests, **all passing** at the last run.
   - The logo is the owner's drawing, point for point, in the page, in 3D and in the tab icon.
   - The count on the first screen counts other companies only. It ignores `data:` URLs, and files that a visitor's own browser extensions add to every page: those had made the counter show 2 to someone with two of them.
   - The glyph shape vectors pick the right letter for darkness, edges and brightness.
@@ -411,9 +429,10 @@ About 6,600 lines of source, 1,100 for the two Blender scripts and 1,300 of test
   - The built site is clean, and its 3D models are compressed and unpack to the originals.
   - The offline copy, run outside a browser: a first save is all or nothing, an update that fails leaves the old copy whole, a finished one drops files nobody needs, and saved pages answer without the internet.
   - The main address opens in the language of the device; a language chosen on the site wins; shared links stay as shared.
+  - The hands have a page in each language, with nothing in it from their workshop, and the tab tells their version and weight as they are.
 - **Build check:** `npm run build` fails on banned names.
-- **Browser tests** (`npm run test:e2e`): **235 checks, all passing** on 29 December 2026, in 16 parts that run four at a time; about 20 seconds on a Mac. `npm run test:e2e -- films game` runs only those two. The parts:
-  - `home`: the four doors, their films and links, the button that stops them, the numbers, the names, old links to the chapters;
+- **Browser tests** (`npm run test:e2e`): **262 checks, all passing** on 29 December 2026, in 17 parts that run four at a time; about 25 seconds on a Mac. `npm run test:e2e -- films game` runs only those two. The parts:
+  - `home`: the five doors, their films and links, the button that stops them, the numbers, the names, old links to the chapters;
   - `languages`: every screen of the smart home page in each language, no errors, no request to another company, the right `lang` and `dir`;
   - `bar`: the tabs, the globe, the moon and the phone menu, by mouse, touch and keys, and nothing overlapping at any width;
   - `pages`: the nine project pages, their pictures, languages and labels, fitting a phone;
@@ -422,11 +441,15 @@ About 6,600 lines of source, 1,100 for the two Blender scripts and 1,300 of test
   - `windows`: the websites scroll, move on to the next page, stop with their button and follow a press on a name; from right to left in Arabic;
   - `games`: the strips open by themselves, by pointer, keyboard and finger, and stop with their button; a finger that comes down just as a strip opens by itself doesn't start the film;
   - `films`: the whole film with sound, one after another, while the strips wait;
+  - `hands`: the tab in each language, its film and its button; the hands are not fetched before that, open in the same language, play the card that is pressed, and lead back;
   - `villa`: the cloud demo, pressing rooms and the gate, the dots, the three buttons;
   - `rail`: the chapter names at the edge, out of the way until their line is pointed at;
   - `setup`, `top`, `game` (played through from start to end), `offline` (the saved copy with the network off) and `plain` (no JavaScript, and no WebGL).
 
   On a Mac the runner uses the real graphics chip. Elsewhere the processor draws the 3D, a few pictures a second, and every wait is six times as long. It looks after its own server.
+- **Fourth round of 29 December 2026 (the experiments).**
+  - **By eye:** the new page, the home page and the top bar, in three languages, in light and dark, on a computer, a tablet and a phone width. The bar on both sides of the width where it becomes a menu.
+  - **The hands' page** in Chrome and in Safari's own engine on the Mac (WebKit), at a computer's and a phone's size, by mouse and by finger, in three languages, under the headers of the live site: nothing blocked, no errors, 60 pictures a second. In Safari on the iPhone simulator (iOS 27) the tab's film plays, the hands open in about two seconds, a tap plays its card, four fast taps play four, and after a visit to another app everything is still there; 46 to 59 pictures a second, on a Mac that was busy with other things. Not tried on a real phone; an old one may be slow.
 - **Third round of 29 December 2026 (Ark Labs, the home page, the flowing background).**
   - **By eye:** the five pages on a computer, a tablet and a phone width, with samples of all three languages in light and dark.
   - **Contrast** on the flowing background, for the text of every app: never below 5.1:1.
@@ -462,15 +485,16 @@ About 6,600 lines of source, 1,100 for the two Blender scripts and 1,300 of test
 
 | File | Size |
 |---|---|
-| HTML per page (CSS inlined) | home 66 KB, smart home 82 KB, project pages 65–70 KB; 17–20 KB compressed |
-| Main script | 9 KB, 4 KB compressed |
+| HTML per page (CSS inlined) | home 68 KB, smart home 83 KB, project pages 66–71 KB, experiments 62–64 KB; 16–20 KB compressed |
+| Main script | 10 KB, 4 KB compressed |
 | 3D engine incl. three.js (`stage` and `util`, loaded in the background) | ~650 KB, ~165 KB compressed |
 | Scenes, each loaded when reached | rented 18 KB, house 11 KB, night 8 KB, device 8 KB, hero 4 KB, network 3 KB, places 3 KB, dawn 2 KB; the 46 KB model loader is shared |
 | Villa | 646 KB, 369 KB as sent, once for all its scenes |
 | Small game | 17 KB, 8 KB compressed |
 | Project pages: script | 5 KB, 2 KB compressed |
 | Flowing background | 3 KB, 2 KB compressed |
-| Films | with sound: *Ichir* 4.4 MB, the untitled game 7.6 MB, *Belote* 5.6 MB, only when asked; the twelve silent scenes 4.5 MB together (0.25 to 0.65 MB each), one by one as their strips open; the villa of the home page 0.5 MB |
+| Films | with sound: *Ichir* 4.4 MB, the untitled game 7.6 MB, *Belote* 5.6 MB, only when asked; the twelve silent scenes 4.5 MB together (0.25 to 0.65 MB each), one by one as their strips open; the villa of the home page 0.5 MB, the hands 0.7 MB |
+| The hands, only after a press on their button | 9.4 MB on a computer, 6.9 MB on a phone: their shape 3.8 MB, the skin 3.5 MB (0.9 MB on a phone), the cards 1 MB |
 | Pages of the websites | 1.2 to 1.4 MB for a computer, 0.9 to 1.0 MB for a phone; only in the visitor's own language and size, each fetched just before its turn |
 | Fonts | 11 files, ~300 KB; a visitor gets 170 KB of them (en, fr) or 235 KB (ar) |
 | Share pictures, and the other 3D models | 70 to 200 KB each, never loaded by the pages; 180 KB together (the build compresses the models: Cloudflare doesn't) |
@@ -480,11 +504,12 @@ What a phone downloads, measured in Chrome from a server that compresses what Cl
 
 | Page | First screen | To the end |
 |---|---|---|
-| Home | 1.4 MB (ar 1.5 MB) | 2.5 MB (ar 2.6 MB), films of the doors included |
+| Home | 1.4 MB (ar 1.5 MB) | 3.2 MB (ar 3.3 MB), films of the doors included |
 | `/smart-home/` | 0.8 MB (ar 0.9 MB) | 0.9 MB (ar 1.0 MB) |
 | `/games/` | 1.3 MB | 3.3 MB; 5.8 MB if every scene has played |
 | `/websites/` | 1.3 MB | 1.4 MB, more as further pages scroll by |
 | `/apps/` | 1.6 MB (ar 1.7 MB) | 2.0 MB (ar 2.1 MB) |
+| `/experimental/` | 0.8 MB (ar 0.9 MB) | the same: its film is on the first screen |
 
 `/games/` is the heaviest because its scenes play by themselves; with a data saver they don't.
 
@@ -600,12 +625,17 @@ What a phone downloads, measured in Chrome from a server that compresses what Cl
    - **Apps:** a background that flows, and links to Google Play for Diwan, B&M Rim, Moushriv and Jaavar Jak.
    - **Websites:** Larkab, put online at an address of its own without a change to its page, and Overcode as a partner. Clean Team has an address here too.
    - **Found on the way, and fixed:** on phones the buttons of the first screen touched its lower edge. On the iPhone the strips under Safari's bars stayed white on the apps page. Many of Larkab's photos no longer exist at their source, so its picture here shows a section where they do.
+21. **A tab for experiments (29 December 2026).** "This is perfect. Can you create a private repo of this and add it to my arkmauritania.com website as a new tab called experimental or something like that, and explain what version 3 is going to do in it." The owner said this of the second version of two hands that play cards, which until then only they could open. They approved the plan and its English words.
+   - **The page:** a silent film of the hands, a button that opens them, and what version 3 will do. A fifth tab, a fifth door on the home page across the whole width, and a first sentence of its own for WhatsApp.
+   - **The hands** got a private repository of their own. Only their finished page comes here.
+   - **The page doesn't say whose hands** version 3 will be made from. It says that the photos and the film stay private and that the fingerprints will be made up.
+   - **Found on the way, and fixed:** five tabs in French no longer fitted beside the button below 1000 px, so the bar becomes a menu a little earlier. The wide door cut the top off the right hand, so it shows a higher part of the film.
 
 ---
 
 ## Known limitations and next steps
 
-- **Not yet tested** on a real phone or in Firefox. What Safari has seen of the site since the villa came is under [Tests and checks](#tests-and-checks).
+- **Not yet tested** on a real phone or in Firefox, the hands included. What Safari has seen of the site since the villa came is under [Tests and checks](#tests-and-checks).
 - **Speed on phones** is unmeasured: a slowed-down Mac says little about a phone's graphics chip. Check the villa's chapters (real 3D) on a mid-range phone first. The sharpness goes down by itself when frames are slow.
 - **Accessibility:** structure, focus styles, reduced motion, the plain page and labelled controls are in place; glass headlines keep their real words in the page. A pass with a real screen reader is still to do.
 - **iPhone, night chapters of the smart home:** the strip behind the clock stays light. Safari picks its colour once, when the page opens.
@@ -623,4 +653,5 @@ What a phone downloads, measured in Chrome from a server that compresses what Cl
 - **Liquid glass** after LiquidGlass by @ybouane, MIT
 - **Fluted glass seams** after the shaders library by Shader Effects Inc., MIT
 - **Design review:** unslop by Damir Sokolovsky, CC BY 4.0
+- **The hands:** shape from MakeHuman, cards by Dmitry Fomin and Austin Gabriel, all CC0
 - **Engineering approach:** ponytail by Dietrich Gebert, MIT

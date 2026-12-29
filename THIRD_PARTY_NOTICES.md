@@ -154,6 +154,14 @@ Screenshots of live sites.
 
 They are not covered by any licence of this repository. Nothing here suggests that their owners know or support this site.
 
+## The hands that play cards (`public/hands/`, `public/film/hands.mp4`)
+
+The owner's own work, except:
+
+- **three.js** r188, © 2010–2026 three.js authors, MIT License. It is packed into `hands.js`; the text of its licence lies beside it, in `three-licence.txt`, and must stay with every copy.
+- **Shape of the hands:** started from the body of [MakeHuman](https://github.com/makehumancommunity/makehuman), CC0. Changed: fitted to a hand of the owner's, made finer, with new nails and skin.
+- **Card faces:** the [English pattern](https://commons.wikimedia.org/wiki/Category:SVG_English_pattern_playing_cards) by Dmitry Fomin, CC0. **Card back:** from [Public Domain and CC0 Playing Cards](https://github.com/AustinGabriel/Public-Domain-and-CC0-Playing-Cards) by Austin Gabriel, CC0.
+
 ## The bag (`src/assets/work/tasufra-back.webp`, `tasufra-front.webp`)
 
 Made for this site by `scripts/tasufra/build.py`, in [Blender](https://www.blender.org). Nothing in it comes from anyone else.

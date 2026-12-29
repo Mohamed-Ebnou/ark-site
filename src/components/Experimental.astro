@@ -1,0 +1,62 @@
+---
+// What we are still trying out: for now a pair of hands that play cards, and what comes next for them.
+// The picture is a short silent film (src/scripts/projects.ts plays it while it is seen). The hands themselves are a page
+// of their own, public/hands, and are only downloaded when somebody asks for them. That page is packed from another
+// repository, which is private: `npm run hands` puts it here, with src/hands.json. Nothing in public/hands is edited by hand.
+import Contact from './Contact.astro';
+import Layout from './Layout.astro';
+import Words from './Words.astro';
+import { copy, fill, megabytes, pageFor, type Lang } from '../i18n';
+import still from '../assets/home/hands.webp';
+import hands from '../hands.json';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = copy[lang].kinds.experimental, { lab, work } = copy[lang];
+const open = lang === 'en' ? '/hands/' : `/hands/${lang}/`;
+const whole = (bytes: number) => megabytes(Math.round(bytes / 1e6) * 1e6, lang);
+---
+<Layout lang={lang} title={t.title} description={t.body} path={(l) => pageFor(l, 'experimental')} page="experimental">
+  <main id="main" class="projects lab">
+    <div class="wrap">
+      <header class="head">
+        <Words as="h1" text={t.title} />
+        <p class="body reveal">{t.body}</p>
+      </header>
+      <div class="pieces">
+        <article class="piece reveal" id="hands">
+          {/* The button below is the way in for the keyboard and for who listens; the picture is a larger place to press. */}
+          <a class="view" href={open} tabindex="-1" aria-hidden="true">
+            <img src={still.src} width={still.width} height={still.height} alt="" decoding="async" />
+            <video data-clip="/film/hands.mp4" muted loop playsinline preload="none" tabindex="-1"></video>
+          </a>
+          <div class="piece-words">
+            <h2>{lab.hands.name}</h2>
+            <p class="piece-label">{fill(lab.hands.version, { n: hands.version })}</p>
+            <p>{lab.hands.text}</p>
+            <div class="actions">
+              <a class="btn primary" href={open} aria-describedby="hands-size">{lab.hands.open}</a>
+              <span class="meta" id="hands-size">{fill(lab.hands.size, { computer: whole(hands.computer), phone: whole(hands.phone) })}</span>
+            </div>
+          </div>
+          <div class="keys">
+            <button class="btn round pause" type="button" data-pause hidden aria-label={work.pause} data-off={work.pause} data-on={work.resume}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5h3v14H8zM13 5h3v14h-3z" /><path class="i-play" d="M8 5.5v13l10.5-6.5z" /></svg>
+            </button>
+          </div>
+        </article>
+      </div>
+      <section class="next" id="next">
+        <header class="head">
+          <Words text={lab.next.title} />
+          <p class="body reveal">{lab.next.body}</p>
+        </header>
+        <ul class="offers">
+          {lab.next.items.map((item) => <li class="reveal"><h3>{item.title}</h3><p>{item.text}</p></li>)}
+        </ul>
+        <p class="body reveal">{lab.next.after}</p>
+      </section>
+    </div>
+    <Contact lang={lang} page="experimental" />
+  </main>
+</Layout>

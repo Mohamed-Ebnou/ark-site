@@ -65,10 +65,10 @@ test('every game has its film, and four strips with a name, a still and a short 
   const games = of('games').map((it) => it.id);
   for (const lang of langs) for (const it of copy[lang].work.items.filter((it) => it.kind === 'games')) assert.equal(new Set(it.parts).size, 4, `${lang}: ${it.id}`);
   for (const name of stills) assert.ok(Math.abs(shape(name) - 9 / 16) < 0.01, name);
-  assert.deepEqual(seen('public/film'), games.flatMap((id) => [`${id}.mp4`, ...[1, 2, 3, 4].map((n) => `${id}-${n}.mp4`)]).concat('villa.mp4').sort());
+  assert.deepEqual(seen('public/film'), games.flatMap((id) => [`${id}.mp4`, ...[1, 2, 3, 4].map((n) => `${id}-${n}.mp4`)]).concat('hands.mp4', 'villa.mp4').sort());
   for (const id of games) assert.ok(statSync(`public/film/${id}.mp4`).size < 8e6, `${id}.mp4`);
-  const clips = seen('public/film').filter((f) => /-\d\.mp4$|^villa/.test(f)).map((f) => statSync(join('public/film', f)).size);
-  assert.ok(Math.max(...clips) < 7e5 && clips.reduce((a, b) => a + b) < 5e6, 'the clips play by themselves: they must stay small');
+  const clips = seen('public/film').filter((f) => /-\d\.mp4$|^(hands|villa)/.test(f)).map((f) => statSync(join('public/film', f)).size);
+  assert.ok(Math.max(...clips) < 7e5 && clips.reduce((a, b) => a + b) < 6e6, 'the clips play by themselves: they must stay small');
 });
 
 test('a page of websites asks only for pictures in its own language (when dist exists)', { skip: !existsSync('dist/websites') }, () => {

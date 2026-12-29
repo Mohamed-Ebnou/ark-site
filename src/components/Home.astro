@@ -1,5 +1,5 @@
 ---
-// The home page: who we are, in one screen after the other. Everything we make is behind one of four doors, each with a
+// The home page: who we are, in one screen after the other. Everything we make is behind one of five doors, each with a
 // picture that moves while it is seen (src/scripts/projects.ts). The numbers are counted from the lists of projects.
 import Contact from './Contact.astro';
 import Layout from './Layout.astro';
@@ -9,6 +9,7 @@ import { copy, pageFor, pathFor, tabs, type Lang } from '../i18n';
 import { asciiMark } from '../mark';
 import { counts, pieces } from '../pieces';
 import { people } from '../site';
+import hands from '../assets/home/hands.webp';
 import villa from '../assets/home/villa.webp';
 
 interface Props { lang: Lang }
@@ -18,6 +19,12 @@ const game = pieces(lang, 'games')[1].scenes![2]; // the ride through the ruined
 const site = pieces(lang, 'websites')[0];
 const { bag } = pieces(lang, 'apps').find((p) => p.bag)!;
 const figures = counts();
+/** Behind the other doors a short silent film goes round. */
+const films = {
+  'smart-home': { still: villa, clip: '/film/villa.mp4' },
+  games: { still: game.still, clip: game.clip },
+  experimental: { still: hands, clip: '/film/hands.mp4' },
+};
 ---
 <Layout lang={lang} title={t.meta.title} description={t.meta.description} path={pathFor} page="home">
   <main id="main">
@@ -62,8 +69,8 @@ const figures = counts();
                   </div>
                 ) : (
                   <div class="view">
-                    {[tab === 'games' ? game.still : villa].map((still) => <img src={still.src} width={still.width} height={still.height} alt="" loading="lazy" decoding="async" />)}
-                    <video data-clip={tab === 'games' ? game.clip : '/film/villa.mp4'} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+                    {[films[tab].still].map((still) => <img src={still.src} width={still.width} height={still.height} alt="" loading="lazy" decoding="async" />)}
+                    <video data-clip={films[tab].clip} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
                   </div>
                 )}
                 <h3>{t.kinds[tab].name}<span class="go" aria-hidden="true"></span></h3>

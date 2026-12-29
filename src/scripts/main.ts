@@ -302,7 +302,7 @@ if (play) {
   new IntersectionObserver(([e]) => toTop.classList.toggle('away', e.isIntersecting)).observe(play);
 }
 
-// The project pages and the four doors of the home page: what moves there, and the films of the games.
+// The project pages, the experiments and the doors of the home page: what moves there, and the films of the games.
 const projects = $('.projects, .doors');
 if (projects) import('./projects').then((m) => m.start(projects));
 
