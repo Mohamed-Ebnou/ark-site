@@ -5,7 +5,8 @@
 //               starts the whole film, with sound.
 //   a website   a window in which its pages scroll by, one after the other. A press opens the site.
 //   an app      one phone. Two more slide out from behind it when it is pointed at, reached with the keyboard, or in the
-//               middle of a phone's screen.
+//               middle of a phone's screen. An app with one picture stands alone.
+//   Tasufra     three phones in a leather bag. They rise out of it at the same moments.
 import Layout from './Layout.astro';
 import Words from './Words.astro';
 import { copy, fill, kindFor, megabytes, type Kind, type Lang } from '../i18n';
@@ -26,8 +27,9 @@ const list = pieces(lang, kind);
         <ul class={`pieces of-${kind}`}>
           {list.map((p, i) => {
             const loading = i === 0 ? 'eager' : 'lazy';
+            const label = p.link ? (kind === 'websites' ? work.visit : work.store) : kind === 'games' && !p.quiet && work.soon;
             return (
-              <li class="piece reveal" data-piece={p.id}>
+              <li class:list={['piece', 'reveal', { wide: i === 0 || p.bag, single: p.screens && p.screens.length === 1 }]} data-piece={p.id}>
                 {p.scenes && (
                   <div class="strips" role="group" aria-label={p.name}>
                     {p.scenes.map((s, n) => (
@@ -54,10 +56,28 @@ const list = pieces(lang, kind);
                 )}
                 {p.screens && (
                   /* Without a link of its own the card can still be reached with the keyboard, so its phones slide out there too. */
-                  <div class="trio" role={p.link ? undefined : 'group'} aria-label={p.link ? undefined : p.name} tabindex={p.link ? undefined : 0}>
-                    {[1, 2, 0].map((n) => (
+                  <div class="trio" {...(p.link || !p.screens[1] ? {} : { role: 'group', 'aria-label': p.name, tabindex: 0 })}>
+                    {[1, 2, 0].filter((n) => p.screens[n]).map((n) => (
                       <img class={n ? 'side' : undefined} style={n ? `--dir:${n === 1 ? -1 : 1}` : undefined} src={p.screens[n].src} width={p.screens[n].width} height={p.screens[n].height} alt="" loading={loading} decoding="async" />
                     ))}
+                  </div>
+                )}
+                {p.bag && (
+                  <div class="bag" role="group" aria-label={`${p.name}: ${p.bag.phones.map((phone) => phone.name).join(', ')}`} tabindex="0">
+                    <div class="bag-in">
+                      <img class="leather" src={p.bag.back.src} width={p.bag.back.width} height={p.bag.back.height} alt="" loading={loading} decoding="async" />
+                      <div class="pack">
+                        {p.bag.phones.map((phone, n) => (
+                          <div class="phone" style={`--n:${n}`}>
+                            <p>{phone.name}</p>
+                            <div class="screen">
+                              {phone.screens.map((s) => <img src={s.src} width={s.width} height={s.height} alt="" loading={loading} decoding="async" />)}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <img class="leather" src={p.bag.front.src} width={p.bag.front.width} height={p.bag.front.height} alt="" loading={loading} decoding="async" />
+                    </div>
                   </div>
                 )}
                 <div class="piece-words">
@@ -66,7 +86,7 @@ const list = pieces(lang, kind);
                       : p.link ? <a href={p.link} target="_blank" rel="noreferrer noopener">{p.name}</a>
                       : p.name}
                   </h2>
-                  {!p.quiet && <p class="piece-label">{p.link ? (kind === 'websites' ? work.visit : work.store) : work.soon}{p.link && <span class="go" aria-hidden="true"></span>}</p>}
+                  {label && <p class="piece-label">{label}{p.link && <span class="go" aria-hidden="true"></span>}</p>}
                   <p>{p.text}</p>
                   {p.film && (
                     <p class="piece-note" id={`${p.id}-note`}>
@@ -75,7 +95,7 @@ const list = pieces(lang, kind);
                     </p>
                   )}
                 </div>
-                {!p.screens && (
+                {kind !== 'apps' && (
                   <div class="keys" role="group" aria-label={p.name}>
                     {p.pages && p.pages.length > 1 && p.pages.map((page, n) => (
                       <button class="key" type="button" data-key aria-pressed={String(n === 0)}>{page.name}</button>

@@ -21,7 +21,9 @@ function size(name) {
 }
 const shape = (name) => { const [w, h] = size(name); return h / w; };
 
-const screens = of('apps').flatMap((it) => [1, 2, 3].map((n) => `${it.id}-${n}.webp`));
+/** An app has three pictures, or one as long as there are no more. Tasufra is a bag with three apps in it. */
+const alone = ['drive', 'elwessit', 'livrar'], bag = ['music', 'films', 'books'], leather = ['tasufra-back.webp', 'tasufra-front.webp'];
+const screens = of('apps').flatMap((it) => (it.id === 'tasufra' ? bag : [it.id])).flatMap((id) => (alone.includes(id) ? [1] : [1, 2, 3]).map((n) => `${id}-${n}.webp`));
 const stills = of('games').flatMap((it) => [1, 2, 3, 4].map((n) => `${it.id}-${n}.webp`));
 /** Every page of every website: one picture for each language, or one for all if the site has only one language. */
 const tall = of('websites').flatMap((it) => (it.parts ?? ['']).flatMap((_, i) => {
@@ -38,11 +40,17 @@ test('the same projects, of the same kind and in the same order, in every langua
 });
 
 test('every project has its pictures, and there is no picture without a project', () => {
-  assert.deepEqual(seen(work), [...screens, ...stills, ...tall.flatMap((name) => [`${name}.webp`, `${name}-phone.webp`])].sort());
+  assert.deepEqual(seen(work), [...screens, ...leather, ...stills, ...tall.flatMap((name) => [`${name}.webp`, `${name}-phone.webp`])].sort());
 });
 
 test('all pictures of the apps have the shape of the same phone, so that they stand equally tall', () => {
   for (const name of screens) assert.ok(Math.abs(shape(name) - 1305 / 600) < 0.01, `${name}: ${size(name).join(' × ')}`);
+});
+
+test('the two halves of the bag fit on each other, and are no heavier than they need to be', () => {
+  assert.deepEqual(size(leather[0]), size(leather[1]));
+  for (const name of leather) assert.ok(statSync(join(work, name)).size < 2e5, name);
+  for (const lang of langs) assert.equal(new Set(copy[lang].work.items.find((it) => it.id === 'tasufra').parts).size, bag.length, lang);
 });
 
 test('the pages of the websites are tall enough to scroll, on a computer and on a phone', () => {
@@ -81,15 +89,19 @@ test('the first name of the untitled game is nowhere on the site', () => {
 
 test('addresses belong to a project that exists, and every website has one', () => {
   for (const id of [...Object.keys(links), ...quiet]) assert.ok(items.some((it) => it.id === id), id);
+  for (const it of of('apps').filter((it) => links[it.id])) assert.match(links[it.id], /^https:\/\/apps\.apple\.com\/us\/app\/[\w%-]+\/id\d+$/, it.id);
   for (const it of items.filter((it) => it.kind === 'websites')) assert.match(links[it.id], /^https:\/\//, it.id);
 });
 
-test('Ark Home and the untitled game have no label, and the others say what they are (when dist exists)', { skip: !existsSync('dist/apps') }, () => {
+test('an app shows its link in the App Store or nothing, a game that it is coming, a website that it can be visited (when dist exists)', { skip: !existsSync('dist/apps') }, () => {
   for (const lang of langs) {
     const { soon, store, visit } = copy[lang].work;
     const apps = page(lang, 'apps');
-    assert.ok(card(apps, 'ark-home') && !card(apps, 'ark-home').includes('piece-label'), `${lang}: Ark Home`);
-    assert.ok(card(apps, 'films').includes(soon) && card(apps, 'diwan').includes(store), `${lang}: films, Diwan`);
+    assert.ok(!apps.includes(soon), `${lang}: no app says that it is coming`);
+    for (const { id } of of('apps')) {
+      if (links[id]) assert.ok(card(apps, id).includes(store) && card(apps, id).includes(`href="${links[id]}"`), `${lang}: ${id}`);
+      else assert.ok(!card(apps, id).includes('piece-label'), `${lang}: ${id}`);
+    }
     assert.ok(card(page(lang, 'websites'), 'sqs').includes(visit), `${lang}: SQS`);
     const games = page(lang, 'games');
     assert.ok(card(games, 'ichir').includes(soon) && !card(games, 'untitled').includes('piece-label'), `${lang}: the games`);

@@ -386,14 +386,39 @@ main, .bar, .foot { position: relative; z-index: 1; }
 .of-apps .piece:is(:focus-within, .open) { --open: 1; }
 @media (hover: hover) {
   .of-apps .piece:hover { --open: 1; }
+  .of-apps .piece:hover .screen img:not(:first-child) { animation: next-picture 2.6s calc(1.5s + var(--n) * 0.3s) linear; }
+  .of-apps .piece:hover .screen img:nth-child(3) { animation-delay: calc(3.75s + var(--n) * 0.3s); }
   .of-apps:has(.piece:hover) .piece:not(:hover) > * { opacity: 0.42; }
 }
-/* Side by side where there is room for six phones in a row. An odd number gives the first app the whole row. */
+/* Tasufra: three phones in a leather bag, between its far side and its near one (scripts/tasufra/build.py). They rise out of
+   it, then each goes once through its three pictures. --w is the width of a phone; the pictures of the bag are 4.4 wide. */
+.bag { grid-area: show; container-type: inline-size; --w: min(17cqi, var(--most)); --most: max(110px, (100svh - 280px) / 3.48); } /* raised phones, their names and the words below fit under the header */
+.bag:focus-visible { border-radius: 24px; }
+.bag-in { position: relative; isolation: isolate; width: calc(4.4 * var(--w)); margin-inline: auto; padding-block-start: calc(1.42 * var(--w) + 30px); }
+.leather { display: block; width: 100%; height: auto; }
+.leather:first-child { position: absolute; inset-block-end: 0; inset-inline: 0; z-index: -1; }
+.pack { position: absolute; inset-inline: 0; inset-block-start: calc(0.72 * var(--w) + 30px); display: flex; justify-content: center; gap: calc(0.09 * var(--w)); }
+.leather:last-child { position: relative; }
+.phone { position: relative; width: var(--w); transform: translateY(calc(var(--open, 0) * -0.7 * var(--w))); transition: transform var(--slow) var(--ease) calc(var(--n) * 70ms); }
+.phone p { position: absolute; inset-inline: 0; inset-block-end: calc(100% + 8px); text-align: center; font-size: 14px; line-height: 20px; color: var(--muted); opacity: var(--open, 0); transition: opacity var(--mid) var(--ease) calc(var(--open, 0) * 300ms); }
+.screen { position: relative; overflow: clip; border-radius: calc(var(--w) * 0.135); box-shadow: var(--edge); }
+.screen img { display: block; width: 100%; height: auto; }
+.screen img:not(:first-child) { position: absolute; inset: 0; opacity: 0; }
+@keyframes next-picture { 14%, 86% { opacity: 1; } }
+.of-apps .piece:is(:focus-within, .open) .screen img { animation: next-picture 2.6s calc(1.5s + var(--n) * 0.3s) linear; }
+.of-apps .piece:is(:focus-within, .open) .screen img:nth-child(3) { animation-delay: calc(3.75s + var(--n) * 0.3s); }
+.of-apps .piece .screen img:first-child { animation: none; }
+/* Side by side where there is room for six phones in a row. Ark Home and the bag have a row of their own, and apps with one
+   picture stand three in a row, their phone as large as all the others. */
 @media (min-width: 1000px) {
-  .of-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .of-apps { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .of-apps .piece { grid-column: span 3; }
   .trio { --w: 29cqi; --gap: 3.6cqi; }
-  .of-apps .piece:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
-  .of-apps .piece:first-child:nth-last-child(odd) .trio { --w: 18.6cqi; --gap: 2.4cqi; }
+  .of-apps .wide { grid-column: 1 / -1; }
+  .wide .trio { --w: 18.6cqi; --gap: 2.4cqi; }
+  .of-apps .single { grid-column: span 2; }
+  .single .trio { --w: calc(43.5cqi + 4.06px); } /* 29cqi of the wider cards */
+  .bag { --w: min(15cqi, var(--most)); }
 }
 @media (max-width: 760px) {
   .projects { padding-block: 104px 96px; }
@@ -403,11 +428,13 @@ main, .bar, .foot { position: relative; z-index: 1; }
   .of-websites .keys { justify-content: space-between; }
   .window { aspect-ratio: 390 / 760; max-height: calc(100svh - 150px); border-radius: 20px; }
   .trio { --w: 46cqi; --gap: 4cqi; }
+  .bag { --w: calc(100cqi / 4.4); margin-inline: calc(-1 * var(--pad)); }
 }
 /* Asked for less motion: the phones stand side by side from the start, and strips and pages change at once. */
 @media (prefers-reduced-motion: reduce) {
   .of-apps .piece { --open: 1; }
-  .strip, .strip *, .strip::before, .strip::after, .page:is(.now, .gone), .trio img { transition: none; }
+  .strip, .strip *, .strip::before, .strip::after, .page:is(.now, .gone), .trio img, .phone, .phone p { transition: none; }
+  .of-apps .piece .screen img { animation: none !important; }
   .key[aria-pressed='true']::after { transform: none; }
 }
 

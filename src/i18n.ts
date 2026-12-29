@@ -107,11 +107,11 @@ const en = {
     kinds: { film: 'Film', album: 'Album', book: 'Book' },
   },
   // The three project pages, one for each kind (src/components/Projects.astro). In work.items, `parts` are the names of
-  // a game's four strips, or of a website's pages.
+  // a game's four strips, of a website's pages, or of the three apps in the bag.
   kinds: {
     games: { name: 'Games', title: 'Our games', body: 'On their way. Every strip is a scene from the game. Press the open one to watch the film, with sound.' },
     websites: { name: 'Websites', title: 'Our websites', body: 'Live now. Press one to open it.' },
-    apps: { name: 'Mobile apps', title: 'Our mobile apps', body: 'For running the house, for watching, reading and listening, and for finding a home.' },
+    apps: { name: 'Mobile apps', title: 'Our mobile apps', body: 'For running the house, for watching, reading and listening, and for finding a home, shopping, school and getting around.' },
   },
   work: {
     watch: 'Watch with sound',
@@ -133,12 +133,16 @@ const en = {
       { id: 'sqs', kind: 'websites', name: 'SQS', text: 'A body shop in Nouakchott, and cars bought at auction in the USA', parts: ['Home', 'Services', 'USA Import'] },
       { id: 'clean-team', kind: 'websites', name: 'Clean Team', text: 'Professional cleaning for homes, offices and building sites' },
       { id: 'ark-home', kind: 'apps', name: 'Ark Home', text: 'The app that runs your whole house' },
-      { id: 'films', kind: 'apps', name: 'Tasufra films', text: 'Movies and series, on the TV and the phone' },
-      { id: 'music', kind: 'apps', name: 'Tasufra music', text: 'Your music, in every room' },
-      { id: 'books', kind: 'apps', name: 'Tasufra books', text: 'Books and comics, wherever you read' },
+      { id: 'tasufra', kind: 'apps', name: 'Tasufra', text: 'Films, music and books in one bag', parts: ['Music', 'Films', 'Books'] },
       { id: 'diwan', kind: 'apps', name: 'Diwan', text: 'A library of Arabic praise poetry, to read and to hear' },
       { id: 'warsh', kind: 'apps', name: 'Warsh Mushaf', text: 'The Quran in the reading of Warsh, page by page' },
       { id: 'seken', kind: 'apps', name: 'Seken', text: 'Homes to rent and buy in Mauritania' },
+      { id: 'bmrim', kind: 'apps', name: 'B&M Rim', text: 'Clothes, perfume and beauty, ordered from the phone' },
+      { id: 'moushriv', kind: 'apps', name: 'Moushriv', text: 'Timetable, absences and results, for school and family' },
+      { id: 'jaavar', kind: 'apps', name: 'Jaavar Jak', text: 'Meals, groceries and shopping, delivered' },
+      { id: 'drive', kind: 'apps', name: 'Drive', text: 'Rides and couriers in Nouakchott' },
+      { id: 'elwessit', kind: 'apps', name: 'El Wessit', text: 'A marketplace for cars and homes' },
+      { id: 'livrar', kind: 'apps', name: 'Livrar', text: 'Shops and restaurants that deliver' },
     ],
   },
   setup: {
@@ -326,7 +330,7 @@ const fr: Copy = {
   kinds: {
     games: { name: 'Jeux', title: 'Nos jeux', body: 'Ils arrivent. Chaque bande est une scène du jeu. Touchez celle qui est ouverte pour voir le film, avec le son.' },
     websites: { name: 'Sites web', title: 'Nos sites web', body: "En ligne. Touchez-en un pour l'ouvrir." },
-    apps: { name: 'Applis mobiles', title: 'Nos applis mobiles', body: 'Pour piloter la maison, regarder, lire, écouter, et trouver un logement.' },
+    apps: { name: 'Applis mobiles', title: 'Nos applis mobiles', body: "Pour piloter la maison, regarder, lire et écouter, trouver un logement, faire ses achats, suivre l'école et se déplacer." },
   },
   work: {
     watch: 'Voir avec le son',
@@ -348,12 +352,16 @@ const fr: Copy = {
       { id: 'sqs', kind: 'websites', name: 'SQS', text: 'Une carrosserie à Nouakchott, et des voitures achetées aux enchères aux États-Unis', parts: ['Accueil', 'Services', 'Import USA'] },
       { id: 'clean-team', kind: 'websites', name: 'Clean Team', text: 'Nettoyage professionnel de maisons, de bureaux et de chantiers' },
       { id: 'ark-home', kind: 'apps', name: 'Ark Home', text: "L'app qui pilote toute la maison" },
-      { id: 'films', kind: 'apps', name: 'Tasufra films', text: 'Films et séries, sur la télé et le téléphone' },
-      { id: 'music', kind: 'apps', name: 'Tasufra musique', text: 'Votre musique, dans chaque pièce' },
-      { id: 'books', kind: 'apps', name: 'Tasufra livres', text: 'Livres et BD, où que vous lisiez' },
+      { id: 'tasufra', kind: 'apps', name: 'Tasufra', text: 'Films, musique et livres dans un seul sac', parts: ['Musique', 'Films', 'Livres'] },
       { id: 'diwan', kind: 'apps', name: 'Diwan', text: 'Une bibliothèque de poésie arabe de louange, à lire et à écouter' },
       { id: 'warsh', kind: 'apps', name: 'Warsh Mushaf', text: 'Le Coran selon la lecture de Warsh, page par page' },
       { id: 'seken', kind: 'apps', name: 'Seken', text: 'Des logements à louer et à vendre en Mauritanie' },
+      { id: 'bmrim', kind: 'apps', name: 'B&M Rim', text: 'Vêtements, parfums et beauté, commandés depuis le téléphone' },
+      { id: 'moushriv', kind: 'apps', name: 'Moushriv', text: "Emploi du temps, absences et résultats, pour l'école et la famille" },
+      { id: 'jaavar', kind: 'apps', name: 'Jaavar Jak', text: 'Repas, courses et shopping, livrés' },
+      { id: 'drive', kind: 'apps', name: 'Drive', text: 'Trajets et coursiers à Nouakchott' },
+      { id: 'elwessit', kind: 'apps', name: 'El Wessit', text: 'Un marché pour les voitures et les logements' },
+      { id: 'livrar', kind: 'apps', name: 'Livrar', text: 'Des boutiques et des restaurants qui livrent' },
     ],
   },
   setup: {
@@ -537,7 +545,7 @@ const ar: Copy = {
   kinds: {
     games: { name: 'ألعاب', title: 'ألعابنا', body: 'في الطريق إليكم. كل شريط مشهد من اللعبة. اضغط على الشريط المفتوح لتشاهد الفيلم مع الصوت.' },
     websites: { name: 'مواقع', title: 'مواقعنا', body: 'متاحة الآن. اضغط على موقع لفتحه.' },
-    apps: { name: 'تطبيقات الهاتف', title: 'تطبيقاتنا للهاتف', body: 'لإدارة البيت، وللمشاهدة والقراءة والاستماع، وللبحث عن سكن.' },
+    apps: { name: 'تطبيقات الهاتف', title: 'تطبيقاتنا للهاتف', body: 'لإدارة البيت، وللمشاهدة والقراءة والاستماع، وللبحث عن سكن، وللتسوّق والمدرسة والتنقّل.' },
   },
   work: {
     watch: 'شاهد مع الصوت',
@@ -559,12 +567,16 @@ const ar: Copy = {
       { id: 'sqs', kind: 'websites', name: 'SQS', text: 'ورشة سمكرة وطلاء في نواكشوط، وسيارات من المزادات الأمريكية', parts: ['الرئيسية', 'خدماتنا', 'الاستيراد من أمريكا'] },
       { id: 'clean-team', kind: 'websites', name: 'Clean Team', text: 'تنظيف احترافي للمنازل والمكاتب ومواقع البناء' },
       { id: 'ark-home', kind: 'apps', name: 'Ark Home', text: 'التطبيق الذي يدير بيتك كلّه' },
-      { id: 'films', kind: 'apps', name: 'Tasufra للأفلام', text: 'الأفلام والمسلسلات على التلفاز والهاتف' },
-      { id: 'music', kind: 'apps', name: 'Tasufra للموسيقى', text: 'موسيقاك في كلّ غرفة' },
-      { id: 'books', kind: 'apps', name: 'Tasufra للكتب', text: 'الكتب والقصص المصوّرة، أينما قرأت' },
+      { id: 'tasufra', kind: 'apps', name: 'Tasufra', text: 'أفلام وموسيقى وكتب في حقيبة واحدة', parts: ['موسيقى', 'أفلام', 'كتب'] },
       { id: 'diwan', kind: 'apps', name: 'Diwan', text: 'مكتبة لشعر المديح، قراءةً واستماعًا' },
       { id: 'warsh', kind: 'apps', name: 'Warsh Mushaf', text: 'المصحف برواية ورش عن نافع، صفحةً صفحة' },
       { id: 'seken', kind: 'apps', name: 'Seken', text: 'بيوت للإيجار والبيع في موريتانيا' },
+      { id: 'bmrim', kind: 'apps', name: 'B&M Rim', text: 'ملابس وعطور ومستحضرات تجميل تطلبها من هاتفك' },
+      { id: 'moushriv', kind: 'apps', name: 'Moushriv', text: 'الجدول والغياب والنتائج، للمدرسة والأسرة' },
+      { id: 'jaavar', kind: 'apps', name: 'Jaavar Jak', text: 'وجبات ومشتريات تصل إلى بابك' },
+      { id: 'drive', kind: 'apps', name: 'Drive', text: 'مشاوير وتوصيل في نواكشوط' },
+      { id: 'elwessit', kind: 'apps', name: 'El Wessit', text: 'سوق للسيارات والبيوت' },
+      { id: 'livrar', kind: 'apps', name: 'Livrar', text: 'متاجر ومطاعم توصل إليك' },
     ],
   },
   setup: {

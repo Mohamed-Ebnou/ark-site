@@ -2,6 +2,7 @@
 // To add one: an entry in work.items (src/i18n.ts, all three languages), its address in src/site.ts once it has one, and
 // its pictures in src/assets/work/, named after its id:
 //   an app      <id>-1.webp stands in the middle, -2 slides out before it and -3 after it. All in the shape of a phone.
+//               With only one picture the phone stands alone. Tasufra is three apps in one bag: see `bag` below.
 //   a game      <id>-1.webp to -4, one still for each strip, with its point below in `focus`. What moves is in public/film/:
 //               a short silent clip for each strip (<id>-1.mp4 to -4), and the whole film (<id>.mp4).
 //   a website   each page as one tall picture, the way a computer shows it and the way a phone does:
@@ -39,10 +40,19 @@ const pages = (id: string, lang: Lang, names = ['']) =>
     return { name, wide: picture(file), phone: picture(`${file}-phone`) };
   });
 
+/** Tasufra: a leather bag with a phone for each of its three apps, and three pictures for each phone. */
+const bag = (names: string[] = []) => ({
+  back: picture('tasufra-back'), front: picture('tasufra-front'),
+  phones: ['music', 'films', 'books'].map((app, i) => ({ name: names[i], screens: shots(app) })),
+});
+
+const shots = (id: string) => [1, 2, 3].map((n) => picture(`${id}-${n}`)).filter(Boolean);
+
 export const pieces = (lang: Lang, kind: Kind) =>
   copy[lang].work.items.filter((it) => it.kind === kind).map((it) => ({
     ...it,
-    screens: kind === 'apps' && [1, 2, 3].map((n) => picture(`${it.id}-${n}`)),
+    screens: kind === 'apps' && it.id !== 'tasufra' && shots(it.id),
+    bag: it.id === 'tasufra' && bag(it.parts),
     scenes: kind === 'games' && scenes(it.id, it.parts),
     pages: kind === 'websites' && pages(it.id, lang, it.parts),
     film: film(it.id),

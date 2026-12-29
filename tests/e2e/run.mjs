@@ -128,19 +128,20 @@ const parts = {
         const shown = () => [...document.querySelectorAll('.piece img')].filter((i) => i.checkVisibility({ visibilityProperty: true }));
         await until(page, `(${shown})().every((i) => i.complete && i.naturalWidth > 0)`);
         const pictures = await page.evaluate(`(${shown})().map((i) => i.currentSrc.split('/').pop())`);
-        check(pictures.length === { games: 12, websites: 3, apps: 21 }[kind], `${at} all ${pictures.length} pictures load`);
+        check(pictures.length === { games: 12, websites: 3, apps: 35 }[kind], `${at} all ${pictures.length} pictures load`);
         if (kind === 'websites') check(pictures.every((src) => src.includes('-phone.') && (src.includes('clean-team') || src.includes(`-${lang}-`))), `${at} they are the sites as a phone shows them, in the language of the page`);
         check(await fits(page) && !(await page.$('#stage')) && page.errors.length === 0 && page.foreign.length === 0, `${at} fits a phone, no 3D, no errors ${[...page.errors, ...page.foreign].join(' | ')}`);
         const bar = await page.locator('.bar').boundingBox();
         check(bar.x >= 0 && bar.x + bar.width <= 390, `${at} nothing pushes the header off the screen`);
         const bare = await page.$$eval('.piece:not(:has(.piece-label))', (all) => all.map((c) => c.dataset.piece));
-        check(bare.join() === { games: 'untitled', websites: '', apps: 'ark-home' }[kind], `${at} without a label: ${bare.join() || 'none'}`);
+        check(bare.join() === { games: 'untitled', websites: '', apps: 'ark-home,tasufra,seken,drive,elwessit,livrar' }[kind], `${at} without a label: ${bare.join() || 'none'}`);
         await leave(page);
       }
     }));
   },
 
-  /* The apps: two phones slide out beside the one in the middle, for the pointer, the keyboard and a finger. */
+  /* The apps: two phones slide out beside the one in the middle, and three rise out of a bag, for the pointer, the keyboard
+     and a finger. */
   async apps(check) {
     /** The three phones of a card, from left to right: how far they reach, and whether they are straight and equally tall. */
     const look = (page, id) => page.$eval(`[data-piece="${id}"] .trio`, (trio) => {
@@ -154,40 +155,91 @@ const parts = {
         height: b.height,
       };
     });
+    /** The bag: how far its phones are out (in widths of a phone), and which picture each one shows (counted from 1). */
+    const bag = (page) => page.$eval('[data-piece="tasufra"] .bag', (el) => {
+      const phones = [...el.querySelectorAll('.phone')], rim = el.querySelector('.leather:last-child').getBoundingClientRect();
+      const all = phones.map((p) => p.getBoundingClientRect()), names = phones.map((p) => p.querySelector('p'));
+      return {
+        out: (rim.top - all[0].top) / all[0].width,
+        even: all.every((r) => Math.abs(r.top - all[0].top) < 1 && Math.abs(r.height - all[0].height) < 1 && r.left > rim.left && r.right < rim.right),
+        apart: Math.abs(all[1].left - all[0].left) > all[0].width && Math.abs(all[2].left - all[1].left) > all[0].width,
+        named: names.every((n) => getComputedStyle(n).opacity === '1'),
+        clear: ((bar) => bar.top >= 0 && names[0].getBoundingClientRect().top > bar.bottom)(document.querySelector('.bar').getBoundingClientRect()),
+        shows: phones.map((p) => [...p.querySelectorAll('img')].findLastIndex((i) => getComputedStyle(i).opacity === '1') + 1),
+      };
+    });
+    const isOut = (b) => b.out > 1.1 && b.even && b.apart && b.named;
+    const own = copy.en.work.items.filter((it) => it.kind === 'apps').map((it) => it.id), single = ['drive', 'elwessit', 'livrar'];
+
     const page = await visit('/apps/'), heights = [];
     await page.mouse.move(5, 400);
-    for (const id of copy.en.work.items.filter((it) => it.kind === 'apps').map((it) => it.id)) {
+    for (const id of own.filter((id) => id !== 'tasufra')) {
       const trio = `[data-piece="${id}"] .trio`;
       await page.locator(trio).scrollIntoViewIfNeeded();
+      if (single.includes(id)) {
+        heights.push(await page.$eval(`${trio} img`, (el) => el.getBoundingClientRect().height));
+        check(await page.$eval(trio, (el) => el.children.length === 1 && el.tabIndex === -1), `${id}: one phone, and no stop for the keyboard where nothing opens`);
+        continue;
+      }
       const shut = await look(page, id);
       await point(page, trio);
       await page.waitForTimeout(800);
       const open = await look(page, id);
       if (id !== 'ark-home') heights.push(open.height);
       check(shut.reach < 1.5 && open.reach > 3 && open.apart && open.straight && open.even, `${id}: pointed at, two phones slide out and stand beside it, straight and equally tall (${shut.reach.toFixed(2)} → ${open.reach.toFixed(2)})`);
-      if (id === 'films') check(await page.$eval('[data-piece="music"] .trio', (el) => Number(getComputedStyle(el).opacity)) < 0.6, 'the other apps dim meanwhile');
-      if (id === 'diwan') check(await page.$eval(trio, (el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('a')?.href; }) === links.diwan, 'a press on the phones of Diwan opens its page in the App Store');
+      if (id === 'diwan') check(await page.$eval('[data-piece="warsh"] .trio', (el) => Number(getComputedStyle(el).opacity)) < 0.6, 'the other apps dim meanwhile');
+      if (links[id]) check(await page.$eval(trio, (el) => { const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('a')?.href; }) === links[id], `a press on the phones of ${id} opens its page in the App Store`);
       await page.mouse.move(5, 5);
     }
-    check(Math.max(...heights) - Math.min(...heights) < 2, `Seken's phone is as tall as all the others (${heights.map(Math.round).join(', ')} px)`);
-    await page.focus('[data-piece="music"] .trio');
+    check(Math.max(...heights) - Math.min(...heights) < 2, `all phones under the bag are equally tall (${heights.map(Math.round).join(', ')} px)`);
+    await page.focus('[data-piece="seken"] .trio');
     await page.waitForTimeout(800);
-    check((await look(page, 'music')).apart, 'the keyboard opens them too, also without a link');
+    check((await look(page, 'seken')).apart, 'the keyboard opens them too, also without a link');
     await leave(page);
+
+    // The bag. Its pictures change by the clock, so they are looked at in the middle of each one's turn.
+    const desk = await visit('/apps/', { viewport: { width: 1440, height: 900 } });
+    // From below: the header steps aside on the way down and is there on the way up.
+    const up = async (page) => { await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(300); await page.$eval('[data-piece="tasufra"]', (el) => el.scrollIntoView({ block: 'center' })); };
+    await up(desk);
+    await desk.mouse.move(5, 5);
+    await desk.waitForTimeout(800);
+    const shut = await bag(desk);
+    check(shut.out > 0.3 && shut.out < 0.8 && !shut.named, `Tasufra: three phones look out of a closed bag (${shut.out.toFixed(2)})`);
+    await point(desk, '[data-piece="tasufra"] .bag');
+    await desk.waitForTimeout(1200);
+    const out = await bag(desk);
+    check(isOut(out) && out.clear, `pointed at, they rise out of it, each with its name, clear of the header (${out.out.toFixed(2)})`);
+    /** Stops the pictures at one moment after the pointer came, and says which one each phone shows. */
+    const after = (page, ms) => page.$eval('.bag', (el, ms) => el.getAnimations({ subtree: true }).filter((a) => a.animationName === 'next-picture').forEach((a) => { a.pause(); a.currentTime = ms; }), ms).then(() => bag(page)).then((b) => b.shows.join(''));
+    const turns = [await after(desk, 1000), await after(desk, 3100), await after(desk, 5400), await after(desk, 7200)];
+    check(turns.join() === '111,222,333,111', `each phone goes once through its three pictures and is back at the first (${turns.join(', ')})`);
+    await desk.mouse.move(5, 5);
+    await desk.focus('[data-piece="tasufra"] .bag');
+    await desk.waitForTimeout(1200);
+    check(isOut(await bag(desk)), 'the keyboard opens the bag too');
+    await leave(desk);
 
     const phone = await visit('/ar/apps/', PHONE);
     const centre = (id) => phone.$eval(`[data-piece="${id}"]`, (el) => el.scrollIntoView({ block: 'center' }));
-    await centre('music');
-    await until(phone, () => document.querySelector('[data-piece="music"]').classList.contains('open'));
+    const opened = (id) => until(phone, (id) => [...document.querySelectorAll('.piece.open')].map((c) => c.dataset.piece).join() === id, id);
+    await up(phone);
+    await opened('tasufra');
+    await phone.waitForTimeout(1200);
+    const held = await bag(phone);
+    check(isOut(held) && held.clear && await fits(phone), 'on a phone the bag opens in the middle of the screen');
+    check(await after(phone, 3100) === '222', 'and its pictures change there too');
     await centre('seken');
-    await until(phone, () => document.querySelector('[data-piece="seken"]').classList.contains('open') && !document.querySelector('[data-piece="music"]').classList.contains('open'));
+    await opened('seken');
     await phone.waitForTimeout(800);
     const open = await look(phone, 'seken');
-    check(open.apart && open.straight && open.even && await fits(phone), 'on a phone the app in the middle of the screen opens, and the last one closes');
+    check(open.apart && open.straight && open.even && await fits(phone), 'the app in the middle of the screen opens, and the last one closes');
     await leave(phone);
 
     const calm = await visit('/apps/', { reducedMotion: 'reduce' });
-    check((await look(calm, 'seken')).apart, 'asked for less motion: the phones stand side by side from the start');
+    check((await look(calm, 'seken')).apart && isOut(await bag(calm)), 'asked for less motion: the phones stand side by side, and out of the bag, from the start');
+    await point(calm, '[data-piece="tasufra"] .bag');
+    check(await calm.$eval('.bag', (el) => el.getAnimations({ subtree: true }).length) === 0, 'and their pictures stay');
     await leave(calm);
   },
 
@@ -604,7 +656,7 @@ const parts = {
     check(await page.isVisible('.menu:not(.phones) .menu-list a'), 'without JavaScript the globe still opens its list');
     await leave(page);
     const apps = await visit('/fr/apps/', nojs);
-    check((await apps.$$eval('.piece h2', (all) => all.filter((h) => h.checkVisibility()).length)) === 7 && await apps.isVisible('.trio img'), 'without JavaScript the projects still show');
+    check((await apps.$$eval('.piece h2', (all) => all.filter((h) => h.checkVisibility()).length)) === copy.fr.work.items.filter((it) => it.kind === 'apps').length && await apps.isVisible('.trio img') && await apps.isVisible('.bag .phone img'), 'without JavaScript the projects still show');
     await leave(apps);
     const games = await visit('/games/', nojs);
     check(await games.isVisible('.strip.open img') && !(await games.isVisible('.keys')) && await games.getAttribute('[data-piece="ichir"] h2 a', 'href') === '/film/ichir.mp4', 'and no button that would do nothing: the name of a game leads to its film');
